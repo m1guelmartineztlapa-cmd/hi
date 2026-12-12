@@ -1,0 +1,44 @@
+// Hablar: elegir charla libre o uno de los 8 roleplays.
+import { h } from '../util.js';
+import { ESCENARIOS, LIBRE } from '../datos.js';
+import { desbloquear } from '../voz.js';
+import { ir } from '../app.js';
+
+export function hablar() {
+  const abrir = (id) => {
+    desbloquear(); // iPhone: la voz se habilita dentro de un toque
+    ir(`#/charla/${id}`);
+  };
+  return h(
+    'section',
+    { class: 'pantalla hablar' },
+    h('header', { class: 'cabecera' }, h('h1', {}, 'Hablar')),
+    h(
+      'button',
+      { class: 'tarjeta escenario libre', onclick: () => abrir('libre'), dataset: { escenario: 'libre' } },
+      h('span', { class: 'emoji' }, LIBRE.icono),
+      h('span', {}, h('strong', {}, LIBRE.nombre), h('br'), h('small', { class: 'suave' }, LIBRE.objetivo))
+    ),
+    h('h2', {}, 'Roleplays'),
+    h(
+      'div',
+      { class: 'lista' },
+      ESCENARIOS.map((e) =>
+        h(
+          'button',
+          { class: 'tarjeta escenario', onclick: () => abrir(e.id), dataset: { escenario: e.id } },
+          h('span', { class: 'emoji' }, e.icono),
+          h(
+            'span',
+            {},
+            h('strong', {}, e.nombre),
+            h('br'),
+            h('small', { class: 'suave' }, e.objetivo),
+            h('br'),
+            h('small', { class: 'roles' }, `Mía: ${e.mia} · Tú: ${e.tu}`)
+          )
+        )
+      )
+    )
+  );
+}

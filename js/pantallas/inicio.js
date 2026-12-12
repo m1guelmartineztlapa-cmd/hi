@@ -1,0 +1,58 @@
+// Inicio: saludo de Mía, racha, minutos de hoy, botón Hablar y «Repaso de hoy».
+import { h } from '../util.js';
+import { db, rachaActual, minutosHoy, erroresTop, modoDemo } from '../store.js';
+import { Avatar } from '../avatar.js';
+import { ir } from '../app.js';
+
+function saludo() {
+  const hora = new Date().getHours();
+  return hora < 12 ? 'Good morning!' : hora < 19 ? 'Good afternoon!' : 'Good evening!';
+}
+
+export function inicio() {
+  const meta = Number(db().perfil.minutos) || 10;
+  const min = minutosHoy();
+  const racha = rachaActual();
+  const repaso = erroresTop(3);
+  const mia = new Avatar('chico');
+
+  return h(
+    'section',
+    { class: 'pantalla inicio' },
+    h('header', { class: 'cabecera' }, h('div', { class: 'marca' }, 'hi'), modoDemo() && h('span', { class: 'etiqueta-demo' }, 'Modo demo')),
+    h('div', { class: 'saludo' }, mia.el, h('div', { class: 'globo' }, h('strong', {}, saludo()), h('br'), h('span', { class: 'suave' }, '¿Practicamos un poco hoy?'))),
+    h(
+      'div',
+      { class: 'fila-tarjetas' },
+      h('div', { class: 'tarjeta dato', id: 'racha' }, h('span', { class: 'dato-num' }, `🔥 ${racha}`), h('span', { class: 'suave' }, racha === 1 ? 'día seguido' : 'días seguidos')),
+      h(
+        'div',
+        { class: 'tarjeta dato', id: 'minutos' },
+        h('span', { class: 'dato-num' }, `${min}/${meta}`),
+        h('span', { class: 'suave' }, 'min de hoy'),
+        h('div', { class: 'progreso' }, h('div', { class: 'progreso-lleno', style: `width:${Math.min(100, (min / meta) * 100)}%` }))
+      )
+    ),
+    h('button', { class: 'btn btn-principal btn-hablar', onclick: () => ir('#/hablar') }, '🎙  Hablar'),
+    repaso.length > 0 &&
+      h(
+        'div',
+        { class: 'tarjeta repaso', id: 'repaso' },
+        h('h3', {}, 'Repaso de hoy'),
+        h('p', { class: 'suave pequeno' }, 'Tus errores más repetidos. Mía te los hará practicar.'),
+        h(
+          'ul',
+          {},
+          repaso.map((e) =>
+            h(
+              'li',
+              {},
+              h('div', { class: 'tachado' }, e.dijiste),
+              h('div', { class: 'bien' }, e.mejor),
+              h('small', { class: 'suave' }, `${e.categoria} · ${e.veces} ${e.veces === 1 ? 'vez' : 'veces'}`)
+            )
+          )
+        )
+      )
+  );
+}

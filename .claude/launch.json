@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "hi", "runtimeExecutable": "node", "runtimeArgs": ["dev/servidor.mjs"], "port": 5173, "url": "http://localhost:5173" }
+  ]
+}

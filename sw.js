@@ -1,0 +1,38 @@
+// Service worker: guarda la interfaz para que abra rápido y sin conexión.
+// Nunca guarda ni intercepta las llamadas a Gemini (son de otro dominio).
+const VERSION = 'hi-v1-1';
+const ARCHIVOS = [
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css',
+  'js/app.js', 'js/util.js', 'js/store.js', 'js/datos.js', 'js/gemini.js', 'js/demo.js',
+  'js/grabadora.js', 'js/voz.js', 'js/avatar.js',
+  'js/pantallas/onboarding.js', 'js/pantallas/inicio.js', 'js/pantallas/hablar.js',
+  'js/pantallas/charla.js', 'js/pantallas/resumen.js', 'js/pantallas/perfil.js',
+  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+  );
+});
+
+// Red primero (para recibir actualizaciones), caché si no hay conexión.
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith(
+    fetch(req)
+      .then((resp) => {
+        if (resp.ok) {
+          const copia = resp.clone();
+          caches.open(VERSION).then((c) => c.put(req, copia));
+        }
+        return resp;
+      })
+      .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('index.html')))
+  );
+});
