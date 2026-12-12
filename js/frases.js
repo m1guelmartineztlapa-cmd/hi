@@ -112,7 +112,7 @@ export function instruccion(sesion, turnoN) {
   if (primeraLista || segundaLista) {
     const ya = lista().map((f) => f.en);
     partes.push(
-      `TEACH NOW: in THIS reply introduce ONE useful English phrase or structure for this student's level and interests (e.g. a phrasal verb, a polite request, a connector, "I'm looking forward to…"), related to what you are talking about. In "respuesta_en" (after reacting to what they said): say the phrase, its meaning in very simple English, a short example, and ask them to make their own sentence with it. Fill "frase_nueva" with: en (the phrase), es (Spanish meaning), explicacion (ONE short line in Spanish on when to use it), ejemplo (one short English example).${ya.length ? ` Do NOT repeat phrases they already know: ${ya.slice(-25).join(' | ')}.` : ''}`
+      `TEACH NOW (unless the student's message has a mistake: then correct it as usual, set "frase_nueva" to null and teach in a later turn): in THIS reply introduce ONE useful English phrase or structure for this student's level and interests (e.g. a phrasal verb, a polite request, a connector, "I'm looking forward to…"), related to what you are talking about. In "respuesta_en" (after reacting to what they said): say the phrase, its meaning in very simple English, a short example, and ask them to make their own sentence with it. Fill "frase_nueva" with: en (the phrase), es (Spanish meaning), explicacion (ONE short line in Spanish on when to use it), ejemplo (one short English example).${ya.length ? ` Do NOT repeat phrases they already know: ${ya.slice(-25).join(' | ')}.` : ''}`
     );
   } else partes.push('"frase_nueva" must be null in this turn.');
   const objetivo = objetivos(sesion);
