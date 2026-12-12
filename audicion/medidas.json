@@ -1,0 +1,87 @@
+{
+ "generado": "2026-12-12T20:45:14.583Z",
+ "voces": [
+  {
+   "clave": "kokoro-af_heart",
+   "nombre": "Kokoro · Heart",
+   "archivos": {
+    "saludo": "kokoro-af_heart-saludo.wav",
+    "correccion": "kokoro-af_heart-correccion.wav",
+    "pregunta": "kokoro-af_heart-pregunta.wav"
+   },
+   "pc": "7.9 / 9.1 / 7.5 s (tarda más que lo que dura la frase)",
+   "descarga": "≈ 92 MB una vez (+ librería)",
+   "cuota": "No",
+   "texto": "Grabado en PC. Fabricar cada frase tardó 7.9 / 9.1 / 7.5 s para audios de 3.8 / 4.7 / 3.9 s."
+  },
+  {
+   "clave": "kokoro-af_bella",
+   "nombre": "Kokoro · Bella",
+   "archivos": {
+    "saludo": "kokoro-af_bella-saludo.wav",
+    "correccion": "kokoro-af_bella-correccion.wav",
+    "pregunta": "kokoro-af_bella-pregunta.wav"
+   },
+   "pc": "8.2 / 9.6 / 8.1 s (tarda más que lo que dura la frase)",
+   "descarga": "≈ 92 MB una vez (+ librería)",
+   "cuota": "No",
+   "texto": "Grabado en PC. Fabricar cada frase tardó 8.2 / 9.6 / 8.1 s para audios de 4.2 / 5.1 / 4.2 s."
+  },
+  {
+   "clave": "gemini-3.8-flash-lite-tts-kore",
+   "nombre": "Gemini TTS Lite · Kore",
+   "etiqueta": "gasta cuota",
+   "archivos": {
+    "saludo": "gemini-3.8-flash-lite-tts-kore-saludo.wav",
+    "correccion": "gemini-3.8-flash-lite-tts-kore-correccion.wav",
+    "pregunta": "gemini-3.8-flash-lite-tts-kore-pregunta.wav"
+   },
+   "pc": "2.6 / 2.5 / 2.6 s + ~1 s de la respuesta de Eva",
+   "descarga": "0 (llega por internet, ~376 KB por frase)",
+   "cuota": "Sí: 10 al día por modelo (medido)",
+   "texto": "Google tardó 2.6 / 2.5 / 2.6 s en devolver cada frase."
+  },
+  {
+   "clave": "gemini-3.8-flash-lite-tts-aoede",
+   "nombre": "Gemini TTS Lite · Aoede",
+   "etiqueta": "gasta cuota",
+   "archivos": {
+    "saludo": "gemini-3.8-flash-lite-tts-aoede-saludo.wav",
+    "correccion": "gemini-3.8-flash-lite-tts-aoede-correccion.wav",
+    "pregunta": "gemini-3.8-flash-lite-tts-aoede-pregunta.wav"
+   },
+   "pc": "2.3 / 2.1 / 2.1 s + ~1 s de la respuesta de Eva",
+   "descarga": "0 (llega por internet, ~350 KB por frase)",
+   "cuota": "Sí: 10 al día por modelo (medido)",
+   "texto": "Google tardó 2.3 / 2.1 / 2.1 s en devolver cada frase."
+  },
+  {
+   "clave": "gemini-3.8-flash-lite-tts-leda",
+   "nombre": "Gemini TTS Lite · Leda",
+   "etiqueta": "gasta cuota",
+   "archivos": {
+    "saludo": "gemini-3.8-flash-lite-tts-leda-saludo.wav",
+    "correccion": "gemini-3.8-flash-lite-tts-leda-correccion.wav"
+   },
+   "pc": "2.3 / 2.6 s + ~1 s de la respuesta de Eva",
+   "descarga": "0 (llega por internet, ~423 KB por frase)",
+   "cuota": "Sí: 10 al día por modelo (medido)",
+   "texto": "Google tardó 2.3 / 2.6 s en devolver cada frase. (La 3.ª frase no se pudo grabar: se acabó la cuota del día.)"
+  },
+  {
+   "clave": "gemini-3.8-flash-tts-kore",
+   "nombre": "Gemini TTS Flash · Kore",
+   "etiqueta": "gasta cuota",
+   "archivos": {
+    "saludo": "gemini-3.8-flash-tts-kore-saludo.wav",
+    "correccion": "gemini-3.8-flash-tts-kore-correccion.wav",
+    "pregunta": "gemini-3.8-flash-tts-kore-pregunta.wav"
+   },
+   "pc": "3.5 / 3.5 / 3.2 s + ~1 s de la respuesta de Eva",
+   "descarga": "0 (llega por internet, ~380 KB por frase)",
+   "cuota": "Sí: 10 al día por modelo (medido)",
+   "texto": "Google tardó 3.5 / 3.5 / 3.2 s en devolver cada frase."
+  }
+ ],
+ "notaCuota": "Gemini TTS, nivel gratis: medido hoy, la petición 9 del modelo Lite devolvió «GenerateRequestsPerDayPerProjectPerModel-FreeTier 10» (429). Son 10 frases AL DÍA por modelo: una charla de 30 min necesita ~40. Además sería una 2.ª petición por turno. Por eso no sirve como voz diaria gratis."
+}

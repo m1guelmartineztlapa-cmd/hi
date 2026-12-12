@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>hi · audición de voces para Eva</title>
+<style>
+  :root { --acento: #E4572E; --tinta: #1f2330; --suave: #6b7180; --fondo: #fbf7f2; --tarjeta: #fff; --borde: #ece6de; --ok: #2f9e6b; --mal: #c94a3a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--tinta); background: var(--fondo); }
+  main { max-width: 760px; margin: 0 auto; padding: 18px 14px 80px; }
+  h1 { font-size: 1.5rem; margin: .2em 0; } h2 { font-size: 1.15rem; margin: 1.6em 0 .5em; } h3 { font-size: 1rem; margin: 0 0 .3em; }
+  p, li { color: #333a48; } .suave { color: var(--suave); font-size: .9rem; }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, select { font: inherit; border-radius: 999px; border: 1px solid var(--borde); background: #fff; padding: 9px 14px; min-height: 42px; color: var(--tinta); cursor: pointer; }
+  button.principal { background: var(--acento); color: #fff; border-color: var(--acento); font-weight: 600; }
+  button:disabled { opacity: .5; }
+  button.sonando { outline: 3px solid #f6b59f; }
+  .frases li { margin: .25em 0; } .frases b { color: var(--acento); }
+  .etiqueta { display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 999px; background: #f3ece4; color: #5a4b3c; margin-left: 4px; }
+  .medida { font-variant-numeric: tabular-nums; font-size: .88rem; color: var(--suave); margin-top: 6px; }
+  .silencio { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--borde); }
+  .silencio button.si.elegido { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .silencio button.no.elegido { background: var(--mal); color: #fff; border-color: var(--mal); }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; background: #fff; border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+  th { background: #f6f0e8; font-weight: 600; }
+  .tabla { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .elegir label { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--borde); border-radius: 12px; margin: 6px 0; background: #fff; }
+  .elegir input { width: 22px; height: 22px; }
+  textarea { width: 100%; min-height: 140px; font: 13px/1.4 ui-monospace, Menlo, monospace; border-radius: 12px; border: 1px solid var(--borde); padding: 10px; }
+  .aviso { background: #fff4e8; border-color: #f3d2b4; }
+  .barra { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; margin-top: 6px; } .barra > i { display: block; height: 100%; width: 0; background: var(--acento); transition: width .2s; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Audición de voces para Eva</h1>
+  <p>Escucha a cada candidata diciendo las <b>mismas 3 frases</b> y elige la que más te guste. Esta página no está enlazada desde la app: es solo para decidir.</p>
+  <ol class="frases">
+    <li><b>Saludo cálido:</b> <span data-frase="0"></span></li>
+    <li><b>Corrección amable:</b> <span data-frase="1"></span></li>
+    <li><b>Pregunta con entusiasmo:</b> <span data-frase="2"></span></li>
+  </ol>
+  <div class="tarjeta aviso">
+    <h3>Cómo hacer la prueba en el iPhone (5 minutos)</h3>
+    <ol>
+      <li>Escucha las grabaciones de cada voz con el sonido normal (no gastan nada).</li>
+      <li>En <b>Kokoro</b>, toca «Cargar Kokoro en este iPhone» (descarga ≈ 92 MB una sola vez, mejor con Wi‑Fi) y luego «Generar aquí» para medir cuánto tarda <b>tu</b> teléfono.</li>
+      <li>Pon el <b>interruptor de silencio</b> (o el modo Dormir) y vuelve a tocar un botón de cada voz. Marca «Sí se oye» o «No se oye».</li>
+      <li>Elige tu voz abajo y toca <b>«Copiar resultados»</b>. Pégamelos en el chat.</li>
+    </ol>
+    <p class="suave">Referencia de cómo suena la tutora de BetterSpeak: <a href="https://www.youtube.com/watch?v=S99b7_iTM6A" target="_blank" rel="noopener">vídeo de demostración (YouTube)</a>.</p>
+    <p class="suave" id="estado-sesion"></p>
+  </div>
+
+  <h2>1 · Kokoro (gratis, funciona dentro del teléfono)</h2>
+  <p class="suave">Voz abierta (licencia Apache‑2.0). No usa internet ni cuota después de descargarla, pero el teléfono tiene que «fabricar» cada frase. Las grabaciones de abajo se hicieron en una PC; el botón «Generar aquí» mide tu iPhone.</p>
+  <div id="kokoro"></div>
+  <div class="tarjeta">
+    <div class="fila"><button id="cargar-kokoro" class="principal">Cargar Kokoro en este aparato (≈ 92 MB)</button></div>
+    <div class="barra"><i id="kokoro-barra"></i></div>
+    <div class="medida" id="kokoro-estado">Sin cargar.</div>
+  </div>
+
+  <h2>2 · Gemini TTS (voz de Google con tu misma clave)</h2>
+  <p class="suave">Suena muy natural y entiende la emoción. <b>Pero</b> sería una <b>segunda petición por turno</b> y el nivel gratis permite muy pocas al día (ver la tabla de abajo). Estas grabaciones se hicieron una sola vez; escucharlas no gasta nada.</p>
+  <div id="gemini"></div>
+
+  <h2>3 · La voz de tu iPhone (la de ahora)</h2>
+  <p class="suave">Es la mejor que Safari deja usar a una web. Sale al instante y no gasta nada.</p>
+  <div class="tarjeta" id="sistema">
+    <div class="fila"><select id="voz-sistema" aria-label="Voz del sistema"></select></div>
+    <div class="fila" style="margin-top:8px" id="sistema-botones"></div>
+    <div class="medida" id="sistema-medida"></div>
+    <div class="silencio" data-silencio="sistema"></div>
+  </div>
+
+  <h2>Medidas</h2>
+  <div class="tabla"><table id="tabla-medidas">
+    <thead><tr><th>Voz</th><th>Espera hasta que suena (PC)</th><th>Espera en este aparato</th><th>Descarga</th><th>¿Gasta cuota?</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="suave" id="nota-cuota"></p>
+
+  <h2>Otras opciones (no probadas: piden cuenta con tarjeta o pago)</h2>
+  <p class="suave">Cálculo para ~30 min de práctica al día: Eva dice unos 40 turnos × ~170 letras ≈ <b>8 000 caracteres al día ≈ 240 000 al mes</b> (hasta ~300 000 si hablas más).</p>
+  <div class="tabla"><table>
+    <thead><tr><th>Servicio</th><th>Qué pide</th><th>Gratis al mes</th><th>Costo estimado al mes</th><th>Notas</th></tr></thead>
+    <tbody>
+      <tr><td>Google Cloud TTS (Chirp 3 HD)</td><td>Cuenta de Google Cloud con tarjeta</td><td>1 000 000 caracteres</td><td><b>$0</b> (te cubre ~4 veces)</td><td>Pasado el millón: $30 por millón. Voces muy naturales.</td></tr>
+      <tr><td>Google Cloud TTS (Neural2 / WaveNet)</td><td>Cuenta con tarjeta</td><td>1 M (Neural2) · 4 M (WaveNet)</td><td><b>$0</b></td><td>Menos natural que Chirp 3 HD.</td></tr>
+      <tr><td>Azure Speech F0 (voces neuronales)</td><td>Cuenta de Azure con tarjeta</td><td>500 000 caracteres</td><td><b>$0</b> (si no pasas de 500 000)</td><td>Precio después: sin confirmar en la página oficial (≈ $15–16 por millón, dato de 2025).</td></tr>
+      <tr><td>ElevenLabs (Flash)</td><td>Plan de pago</td><td>Plan gratis muy corto</td><td><b>≈ $22</b> (Creator, 100 000 créditos ≈ 200 000 caracteres; justo) a $99</td><td>La más expresiva. 0,5 créditos por carácter en Flash.</td></tr>
+      <tr><td>OpenAI TTS (gpt‑4o‑mini‑tts)</td><td>Cuenta con tarjeta, prepago</td><td>No</td><td><b>≈ $4</b> (~270 min de audio × $0,015)</td><td>Precio de 2025 sin reconfirmar.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="suave">Todas necesitan una clave guardada en tu teléfono, igual que la de Gemini. Ninguna se activa sin que tú lo apruebes.</p>
+
+  <h2>Tu elección</h2>
+  <div class="elegir" id="elegir"></div>
+  <div class="fila"><button class="principal" id="copiar">Copiar resultados</button><span class="suave" id="copiado"></span></div>
+  <textarea id="resultados" readonly aria-label="Resultados para copiar"></textarea>
+</main>
+
+<script type="module">
+const FRASES = [
+  "Hi Miguel! It's so good to see you again. How was your day?",
+  'Almost! We say: Yesterday I went to the park. Can you try it again?',
+  'Wow, really? That sounds amazing! What was the best part?',
+];
+const IDS = ['saludo', 'correccion', 'pregunta'];
+document.querySelectorAll('[data-frase]').forEach((s) => (s.textContent = FRASES[s.dataset.frase]));
+
+// Para que el audio suene aunque el iPhone esté en silencio (Safari 16.4+). Si no existe, se anota.
+const tieneSesion = !!(navigator.audioSession);
+try { if (tieneSesion) navigator.audioSession.type = 'playback'; } catch {}
+document.getElementById('estado-sesion').textContent = tieneSesion
+  ? 'Este navegador permite pedir «sonar aunque esté en silencio» (audioSession = playback).'
+  : 'Este navegador no tiene audioSession: el modo silencio puede callar el audio.';
+
+const R = { aparato: navigator.userAgent, audioSession: tieneSesion ? navigator.audioSession.type : 'no existe', medidas: {}, silencio: {}, eleccion: null, kokoroCarga: null };
+const medidasPC = await fetch('audicion/medidas.json').then((r) => (r.ok ? r.json() : { voces: [] })).catch(() => ({ voces: [] }));
+
+// ---------- Reproductor único (un solo <audio>, así iOS no encima sonidos) ----------
+const reproductor = new Audio();
+reproductor.setAttribute('playsinline', '');
+let botonSonando = null;
+function tocar(url, boton) {
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  if (botonSonando) botonSonando.classList.remove('sonando');
+  botonSonando = boton; boton && boton.classList.add('sonando');
+  reproductor.src = url;
+  reproductor.onended = () => boton && boton.classList.remove('sonando');
+  return reproductor.play().catch((e) => { boton && boton.classList.remove('sonando'); alert('No se pudo reproducir: ' + e.message); });
+}
+
+function bloqueSilencio(cont, clave) {
+  cont.innerHTML = `<span class="suave">Con el iPhone en silencio, ¿se oye?</span> <button class="si">Sí se oye</button> <button class="no">No se oye</button>`;
+  const [si, no] = cont.querySelectorAll('button');
+  const marcar = (v) => { R.silencio[clave] = v; si.classList.toggle('elegido', v === 'sí'); no.classList.toggle('elegido', v === 'no'); actualizar(); };
+  si.onclick = () => marcar('sí'); no.onclick = () => marcar('no');
+}
+
+function tarjetaGrabada(cont, voz) {
+  const t = document.createElement('div');
+  t.className = 'tarjeta';
+  t.innerHTML = `<h3>${voz.nombre} <span class="etiqueta">${voz.etiqueta || ''}</span></h3><div class="fila"></div><div class="medida"></div><div class="silencio"></div>`;
+  const fila = t.querySelector('.fila');
+  IDS.forEach((id, i) => {
+    const b = document.createElement('button');
+    b.textContent = `▶ ${['Saludo', 'Corrección', 'Pregunta'][i]}`;
+    b.onclick = () => tocar(`audicion/${voz.archivos[id]}`, b);
+    if (voz.archivos && voz.archivos[id]) fila.append(b);
+  });
+  t.querySelector('.medida').textContent = voz.medida || '';
+  bloqueSilencio(t.querySelector('.silencio'), voz.clave);
+  cont.append(t);
+  return t;
+}
+
+// ---------- Kokoro ----------
+const VOCES_KOKORO = [{ id: 'af_heart', nombre: 'Kokoro · Heart' }, { id: 'af_bella', nombre: 'Kokoro · Bella' }];
+let tts = null;
+const tarjetasKokoro = {};
+for (const v of VOCES_KOKORO) {
+  const pc = medidasPC.voces.find((x) => x.clave === `kokoro-${v.id}`) || {};
+  const t = tarjetaGrabada(document.getElementById('kokoro'), { nombre: v.nombre, etiqueta: 'gratis · en el aparato', clave: `kokoro-${v.id}`, archivos: pc.archivos || {}, medida: pc.texto || '' });
+  const fila2 = document.createElement('div');
+  fila2.className = 'fila'; fila2.style.marginTop = '8px';
+  IDS.forEach((id, i) => {
+    const b = document.createElement('button');
+    b.textContent = `⚙️ Generar aquí: ${['saludo', 'corrección', 'pregunta'][i]}`;
+    b.disabled = true; b.dataset.kokoro = v.id;
+    b.onclick = () => generarKokoro(v.id, i, b);
+    fila2.append(b);
+  });
+  t.insertBefore(fila2, t.querySelector('.medida'));
+  tarjetasKokoro[v.id] = t;
+}
+
+async function cargarKokoro() {
+  const boton = document.getElementById('cargar-kokoro');
+  const estado = document.getElementById('kokoro-estado');
+  const barra = document.getElementById('kokoro-barra');
+  boton.disabled = true;
+  const t0 = performance.now();
+  try {
+    estado.textContent = 'Descargando la librería…';
+    const { KokoroTTS } = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');
+    const progreso = {};
+    tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
+      dtype: 'q8', device: 'wasm',
+      progress_callback: (p) => {
+        if (p.status === 'progress' && p.total) {
+          progreso[p.file] = [p.loaded, p.total];
+          const [a, b] = Object.values(progreso).reduce((s, [x, y]) => [s[0] + x, s[1] + y], [0, 0]);
+          barra.style.width = `${Math.round((a / b) * 100)}%`;
+          estado.textContent = `Descargando modelo: ${(a / 1e6).toFixed(0)} de ${(b / 1e6).toFixed(0)} MB`;
+        }
+      },
+    });
+    const s = ((performance.now() - t0) / 1000).toFixed(1);
+    R.kokoroCarga = `${s} s`;
+    barra.style.width = '100%';
+    estado.textContent = `Listo: cargó en ${s} s. Ahora toca «Generar aquí».`;
+    document.querySelectorAll('[data-kokoro]').forEach((b) => (b.disabled = false));
+  } catch (e) {
+    R.kokoroCarga = `falló: ${e.message}`;
+    estado.textContent = `No se pudo cargar Kokoro en este aparato: ${e.message}`;
+    boton.disabled = false;
+  }
+  actualizar();
+}
+document.getElementById('cargar-kokoro').onclick = cargarKokoro;
+
+async function generarKokoro(voz, i, boton) {
+  boton.disabled = true;
+  const t0 = performance.now();
+  try {
+    const audio = await tts.generate(FRASES[i], { voice: voz });
+    const ms = Math.round(performance.now() - t0);
+    const blob = audio.toBlob();
+    (R.medidas[`kokoro-${voz}`] ||= {})[IDS[i]] = ms;
+    tarjetasKokoro[voz].querySelector('.medida').textContent = `En este aparato: ${Object.entries(R.medidas[`kokoro-${voz}`]).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)} s`).join(' · ')}`;
+    await tocar(URL.createObjectURL(blob), boton);
+  } catch (e) {
+    alert('Kokoro falló: ' + e.message);
+  }
+  boton.disabled = false;
+  actualizar();
+}
+// Gancho para que las pruebas en PC generen las grabaciones con el mismo código.
+window.__kokoro = { cargar: cargarKokoro, async wav(voz, texto) { const t0 = performance.now(); const a = await tts.generate(texto, { voice: voz }); const ms = performance.now() - t0; const buf = await a.toBlob().arrayBuffer(); let s = ''; const u = new Uint8Array(buf); for (let k = 0; k < u.length; k += 0x8000) s += String.fromCharCode(...u.subarray(k, k + 0x8000)); return { ms, b64: btoa(s) }; } };
+
+// ---------- Gemini TTS (grabadas) ----------
+for (const v of medidasPC.voces.filter((x) => x.clave.startsWith('gemini'))) tarjetaGrabada(document.getElementById('gemini'), { ...v, medida: v.texto, etiqueta: v.etiqueta });
+document.getElementById('nota-cuota').textContent = medidasPC.notaCuota || '';
+
+// ---------- Voz del sistema ----------
+const sel = document.getElementById('voz-sistema');
+function llenarVoces() {
+  const vs = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter((v) => /^en[-_]/i.test(v.lang));
+  vs.sort((a, b) => (/en[-_]US/i.test(b.lang) - /en[-_]US/i.test(a.lang)) || (/(premium|enhanced|mejorada)/i.test(b.name) - /(premium|enhanced|mejorada)/i.test(a.name)));
+  const previa = sel.value;
+  sel.innerHTML = vs.map((v) => `<option value="${v.name}">${v.name} (${v.lang})</option>`).join('') || '<option>Sin voces en inglés</option>';
+  const ava = vs.find((v) => /\bava\b/i.test(v.name)) || vs.find((v) => /samantha/i.test(v.name));
+  sel.value = previa || (ava ? ava.name : sel.value);
+}
+if (window.speechSynthesis) { llenarVoces(); speechSynthesis.addEventListener ? speechSynthesis.addEventListener('voiceschanged', llenarVoces) : (speechSynthesis.onvoiceschanged = llenarVoces); }
+IDS.forEach((id, i) => {
+  const b = document.createElement('button');
+  b.textContent = `▶ ${['Saludo', 'Corrección', 'Pregunta'][i]}`;
+  b.onclick = () => {
+    if (!window.speechSynthesis) return alert('Este navegador no tiene voz del sistema.');
+    reproductor.pause(); speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(FRASES[i]);
+    const v = speechSynthesis.getVoices().find((x) => x.name === sel.value);
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
+    const t0 = performance.now();
+    u.onstart = () => {
+      const ms = Math.round(performance.now() - t0);
+      (R.medidas[`sistema: ${sel.value}`] ||= {})[id] = ms;
+      document.getElementById('sistema-medida').textContent = `Empezó a sonar en ${ms} ms (${sel.value}).`;
+      actualizar();
+    };
+    speechSynthesis.speak(u);
+  };
+  document.getElementById('sistema-botones').append(b);
+});
+bloqueSilencio(document.querySelector('[data-silencio="sistema"]'), 'sistema');
+
+// ---------- Tabla de medidas ----------
+function pintarTabla() {
+  const filas = [...medidasPC.voces, { clave: 'sistema', nombre: 'Voz del iPhone', pc: 'al instante (< 0,3 s)', descarga: '0 (ya viene en el teléfono)', cuota: 'No' }];
+  document.querySelector('#tabla-medidas tbody').innerHTML = filas.map((v) => {
+    const aqui = Object.entries(R.medidas).filter(([k]) => k === v.clave || (v.clave === 'sistema' && k.startsWith('sistema'))).map(([, m]) => Object.values(m).map((x) => (x / 1000).toFixed(1) + ' s').join(', ')).join(' · ');
+    return `<tr><td>${v.nombre}</td><td>${v.pc || '—'}</td><td>${aqui || '—'}</td><td>${v.descarga || '—'}</td><td>${v.cuota || '—'}</td></tr>`;
+  }).join('');
+}
+
+// ---------- Elección y resultados ----------
+const OPCIONES = [...VOCES_KOKORO.map((v) => [`kokoro-${v.id}`, v.nombre]), ...medidasPC.voces.filter((v) => v.clave.startsWith('gemini')).map((v) => [v.clave, v.nombre]), ['sistema', 'La voz del iPhone (como ahora)'], ['pago', 'Quiero probar una de pago / con tarjeta']];
+document.getElementById('elegir').innerHTML = OPCIONES.map(([k, n]) => `<label><input type="radio" name="voz" value="${k}"> ${n}</label>`).join('');
+document.getElementById('elegir').onchange = (e) => { R.eleccion = e.target.value; actualizar(); };
+
+function actualizar() {
+  pintarTabla();
+  const txt = [
+    `AUDICIÓN hi · ${new Date().toLocaleString()}`,
+    `Elección: ${R.eleccion || '(sin elegir)'}`,
+    `Aparato: ${R.aparato}`,
+    `audioSession: ${R.audioSession}`,
+    `Kokoro carga: ${R.kokoroCarga || 'no se cargó'}`,
+    `Latencias (ms): ${JSON.stringify(R.medidas)}`,
+    `En silencio se oye: ${JSON.stringify(R.silencio)}`,
+  ].join('\n');
+  document.getElementById('resultados').value = txt;
+}
+document.getElementById('copiar').onclick = async () => {
+  actualizar();
+  const t = document.getElementById('resultados');
+  try { await navigator.clipboard.writeText(t.value); document.getElementById('copiado').textContent = '¡Copiado! Pégalo en el chat.'; }
+  catch { t.select(); document.execCommand('copy'); document.getElementById('copiado').textContent = 'Copiado (o selecciónalo a mano).'; }
+};
+actualizar();
+</script>
+</body>
+</html>
