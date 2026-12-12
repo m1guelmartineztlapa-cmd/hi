@@ -1,9 +1,13 @@
 // Grabación del micrófono → WAV mono 16 kHz (en base64) con Web Audio.
-// Se capturan las muestras crudas en vez de usar MediaRecorder: así el resultado
-// es el mismo en Safari (iPhone), Chrome y PC.
+// Se capturan las muestras crudas (no MediaRecorder): el resultado es igual en Safari, Chrome y PC.
+// Cada grabación crea su propio AudioContext y lo CIERRA al terminar: así iOS devuelve
+// el audio al altavoz y la voz de Mía vuelve a sonar.
+import * as diag from './diag.js';
 
 const TASA = 16000;
 const MAX_SEGUNDOS = 60;
+const UMBRAL_VOZ = 0.02; // nivel (RMS) a partir del cual consideramos que hay voz
+const SILENCIO_PARA_PARAR = 1.5; // segundos de silencio tras hablar
 
 let ctx = null;
 let flujo = null;
@@ -12,49 +16,107 @@ let fuente = null;
 let trozos = [];
 let tasaOrigen = 44100;
 let tope = null;
+let hayVoz = false;
+let silencio = 0;
 
 export const soportado = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext));
 
-/** Debe llamarse dentro del toque del usuario (requisito de iPhone). */
-export async function empezar(onTope) {
+/**
+ * Debe llamarse dentro del toque del usuario (requisito de iPhone).
+ * onNivel(0..1) mueve el medidor; onSilencio() se llama tras ~1.5 s de silencio después de hablar.
+ */
+export async function empezar({ onNivel, onSilencio, onTope } = {}) {
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!ctx) ctx = new AC();
-  if (ctx.state === 'suspended') await ctx.resume();
-  flujo = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  ctx = new AC(); // se crea dentro del toque
+  diag.estado.audioContext = ctx.state;
+  const reanudar = ctx.state === 'suspended' ? ctx.resume() : Promise.resolve();
+  try {
+    flujo = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    await reanudar;
+  } catch (e) {
+    await cerrarContexto();
+    throw e;
+  }
+  diag.estado.audioContext = ctx.state;
   tasaOrigen = ctx.sampleRate;
   fuente = ctx.createMediaStreamSource(flujo);
   nodo = ctx.createScriptProcessor(4096, 1, 1);
   trozos = [];
-  nodo.onaudioprocess = (e) => trozos.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  hayVoz = false;
+  silencio = 0;
+  nodo.onaudioprocess = (e) => {
+    const d = e.inputBuffer.getChannelData(0);
+    trozos.push(new Float32Array(d));
+    let suma = 0;
+    for (let i = 0; i < d.length; i++) suma += d[i] * d[i];
+    const rms = Math.sqrt(suma / d.length);
+    onNivel && onNivel(Math.min(1, rms * 8));
+    if (rms > UMBRAL_VOZ) {
+      hayVoz = true;
+      silencio = 0;
+    } else if (hayVoz) {
+      silencio += d.length / tasaOrigen;
+      if (silencio >= SILENCIO_PARA_PARAR && onSilencio) {
+        const f = onSilencio;
+        onSilencio = null; // una sola vez
+        f();
+      }
+    }
+  };
   fuente.connect(nodo);
   nodo.connect(ctx.destination);
   tope = setTimeout(() => onTope && onTope(), MAX_SEGUNDOS * 1000);
+  diag.registrar('micro: grabando', { detalle: `tasa ${tasaOrigen} Hz` });
 }
 
-/** Termina y devuelve {base64, segundos}. */
-export function terminar() {
+async function cerrarContexto() {
+  if (!ctx) return;
+  const c = ctx;
+  ctx = null;
+  try {
+    await c.close();
+  } catch {}
+  diag.estado.audioContext = c.state;
+}
+
+function soltar() {
   clearTimeout(tope);
   try {
     fuente && fuente.disconnect();
     nodo && nodo.disconnect();
   } catch {}
+  if (nodo) nodo.onaudioprocess = null;
   if (flujo) flujo.getTracks().forEach((t) => t.stop());
   flujo = null;
-  const total = trozos.reduce((n, t) => n + t.length, 0);
+  fuente = null;
+  nodo = null;
+  return cerrarContexto();
+}
+
+/** Termina y devuelve {base64, segundos, conVoz}. Cierra el micrófono y el AudioContext. */
+export async function terminar() {
+  const recogidos = trozos;
+  trozos = [];
+  await soltar();
+  const total = recogidos.reduce((n, t) => n + t.length, 0);
   const todo = new Float32Array(total);
   let o = 0;
-  for (const t of trozos) {
+  for (const t of recogidos) {
     todo.set(t, o);
     o += t.length;
   }
-  trozos = [];
   const muestras = remuestrear(todo, tasaOrigen, TASA);
-  return { base64: aBase64(wav(muestras, TASA)), segundos: muestras.length / TASA };
+  const segundos = muestras.length / TASA;
+  diag.registrar('micro: terminado', { detalle: `${segundos.toFixed(1)} s, voz=${hayVoz}, contexto=${diag.estado.audioContext}` });
+  return { base64: aBase64(wav(muestras, TASA)), segundos, conVoz: hayVoz };
 }
 
-export function cancelar() {
-  terminar();
+export async function cancelar() {
+  trozos = [];
+  await soltar();
 }
+
+export const contextoActual = () => ctx;
 
 function remuestrear(datos, de, a) {
   if (de === a) return datos;
@@ -62,7 +124,7 @@ function remuestrear(datos, de, a) {
   const largo = Math.floor(datos.length / razon);
   const salida = new Float32Array(largo);
   for (let i = 0; i < largo; i++) {
-    // promedio simple de la ventana: evita ruido metálico al bajar la tasa
+    // promedio de la ventana: evita ruido metálico al bajar la tasa
     const ini = Math.floor(i * razon);
     const fin = Math.min(Math.floor((i + 1) * razon), datos.length);
     let s = 0;

@@ -131,6 +131,48 @@ export function minutosHoy() {
   return Math.floor(seg / 60);
 }
 
+// ---------- Nivel (sube solo, nunca baja) ----------
+export const NIVELES = ['A0', 'A1', 'A2', 'B1', 'B2'];
+export const SESIONES_PARA_SUBIR = 3;
+export const TURNOS_HABLADOS_MIN = 3;
+
+/** Nivel actual, el siguiente y cuántas sesiones seguidas van hacia él. */
+export function progresoNivel() {
+  const p = datos.perfil || {};
+  const i = Math.max(0, NIVELES.indexOf(p.nivel || 'A1'));
+  return { nivel: NIVELES[i], siguiente: NIVELES[i + 1] || null, n: p.nivelRacha || 0, meta: SESIONES_PARA_SUBIR };
+}
+
+/**
+ * Regla: una sesión «cuenta» si tuvo ≥3 turnos hablados. Si su nivel_sesion es ≥ el siguiente
+ * nivel, suma 1; si es menor, la cuenta vuelve a 0. Con 3 seguidas, sube un nivel. Nunca baja.
+ * Las sesiones con menos de 3 turnos hablados no suman ni rompen la cuenta.
+ */
+export function registrarNivelSesion(nivelSesion, turnosHablados) {
+  const p = datos.perfil;
+  if (!p) return { subio: false };
+  const { nivel, siguiente } = progresoNivel();
+  if (!siguiente || turnosHablados < TURNOS_HABLADOS_MIN || !NIVELES.includes(nivelSesion)) return { subio: false };
+  if (NIVELES.indexOf(nivelSesion) >= NIVELES.indexOf(siguiente)) p.nivelRacha = (p.nivelRacha || 0) + 1;
+  else p.nivelRacha = 0;
+  let subio = false;
+  if (p.nivelRacha >= SESIONES_PARA_SUBIR) {
+    p.nivel = siguiente;
+    p.nivelRacha = 0;
+    p.historialNivel = [...(p.historialNivel || []), { de: nivel, a: siguiente, fecha: hoyLocal() }];
+    subio = true;
+  }
+  guardar();
+  return { subio, de: nivel, a: subio ? siguiente : nivel };
+}
+
+/** Temas de las últimas sesiones (para que Mía retome la charla). */
+export function temasRecientes(n = 3) {
+  const t = [];
+  for (const s of [...datos.sesiones].reverse()) for (const x of (s.resumen && s.resumen.temas) || []) if (!t.includes(x)) t.push(x);
+  return t.slice(0, n);
+}
+
 // ---------- Respaldo ----------
 export function exportar() {
   return JSON.stringify({ ...datos, exportado: new Date().toISOString() }, null, 2);

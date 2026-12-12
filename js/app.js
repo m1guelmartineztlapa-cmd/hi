@@ -5,7 +5,7 @@ import * as onb from './pantallas/onboarding.js';
 import { inicio } from './pantallas/inicio.js';
 import { hablar } from './pantallas/hablar.js';
 import { charla, salirDeCharla } from './pantallas/charla.js';
-import { resumen } from './pantallas/resumen.js';
+import { resumen, nivelSubido } from './pantallas/resumen.js';
 import { perfil } from './pantallas/perfil.js';
 
 const RUTAS = {
@@ -17,6 +17,7 @@ const RUTAS = {
   hablar: { pinta: hablar, pestana: 'hablar', listo: true },
   charla: { pinta: (id) => charla(id), listo: true },
   resumen: { pinta: resumen, listo: true },
+  nivel: { pinta: nivelSubido, listo: true },
   perfil: { pinta: perfil, pestana: 'perfil', listo: true },
 };
 

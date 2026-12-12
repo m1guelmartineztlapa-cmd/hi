@@ -1,9 +1,10 @@
 // Conexión con Gemini. Cada turno = UNA sola petición que devuelve todo en un JSON.
 // Verificado en la documentación oficial el 2026-12-11 (ver plan/INFORME-EJECUCION-FASE-1.md).
-import { leerClave, modoDemo, erroresTop, db } from './store.js';
+import { leerClave, modoDemo, erroresTop, db, temasRecientes, NIVELES } from './store.js';
 import { escenario } from './datos.js';
 import { esperar } from './util.js';
 import * as demo from './demo.js';
+import * as diag from './diag.js';
 
 /** Único lugar donde se nombra el modelo. */
 export const MODELO = 'gemini-3.8-flash';
@@ -14,12 +15,14 @@ export class ErrorGemini extends Error {
   constructor(tipo, mensaje) {
     super(mensaje);
     this.tipo = tipo; // 'limite' | 'red' | 'clave' | 'otro'
+    this.name = `ErrorGemini(${tipo})`;
   }
 }
 
 // ---------- Esquemas de respuesta ----------
 const S = (type, extra = {}) => ({ type, ...extra });
 const STR = S('STRING');
+const NIVEL = S('STRING', { enum: NIVELES });
 
 export const ESQUEMA_TURNO = S('OBJECT', {
   properties: {
@@ -44,8 +47,9 @@ export const ESQUEMA_TURNO = S('OBJECT', {
     pronunciacion: S('ARRAY', {
       items: S('OBJECT', { properties: { palabra: STR, consejo: STR }, required: ['palabra', 'consejo'] }),
     }),
+    nivel_turno: NIVEL,
   },
-  required: ['transcripcion', 'respuesta_en', 'respuesta_es', 'correccion', 'vocabulario', 'sugerencias', 'pronunciacion'],
+  required: ['transcripcion', 'respuesta_en', 'respuesta_es', 'correccion', 'vocabulario', 'sugerencias', 'pronunciacion', 'nivel_turno'],
 });
 
 export const ESQUEMA_RESUMEN = S('OBJECT', {
@@ -56,8 +60,11 @@ export const ESQUEMA_RESUMEN = S('OBJECT', {
     }),
     palabras: S('ARRAY', { items: S('OBJECT', { properties: { en: STR, es: STR }, required: ['en', 'es'] }) }),
     animo: STR,
+    temas: S('ARRAY', { items: STR }),
+    nivel_sesion: NIVEL,
+    motivo: STR,
   },
-  required: ['logros', 'errores', 'palabras', 'animo'],
+  required: ['logros', 'errores', 'palabras', 'animo', 'temas', 'nivel_sesion', 'motivo'],
 });
 
 // ---------- Prompt de sistema (comportamiento de Mía) ----------
@@ -77,7 +84,7 @@ export function promptSistema(sesion) {
       : `ROLEPLAY. You play ${esc.rolMia}. The student plays ${esc.rolTu}. Goal of the scene (in Spanish for the student): "${esc.objetivo}". Stay in character in "respuesta_en"; you may only step out of the character inside "correccion".`;
   return [
     'You are Mía, the English tutor inside the app "hi". The student is a Spanish speaker.',
-    `Student level: ${p.nivel || 'A1'} (use simple A1-A2 English: short, common words, present and simple past).`,
+    `Student level: ${p.nivel || 'A1'} (CEFR). Speak at that level plus a little (i+1): short sentences and common words, and in each turn introduce exactly ONE new word or structure slightly above the level (list it in "vocabulario"). If the student struggles, simplify.`,
     `Student goal: ${p.meta || 'speak more'}. Reason: ${p.motivo || 'personal'}. Interests: ${(p.intereses || []).join(', ') || 'general'}. Preferred English: ${p.estilo || 'everyday'}.`,
     rol,
     'RULES:',
@@ -89,25 +96,31 @@ export function promptSistema(sesion) {
     '- When you correct (and the mode allows it), ask the student to say the correct sentence. When they repeat it well, celebrate briefly ("Great job!").',
     '- "vocabulario": 0 to 3 useful words or phrases from this turn that may be new for the student, with Spanish meaning and a short example.',
     '- "sugerencias": exactly 3 short English sentences the student could say next (A1-A2), to help if they get stuck.',
+    '- "nivel_turno": the CEFR level (A0, A1, A2, B1 or B2) that the student\'s message in THIS turn shows (grammar, vocabulary, fluency). For the opening turn use the student level.',
     '- "pronunciacion": 0 to 2 words from the student\'s audio that may be hard to pronounce, with a short tip in Spanish. Empty if the input was text.',
     errores.length
       ? `Mistakes this student made in past sessions (practice them): ${errores
           .map((e) => `"${e.dijiste}" -> "${e.mejor}" (${e.categoria})`)
           .join('; ')}.`
       : 'This student has no saved mistakes yet.',
-  ].join('\n');
+    temasRecientes().length ? `Topics from recent sessions: ${temasRecientes().join('; ')}.` : 'This is the first conversation with this student.',
+    esc.id === 'libre' ? 'You LEAD the free conversation: keep it about the student\'s life, ask simple open questions, follow up on what they say, and suggest a new topic from their interests when one runs out.' : '',
+  ].filter(Boolean).join('\n');
 }
 
 function textoApertura(sesion) {
   const esc = escenario(sesion.escenario);
   const hayErrores = erroresTop(1).length > 0;
+  const temas = temasRecientes(1);
   return [
     '[START OF SESSION] Open the session now. "transcripcion" must be "", "correccion" null.',
     `In 2-3 short sentences: greet the student, present the goal of this session${esc.id === 'libre' ? '' : ' and the scene (who you are, who they are)'}.`,
+    esc.id === 'libre' && temas.length ? `Pick up a topic from last time (for example: "Last time you told me about ${temas[0]}…").` : '',
+    esc.id === 'libre' && !temas.length ? 'Propose a topic based on the student interests.' : '',
     hayErrores
       ? 'Then ask ONE question that forces the student to use the correct form of one of their past mistakes listed above.'
       : 'Then ask one easy first question.',
-  ].join(' ');
+  ].filter(Boolean).join(' ');
 }
 
 /** Historial de la sesión en el formato de Gemini (texto: no se reenvía audio viejo). */
@@ -140,7 +153,7 @@ export function cuerpoResumen(sesion) {
   const corr = sesion.correcciones.map((c) => `"${c.dijiste}" -> "${c.mejor}"`).join('; ') || 'none';
   const sistema =
     'You summarize an English practice session for a Spanish-speaking student (level A1-A2). Write everything in neutral Latin American Spanish, except the English words and sentences. Be specific and encouraging, never fake.';
-  const pedido = `Conversation:\n${charla}\n\nCorrections made: ${corr}\n\nReturn: "logros" (2-3 concrete things the student did well), "errores" (the most important mistakes, max 4, with "por_que" in Spanish), "palabras" (new useful words from the session, max 6) and "animo" (one short motivating sentence in Spanish).`;
+  const pedido = `Conversation:\n${charla}\n\nCorrections made: ${corr}\n\nReturn: "logros" (2-3 concrete things the student did well), "errores" (the most important mistakes, max 4, with "por_que" in Spanish), "palabras" (new useful words from the session, max 6) "animo" (one short motivating sentence in Spanish), "temas" (1-3 very short English phrases naming the personal topics the student talked about, e.g. "your sister's wedding"), "nivel_sesion" (the CEFR level A0-B2 the student SHOWED in this session, judging only their own messages; be strict and honest) and "motivo" (one line in Spanish explaining that level).`;
   return cuerpo(sistema, [{ role: 'user', parts: [{ text: pedido }] }], ESQUEMA_RESUMEN);
 }
 
@@ -170,7 +183,8 @@ async function unaVez(body, clave) {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': clave },
       body: JSON.stringify(body),
     });
-  } catch {
+  } catch (e) {
+    diag.registrar('gemini: sin conexión', { error: e });
     return { tipo: 'red', espera: ESPERA_POR_DEFECTO };
   }
   let json = null;
@@ -179,6 +193,7 @@ async function unaVez(body, clave) {
   } catch {}
   if (resp.ok) return { json };
   const msg = (json && json.error && json.error.message) || `Error ${resp.status}`;
+  diag.registrar(`gemini: HTTP ${resp.status}`, { detalle: msg });
   if (resp.status === 429) return { tipo: 'limite', espera: segundosDeEspera(json || {}) };
   if (resp.status === 401 || resp.status === 403 || /api key not valid|API_KEY_INVALID/i.test(JSON.stringify(json || ''))) {
     return { fatal: new ErrorGemini('clave', 'La clave de Gemini no es válida o no tiene permiso. Revísala en Ajustes.') };
@@ -237,6 +252,7 @@ function normalizarTurno(r) {
     vocabulario: Array.isArray(r.vocabulario) ? r.vocabulario : [],
     sugerencias: Array.isArray(r.sugerencias) ? r.sugerencias.slice(0, 3) : [],
     pronunciacion: Array.isArray(r.pronunciacion) ? r.pronunciacion : [],
+    nivel_turno: NIVELES.includes(r.nivel_turno) ? r.nivel_turno : null,
   };
 }
 

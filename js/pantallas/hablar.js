@@ -19,7 +19,7 @@ export function hablar() {
       h('span', { class: 'emoji' }, LIBRE.icono),
       h('span', {}, h('strong', {}, LIBRE.nombre), h('br'), h('small', { class: 'suave' }, LIBRE.objetivo))
     ),
-    h('h2', {}, 'Roleplays'),
+    h('h2', {}, 'Practicar una situación'),
     h(
       'div',
       { class: 'lista' },

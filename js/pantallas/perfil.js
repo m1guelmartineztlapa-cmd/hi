@@ -5,6 +5,7 @@ import { db, guardar, guardarPerfil, leerClave, borrarClave, exportar, validarRe
 import { vocesIngles, mejorVoz, hablar } from '../voz.js';
 import { bloqueClave } from './onboarding.js';
 import { ir } from '../app.js';
+import * as diag from '../diag.js';
 
 export function perfil(sub) {
   const d = db();
@@ -41,6 +42,12 @@ export function perfil(sub) {
 
   // --- Voz ---
   const voces = vocesIngles();
+  if (!voces.length && window.speechSynthesis) {
+    window.speechSynthesis.onvoiceschanged = () => {
+      window.speechSynthesis.onvoiceschanged = null;
+      if (location.hash.startsWith('#/perfil')) ir(location.hash);
+    };
+  }
   const actual = mejorVoz();
   const selVoz = selector(
     'Voz de Mía',
@@ -101,7 +108,8 @@ export function perfil(sub) {
       selVoz,
       h('label', { class: 'etiqueta-campo' }, 'Velocidad de la voz ', velTxt),
       vel,
-      h('button', { class: 'btn btn-secundario', onclick: () => hablar('Hi! I am Mía. Let\'s practice English together.') }, '🔊 Probar voz')
+      h('button', { class: 'btn btn-secundario', onclick: () => hablar('Hi! I am Mía. Let\'s practice English together.') }, '🔊 Probar voz'),
+      h('div', { class: 'nota pequeno', id: 'voz-mejorada' }, h('strong', {}, 'Voz más natural gratis (iPhone): '), 'Ajustes › Accesibilidad › Contenido leído › Voces › Inglés › elige «Ava (Mejorada)» o «Samantha (Mejorada)» y descárgala. Luego vuelve aquí y elígela en «Voz de Mía». Si no la eliges, hi usa sola la mejor que encuentre.')
     ),
 
     h(
@@ -134,6 +142,8 @@ export function perfil(sub) {
         }, 'Borrar la clave'),
       h('p', { class: 'nota pequeno' }, 'En el nivel gratuito, Google puede usar tus audios y textos para mejorar sus productos.')
     ),
+
+    tarjetaDiagnostico(),
 
     h(
       'div',
@@ -199,4 +209,30 @@ export function entradaImportar() {
     }
   });
   return archivo;
+}
+
+function tarjetaDiagnostico() {
+  const caja = h('pre', { class: 'diag-lista', id: 'diag-lista' }, diag.leer().slice().reverse().map((e) => `${e.hora} · ${e.paso}${e.error_name ? ` · ${e.error_name}: ${e.error_message}` : ''}${e.detalle ? ` · ${e.detalle}` : ''}`).join('\n') || 'Sin registros todavía.');
+  const copiar = h('button', { class: 'btn btn-secundario', id: 'diag-copiar' }, 'Copiar');
+  copiar.addEventListener('click', async () => {
+    const texto = diag.textoParaCopiar();
+    try {
+      await navigator.clipboard.writeText(texto);
+      aviso('Diagnóstico copiado. Pégalo en el chat.');
+    } catch {
+      const ta = h('textarea', { class: 'campo', rows: '6', readonly: true });
+      ta.value = texto;
+      caja.after(ta);
+      ta.select();
+      aviso('Selecciona el texto y cópialo.');
+    }
+  });
+  return h(
+    'details',
+    { class: 'tarjeta', id: 'diagnostico' },
+    h('summary', {}, h('strong', {}, 'Diagnóstico')),
+    h('p', { class: 'suave pequeno' }, 'Lo que pasó con la voz, el micrófono y Gemini (últimas 30 entradas). No incluye tu clave. Si algo falla, toca «Copiar» y pégalo en el chat.'),
+    caja,
+    h('div', { class: 'fila' }, copiar, h('button', { class: 'btn btn-texto', onclick: () => (diag.borrar(), (caja.textContent = 'Sin registros todavía.')) }, 'Vaciar'))
+  );
 }

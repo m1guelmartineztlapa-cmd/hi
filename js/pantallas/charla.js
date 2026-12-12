@@ -2,10 +2,11 @@
 // Cada acción (apertura, turno, resumen) hace UNA sola petición a Gemini.
 import { h, aviso } from '../util.js';
 import { escenario } from '../datos.js';
-import { db, registrarError, registrarVocabulario, registrarPronunciacion, guardarSesion } from '../store.js';
+import { db, guardar, registrarError, registrarVocabulario, registrarPronunciacion, guardarSesion, registrarNivelSesion, NIVELES } from '../store.js';
 import * as gemini from '../gemini.js';
 import * as grab from '../grabadora.js';
 import * as voz from '../voz.js';
+import * as diag from '../diag.js';
 import { Avatar } from '../avatar.js';
 import { ir } from '../app.js';
 
@@ -13,10 +14,13 @@ let s = null; // sesión en curso
 let ui = null;
 export let ultimoResumen = null;
 
+const ICONO_MIC = '<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const ICONO_STOP = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>';
+
 export function charla(id) {
   salirDeCharla();
   const esc = escenario(id);
-  s = { escenario: esc.id, inicio: Date.now(), turnos: [], correcciones: [], vocabulario: [], ocupado: false, grabando: false, viva: true };
+  s = { escenario: esc.id, inicio: Date.now(), turnos: [], correcciones: [], vocabulario: [], ocupado: false, grabando: false, arrancando: false, viva: true, hablados: 0 };
   const avatar = new Avatar('grande');
   ui = { avatar };
 
@@ -30,7 +34,10 @@ export function charla(id) {
     ui.textoEntrada,
     h('button', { class: 'btn btn-principal', type: 'submit', 'aria-label': 'Enviar' }, 'Enviar')
   );
-  ui.mic = h('button', { class: 'btn-mic', 'aria-label': 'Hablar: toca para empezar y toca para terminar', onclick: tocarMic }, h('span', { class: 'mic-icono' }, '🎙'));
+  ui.nivel = h('span', { class: 'mic-nivel' });
+  ui.mic = h('button', { class: 'btn-mic', type: 'button', 'aria-label': 'Micrófono: toca para hablar', dataset: { estado: 'listo' }, html: ICONO_MIC });
+  ui.mic.prepend(ui.nivel);
+  escucharToque(ui.mic, tocarMic);
   ui.micTxt = h('span', { class: 'mic-txt' }, 'Toca para hablar');
 
   const vista = h(
@@ -53,20 +60,50 @@ export function charla(id) {
       h(
         'div',
         { class: 'fila-controles' },
-        h('button', { class: 'btn-lateral', id: 'inspirame', onclick: alternarSugerencias }, h('span', {}, '💡'), h('small', {}, 'Inspírame')),
+        h('button', { class: 'btn-lateral', id: 'inspirame', onclick: alternarSugerencias }, h('span', { 'aria-hidden': 'true' }, '💡'), h('small', {}, 'Inspírame')),
         h('div', { class: 'mic-caja' }, ui.mic, ui.micTxt),
-        h('button', { class: 'btn-lateral', id: 'teclear', onclick: alternarTeclado }, h('span', {}, '⌨'), h('small', {}, 'Teclear'))
+        h('button', { class: 'btn-lateral', id: 'teclear', onclick: alternarTeclado }, h('span', { 'aria-hidden': 'true' }, '⌨'), h('small', {}, 'Teclear'))
       )
     )
   );
+  if (!db().ajustes.avisoSilencio) {
+    db().ajustes.avisoSilencio = true;
+    guardar();
+    setTimeout(() => aviso('Si no oyes a Mía, quita el modo silencio del iPhone y sube el volumen.', 6000), 400);
+  }
   setTimeout(abrir, 0);
   return vista;
+}
+
+/** Un solo disparo por toque: pointerup (rápido en iPhone) o click (teclado), nunca los dos. */
+function escucharToque(boton, fn) {
+  // Tras un pointerup, el click que lo sigue es el mismo toque: se ignora una vez.
+  // (No por tiempo: si la página va lenta, el click puede llegar tarde.)
+  let clickPendiente = false;
+  let limpiar = null;
+  boton.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    clickPendiente = true;
+    clearTimeout(limpiar);
+    limpiar = setTimeout(() => (clickPendiente = false), 1500);
+    fn();
+  });
+  boton.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (clickPendiente && e.detail !== 0) {
+      clickPendiente = false;
+      return;
+    }
+    fn(); // teclado o lector de pantalla
+  });
+  boton.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
 export function salirDeCharla() {
   if (!s) return;
   s.viva = false;
-  if (s.grabando) grab.cancelar();
+  if (s.grabando || s.arrancando) grab.cancelar();
   voz.callar();
   ui && ui.avatar.destruir();
   s = null;
@@ -104,7 +141,8 @@ async function enviar(entrada, burbuja) {
     if (!yo.viva) return;
     const texto = r.transcripcion || (entrada.audio ? '(no se entendió el audio)' : entrada.texto);
     burbuja.querySelector('.texto').textContent = texto;
-    yo.turnos.push({ quien: 'yo', texto });
+    yo.turnos.push({ quien: 'yo', texto, audio: !!entrada.audio, nivel: r.nivel_turno });
+    if (entrada.audio) yo.hablados++;
     if (r.correccion) {
       yo.correcciones.push(r.correccion);
       registrarError(r.correccion);
@@ -133,48 +171,99 @@ function enviarTexto(t) {
   enviar({ texto: t });
 }
 
-async function tocarMic() {
+// ---------- Micrófono ----------
+function ponerMic(estado) {
+  ui.mic.dataset.estado = estado;
+  const grab = estado === 'grabando';
+  ui.mic.classList.toggle('grabando', grab);
+  ui.mic.innerHTML = grab ? ICONO_STOP : ICONO_MIC;
+  ui.mic.prepend(ui.nivel);
+  ui.nivel.style.setProperty('--nivel', 0);
+  ui.mic.setAttribute('aria-label', grab ? 'Terminar de hablar' : 'Micrófono: toca para hablar');
+  ui.micTxt.textContent = grab ? 'Te escucho… toca para terminar' : estado === 'abriendo' ? 'Abriendo el micrófono…' : 'Toca para hablar';
+}
+
+function tocarMic() {
   if (!s) return;
-  if (s.grabando) return pararMic();
-  if (s.ocupado) return;
+  if (s.grabando) return pararMic('toque');
+  if (s.ocupado || s.arrancando) return;
   if (!grab.soportado()) {
+    diag.registrar('micro: no soportado');
     aviso('Este navegador no deja usar el micrófono. Usa «Teclear».');
     return alternarTeclado(true);
   }
+  voz.desbloquear(); // también desbloquea la voz en este mismo toque
   voz.callar();
   ui.avatar.estado('reposo');
-  try {
-    await grab.empezar(() => pararMic());
-    s.grabando = true;
-    ui.mic.classList.add('grabando');
-    ui.micTxt.textContent = 'Escuchando… toca para terminar';
-  } catch (e) {
-    aviso('No pude usar el micrófono. Revisa el permiso (en iPhone: Ajustes › Safari › Micrófono) o usa «Teclear».', 6000);
-    alternarTeclado(true);
-  }
+  s.arrancando = true;
+  ponerMic('abriendo');
+  const yo = s;
+  // empezar() crea el AudioContext de forma síncrona, todavía dentro del toque.
+  grab
+    .empezar({
+      onNivel: (n) => ui && ui.nivel.style.setProperty('--nivel', n.toFixed(2)),
+      onSilencio: () => pararMic('silencio'),
+      onTope: () => pararMic('tope'),
+    })
+    .then(() => {
+      if (!yo.viva) return grab.cancelar();
+      yo.arrancando = false;
+      yo.grabando = true;
+      ponerMic('grabando');
+    })
+    .catch((e) => {
+      yo.arrancando = false;
+      if (!yo.viva) return;
+      ponerMic('listo');
+      diag.registrar('micro: no se pudo abrir', { error: e });
+      const permiso = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      aviso(
+        permiso
+          ? `Sin permiso para el micrófono (${e.name}). En iPhone: Ajustes › Apps › Safari › Micrófono › Permitir. Mientras, usa «Teclear».`
+          : `No pude abrir el micrófono (${(e && e.name) || 'Error'}: ${(e && e.message) || ''}). Usa «Teclear».`,
+        7000
+      );
+      alternarTeclado(true);
+    });
 }
 
-function pararMic() {
+async function pararMic(motivo) {
   if (!s || !s.grabando) return;
-  s.grabando = false;
-  ui.mic.classList.remove('grabando');
-  ui.micTxt.textContent = 'Toca para hablar';
-  const { base64, segundos } = grab.terminar();
-  if (segundos < 0.6) return aviso('Fue muy corto. Toca, habla y vuelve a tocar.');
-  enviar({ audio: base64 });
+  const yo = s;
+  yo.grabando = false;
+  ponerMic('listo');
+  let res;
+  try {
+    res = await grab.terminar();
+  } catch (e) {
+    diag.registrar('micro: fallo al terminar', { error: e });
+    return aviso(`No pude leer la grabación (${e.name}). Intenta otra vez.`);
+  }
+  if (!yo.viva) return;
+  diag.registrar(`micro: parado por ${motivo}`, { detalle: `${res.segundos.toFixed(1)} s, voz=${res.conVoz}` });
+  if (res.segundos < 0.5 || !res.conVoz) return aviso('No te escuché, intenta otra vez.');
+  enviar({ audio: res.base64 });
+}
+
+// ---------- Terminar ----------
+function nivelDeTurnos(turnos) {
+  const nums = turnos.filter((t) => t.quien === 'yo' && t.nivel).map((t) => NIVELES.indexOf(t.nivel)).sort((a, b) => a - b);
+  return nums.length ? NIVELES[nums[Math.floor((nums.length - 1) / 2)]] : null; // mediana baja
 }
 
 async function terminar() {
   if (!s) return;
   const yo = s;
-  if (yo.grabando) {
+  if (yo.grabando || yo.arrancando) {
     grab.cancelar();
     yo.grabando = false;
+    yo.arrancando = false;
+    ponerMic('listo');
   }
   voz.callar();
   if (!yo.turnos.some((t) => t.quien === 'yo')) {
     salirDeCharla();
-    return ir('#/hablar');
+    return ir('#/inicio');
   }
   if (yo.ocupado) return;
   ocupado(true);
@@ -183,12 +272,16 @@ async function terminar() {
   let res;
   try {
     res = await gemini.resumir(yo, { onEspera: mostrarEspera });
-  } catch {
+  } catch (e) {
+    diag.registrar('resumen: falló, se usa el local', { error: e });
     // Sin resumen de la IA: se arma con lo que ya tenemos, sin otra petición.
     res = {
       logros: [`Hiciste ${yo.turnos.filter((t) => t.quien === 'yo').length} turnos en inglés.`],
       errores: yo.correcciones.map((c) => ({ dijiste: c.dijiste, mejor: c.mejor, por_que: c.por_que })),
       palabras: yo.vocabulario.map((v) => ({ en: v.en, es: v.es })),
+      temas: [],
+      nivel_sesion: nivelDeTurnos(yo.turnos),
+      motivo: 'Calculado con el nivel de cada turno.',
       animo: 'No se pudo pedir el resumen a Mía; este es el resumen guardado en tu dispositivo.',
     };
   }
@@ -200,12 +293,15 @@ async function terminar() {
     tipo: yo.escenario === 'libre' ? 'libre' : 'roleplay',
     escenario: yo.escenario,
     turnos: yo.turnos.filter((t) => t.quien === 'yo').length,
+    hablados: yo.hablados,
+    nivel_sesion: res.nivel_sesion || null,
     resumen: res,
   };
   guardarSesion(registro);
-  ultimoResumen = { ...registro, correcciones: yo.correcciones };
+  const nivel = registrarNivelSesion(res.nivel_sesion, yo.hablados);
+  ultimoResumen = { ...registro, correcciones: yo.correcciones, subida: nivel.subio ? { ...nivel, motivo: res.motivo } : null };
   salirDeCharla();
-  ir('#/resumen');
+  ir(nivel.subio ? '#/nivel' : '#/resumen');
 }
 
 // ---------- Pintar ----------
@@ -219,16 +315,28 @@ function agregarMia(r) {
     trad.hidden = !trad.hidden;
     btnTrad.textContent = trad.hidden ? 'Traducir' : 'Ocultar traducción';
   });
-  const decir = () =>
+  const escuchar = h('button', { class: 'btn btn-principal btn-escuchar', hidden: true }, '🔊 Toca para escuchar a Mía');
+  const decir = () => {
+    escuchar.hidden = true;
     voz.hablar(r.respuesta_en, {
       onInicio: () => ui && ui.avatar.estado('hablando'),
       onFin: () => ui && ui.avatar.estado('reposo'),
+      onBloqueada: () => {
+        escuchar.hidden = false;
+        bajar();
+      },
     });
+  };
+  escuchar.addEventListener('click', () => {
+    voz.desbloquear();
+    decir(); // dentro del toque: iPhone deja hablar
+  });
   const burbuja = h(
     'div',
     { class: 'burbuja mia-dice' },
     h('div', { class: 'texto' }, r.respuesta_en),
     trad,
+    escuchar,
     h('div', { class: 'acciones' }, h('button', { class: 'btn-mini', 'aria-label': 'Escuchar otra vez', onclick: decir }, '🔊'), btnTrad)
   );
   ui.lista.append(burbuja);
@@ -300,6 +408,7 @@ function ocultarEstado() {
 
 function fallo(e, reintentar) {
   ui.avatar.estado('reposo');
+  diag.registrar('charla: error', { error: e });
   if (e && e.tipo === 'clave') {
     aviso(e.message, 6000);
     salirDeCharla();
@@ -310,7 +419,7 @@ function fallo(e, reintentar) {
     ocultarEstado();
     reintentar();
   });
-  mostrarEstado((e && e.message) || 'Algo falló.', 'error', btn);
+  mostrarEstado(`${(e && e.message) || 'Algo falló.'} [${(e && e.name) || 'Error'}]`, 'error', btn);
 }
 
 function bajar() {

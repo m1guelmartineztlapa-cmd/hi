@@ -3,6 +3,8 @@ import { h } from '../util.js';
 import { db, rachaActual, minutosHoy, erroresTop, modoDemo } from '../store.js';
 import { Avatar } from '../avatar.js';
 import { ir } from '../app.js';
+import { desbloquear } from '../voz.js';
+import { lineaProgreso } from './resumen.js';
 
 function saludo() {
   const hora = new Date().getHours();
@@ -33,7 +35,9 @@ export function inicio() {
         h('div', { class: 'progreso' }, h('div', { class: 'progreso-lleno', style: `width:${Math.min(100, (min / meta) * 100)}%` }))
       )
     ),
-    h('button', { class: 'btn btn-principal btn-hablar', onclick: () => ir('#/hablar') }, '🎙  Hablar'),
+    h('div', { class: 'tarjeta nivel-inicio', id: 'nivel' }, lineaProgreso()),
+    h('button', { class: 'btn btn-principal btn-hablar', id: 'hablar-mia', onclick: () => { desbloquear(); ir('#/charla/libre'); } }, 'Hablar con Mía'),
+    h('button', { class: 'tarjeta escenario situacion', id: 'situacion', onclick: () => ir('#/hablar') }, h('span', { class: 'emoji' }, '🎭'), h('span', {}, h('strong', {}, 'Practicar una situación'), h('br'), h('small', { class: 'suave' }, 'Restaurante, aeropuerto, entrevista y 5 más'))),
     repaso.length > 0 &&
       h(
         'div',

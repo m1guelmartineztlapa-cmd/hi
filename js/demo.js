@@ -1,7 +1,7 @@
 // Modo demo: respuestas de ejemplo locales, sin clave y sin internet.
 // Sirve para probar la app; no es una conversación real.
 import { escenario } from './datos.js';
-import { erroresTop } from './store.js';
+import { erroresTop, temasRecientes, db } from './store.js';
 import { esperar } from './util.js';
 
 const FRASES_VOZ = [
@@ -61,9 +61,13 @@ export async function apertura(sesion) {
   await esperar(500);
   const esc = escenario(sesion.escenario);
   const err = erroresTop(1)[0];
+  const tema = temasRecientes(1)[0];
   let en = esc.id === 'libre' ? "Hi, I'm Mía! Today we just talk, nice and easy." : `Hi, I'm Mía! Today I am ${esc.rolMia} and you are ${esc.rolTu}.`;
   let es = esc.id === 'libre' ? '¡Hola, soy Mía! Hoy solo platicamos, tranquilo.' : `¡Hola, soy Mía! Hoy yo soy ${esc.mia} y tú eres ${esc.tu}.`;
-  if (err && /pasado/.test(err.categoria)) {
+  if (esc.id === 'libre' && tema) {
+    en += ` Last time you told me about ${tema}. How is it going?`;
+    es += ` La última vez me contaste sobre ${tema}. ¿Cómo va?`;
+  } else if (err && /pasado/.test(err.categoria)) {
     en += ' Tell me: what did you do yesterday?';
     es += ' Cuéntame: ¿qué hiciste ayer?';
   } else if (err && /to be/.test(err.categoria)) {
@@ -73,7 +77,7 @@ export async function apertura(sesion) {
     en += ' How are you today?';
     es += ' ¿Cómo estás hoy?';
   }
-  return { transcripcion: '', respuesta_en: en, respuesta_es: es, correccion: null, vocabulario: [], sugerencias: SUGERENCIAS[0], pronunciacion: [] };
+  return { transcripcion: '', respuesta_en: en, respuesta_es: es, correccion: null, vocabulario: [], sugerencias: SUGERENCIAS[0], pronunciacion: [], nivel_turno: null };
 }
 
 
@@ -93,6 +97,7 @@ export async function turno(sesion, entrada) {
     vocabulario: [VOCAB[n % VOCAB.length]],
     sugerencias: SUGERENCIAS[(n + 1) % SUGERENCIAS.length],
     pronunciacion: entrada.audio ? [{ palabra: 'yesterday', consejo: 'Marca la primera sílaba: YES-ter-day.' }] : [],
+    nivel_turno: (db().perfil && db().perfil.nivel) || 'A1',
   };
 }
 
@@ -103,6 +108,9 @@ export async function resumen(sesion) {
     logros: [`Respondiste ${yo} veces en inglés sin rendirte.`, 'Usaste frases completas para hablar de ti.'],
     errores: sesion.correcciones.slice(0, 4).map((c) => ({ dijiste: c.dijiste, mejor: c.mejor, por_que: c.por_que })),
     palabras: sesion.vocabulario.slice(0, 6).map((v) => ({ en: v.en, es: v.es })),
+    temas: ['your weekend plans'],
+    nivel_sesion: (db().perfil && db().perfil.nivel) || 'A1',
+    motivo: '(Modo demo) El nivel real lo calcula Mía con tu clave.',
     animo: '(Modo demo) Así se ve el resumen. Con tu clave, Mía lo escribe sobre tu conversación real.',
   };
 }

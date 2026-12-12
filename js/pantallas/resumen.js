@@ -1,6 +1,7 @@
 // Resumen al cerrar la sesión: logros, errores (con Quick Fix si eligió «al final») y palabras nuevas.
 import { h } from '../util.js';
-import { rachaActual } from '../store.js';
+import { rachaActual, progresoNivel } from '../store.js';
+import { Avatar } from '../avatar.js';
 import { escenario } from '../datos.js';
 import { ultimoResumen } from './charla.js';
 import { ir } from '../app.js';
@@ -24,6 +25,7 @@ export function resumen() {
       r.segundos < 60 && h('div', { class: 'tarjeta dato' }, h('small', { class: 'suave' }, 'La racha cuenta con sesiones de 1 minuto o más.'))
     ),
     res.animo && h('p', { class: 'animo' }, res.animo),
+    res.nivel_sesion && h('div', { class: 'tarjeta', id: 'nivel-sesion' }, h('h3', {}, `Nivel de hoy: ${res.nivel_sesion}`), res.motivo && h('p', { class: 'suave pequeno' }, res.motivo), lineaProgreso()),
     seccion('Lo que hiciste bien', (res.logros || []).map((l) => h('li', {}, l))),
     seccion(
       'Para mejorar',
@@ -33,6 +35,31 @@ export function resumen() {
     ),
     seccion('Palabras nuevas', (res.palabras || []).map((p) => h('li', {}, h('strong', {}, p.en), ` — ${p.es}`))),
     h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/inicio') }, 'Volver al inicio')
+  );
+}
+
+/** «Nivel A1 · hacia A2: 2/3 sesiones» */
+export function lineaProgreso() {
+  const p = progresoNivel();
+  return h('p', { class: 'progreso-nivel' }, p.siguiente ? `Nivel ${p.nivel} · hacia ${p.siguiente}: ${p.n}/${p.meta} sesiones` : `Nivel ${p.nivel} · nivel máximo de la app`);
+}
+
+/** Pantalla de celebración al subir de nivel. */
+export function nivelSubido() {
+  const r = ultimoResumen;
+  if (!r || !r.subida) return ir('#/inicio');
+  const mia = new Avatar('grande');
+  setTimeout(() => mia.estado('hablando'), 300);
+  setTimeout(() => mia.estado('reposo'), 1800);
+  return h(
+    'section',
+    { class: 'pantalla centrada celebracion', id: 'celebracion' },
+    h('div', { class: 'confeti', 'aria-hidden': 'true' }, '🎉'),
+    mia.el,
+    h('h1', {}, `¡Subiste a ${r.subida.a}!`),
+    h('p', { class: 'suave' }, `Tres sesiones seguidas hablando a nivel ${r.subida.a}. Desde ahora Mía te hablará un poco más avanzado.`),
+    r.subida.motivo && h('p', { class: 'nota' }, r.subida.motivo),
+    h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/resumen') }, 'Ver el resumen')
   );
 }
 
