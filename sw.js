@@ -1,6 +1,6 @@
 // Service worker: guarda la interfaz para que abra rápido y sin conexión.
 // Nunca guarda ni intercepta las llamadas a Gemini (son de otro dominio).
-const VERSION = 'hi-v1-2-1';
+const VERSION = 'hi-v1-2-2';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/diag.js', 'js/util.js', 'js/store.js', 'js/datos.js', 'js/gemini.js', 'js/demo.js',
