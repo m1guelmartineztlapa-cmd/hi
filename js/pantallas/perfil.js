@@ -42,16 +42,17 @@ export function perfil(sub) {
 
   // --- Voz ---
   const voces = vocesIngles();
-  if (!voces.length && window.speechSynthesis) {
-    window.speechSynthesis.onvoiceschanged = () => {
-      window.speechSynthesis.onvoiceschanged = null;
+  if (!voces.length && window.speechSynthesis && window.speechSynthesis.addEventListener) {
+    const repintar = () => {
+      window.speechSynthesis.removeEventListener('voiceschanged', repintar);
       if (location.hash.startsWith('#/perfil')) ir(location.hash);
     };
+    window.speechSynthesis.addEventListener('voiceschanged', repintar);
   }
   const actual = mejorVoz();
   const selVoz = selector(
     'Voz de Mía',
-    voces.length ? voces.map((v) => [v.name, v.name]) : [['', 'Voz del sistema (en-US)']],
+    voces.length ? voces.map((v) => [v.name, `${v.name} · ${v.lang}${v.localService ? '' : ' · en línea'}`]) : [['', 'Voz del sistema (en-US)']],
     actual ? actual.name : '',
     (v) => {
       d.ajustes.voz = v;
@@ -109,7 +110,7 @@ export function perfil(sub) {
       h('label', { class: 'etiqueta-campo' }, 'Velocidad de la voz ', velTxt),
       vel,
       h('button', { class: 'btn btn-secundario', onclick: () => hablar('Hi! I am Mía. Let\'s practice English together.') }, '🔊 Probar voz'),
-      h('div', { class: 'nota pequeno', id: 'voz-mejorada' }, h('strong', {}, 'Voz más natural gratis (iPhone): '), 'Ajustes › Accesibilidad › Contenido leído › Voces › Inglés › elige «Ava (Mejorada)» o «Samantha (Mejorada)» y descárgala. Luego vuelve aquí y elígela en «Voz de Mía». Si no la eliges, hi usa sola la mejor que encuentre.')
+      h('div', { class: 'nota pequeno', id: 'voz-mejorada' }, h('strong', {}, 'Voz más natural gratis (iPhone): '), 'Ajustes › Accesibilidad › Contenido leído › Voces › Inglés › elige «Ava (Premium)» o «Ava (Mejorada)» y descárgala. hi la usa sola si la encuentra; si no, elígela aquí en «Voz de Mía».')
     ),
 
     h(

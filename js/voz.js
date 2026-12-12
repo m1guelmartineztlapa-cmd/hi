@@ -16,12 +16,29 @@ export function vocesIngles() {
     .filter((v) => /^en[-_]US/i.test(v.lang));
 }
 
-/** La voz guardada en Ajustes o, si no hay, la mejor en-US disponible. */
+let ultimaElegida = null;
+
+/**
+ * La voz guardada en Ajustes o, si no hay: 1) «Ava» Premium/Enhanced/Mejorada, 2) cualquier «Ava»,
+ * 3) otra mejorada de Apple, otra mejorada, una buena de Apple, una local o la primera en-US.
+ */
 export function mejorVoz() {
+  const v = elegirVoz();
+  const nombre = v ? `${v.name} (${v.lang})` : 'ninguna';
+  if (nombre !== ultimaElegida) {
+    ultimaElegida = nombre;
+    diag.registrar(`voz elegida: ${nombre}`);
+  }
+  return v;
+}
+
+function elegirVoz() {
   const voces = vocesIngles();
   const elegida = db().ajustes.voz;
   return (
     voces.find((v) => v.name === elegida) ||
+    voces.find((v) => /\bava\b/i.test(v.name) && PREFERIDAS.test(v.name)) ||
+    voces.find((v) => /\bava\b/i.test(v.name)) ||
     voces.find((v) => PREFERIDAS.test(v.name) && BUENAS_APPLE.test(v.name)) ||
     voces.find((v) => PREFERIDAS.test(v.name)) ||
     voces.find((v) => BUENAS_APPLE.test(v.name)) ||
@@ -106,5 +123,9 @@ export function callar() {
 }
 
 if (window.speechSynthesis) {
-  window.speechSynthesis.getVoices(); // algunos navegadores cargan las voces tarde
+  // iOS carga las voces tarde (y a veces sin el sufijo «Premium»): se vuelve a elegir al llegar.
+  window.speechSynthesis.getVoices();
+  const alCambiar = () => mejorVoz();
+  if (window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', alCambiar);
+  else window.speechSynthesis.onvoiceschanged = alCambiar;
 }
