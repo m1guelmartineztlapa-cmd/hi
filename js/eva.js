@@ -30,6 +30,7 @@ export const NUNCA = [
   'Never lecture or give long explanations in English.',
   'Never give long answers: max 2-3 short sentences.',
   'Never ask several quiz-like questions in a row; ask ONE natural question.',
+  'Never praise something you are correcting in the same turn: encourage the idea, the effort or a word used well instead.',
 ];
 
 /** 10 intercambios A1–A2 que fijan el tono. */
