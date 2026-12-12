@@ -357,3 +357,93 @@ details.tarjeta summary { min-height: 44px; display: flex; align-items: center; 
 .acciones-dicho { display: flex; gap: 6px; margin-top: 6px; justify-content: flex-end; }
 .btn-mini { font: inherit; font-size: 0.75rem; font-weight: 700; padding: 4px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.6); background: rgba(255,255,255,0.18); color: inherit; cursor: pointer; min-height: 30px; }
 .btn-mini:active { transform: scale(0.96); }
+
+/* ---------- Fase 1.3 ---------- */
+/* Cuadro para escribir o corregir la frase: crece con el texto; 16 px para que iOS no haga zoom. */
+.fila-texto { align-items: flex-end; }
+.campo-crece {
+  font: inherit; font-size: 16px; line-height: 1.4; resize: none; overflow-y: hidden; min-height: 48px; max-height: 30vh;
+  display: block; -webkit-user-select: text; user-select: text; touch-action: auto;
+}
+.charla { transition: height 0.12s; }
+
+/* Aviso de sonido (primera charla del día) y panel «No oigo a Eva» */
+.barra-acciones { display: flex; align-items: center; gap: 6px; flex: none; }
+.barra-charla .btn-mini { color: var(--suave); border-color: var(--borde); background: #fff; }
+.aviso-sonido {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; align-self: stretch; font-size: 0.85rem;
+  background: #fff7e8; border: 1px solid #f3dfb6; border-radius: 14px; padding: 8px 10px;
+}
+.aviso-sonido span { flex: 1 1 180px; }
+.aviso-sonido .btn-mini, .panel-no-oigo .btn-mini { color: var(--tinta); border-color: var(--borde); background: #fff; }
+.panel-no-oigo {
+  position: absolute; left: 12px; right: 12px; top: calc(var(--sup) + 56px); z-index: 40; background: #fff;
+  border: 1px solid var(--borde); border-radius: 18px; padding: 14px 16px; box-shadow: 0 10px 30px rgba(31, 37, 51, 0.18);
+}
+.panel-no-oigo ol { margin: 8px 0 10px; padding-left: 20px; font-size: 0.9rem; }
+.panel-no-oigo li { margin-bottom: 4px; }
+.panel-no-oigo .fila-botones { display: flex; gap: 8px; margin-bottom: 6px; }
+.charla { position: relative; }
+
+/* Avatar: boca cerrada (labios sincronizados) y hacia dónde mira */
+.eva[data-boca='cerrada'] [data-forma='cerrada'] { opacity: 1; }
+.eva[data-mira='izq'] .eva-ojos { transform: translate(-4px, 0); }
+.eva[data-mira='der'] .eva-ojos { transform: translate(4px, 0); }
+.eva[data-mira='arriba'] .eva-ojos { transform: translate(4px, -4px); }
+.eva[data-mira='tu'] .eva-ojos { transform: none; }
+
+/* Manos: escondidas abajo; cada gesto sube la suya */
+.eva-brazo { fill: none; stroke: #e9b48c; stroke-width: 11; stroke-linecap: round; }
+.eva-manga { fill: none; stroke: #14a89a; stroke-width: 15; stroke-linecap: round; }
+.eva-dedos { fill: none; stroke: #c98d68; stroke-width: 1.4; stroke-linecap: round; }
+.eva-mano { opacity: 0; transform: translateY(70px); transition: transform 0.35s cubic-bezier(.3,1.4,.5,1), opacity 0.2s; }
+.eva[data-mano='ola'] [data-mano='ola'],
+.eva[data-mano='barbilla'] [data-mano='barbilla'],
+.eva[data-mano='pulgar'] [data-mano='pulgar'],
+.eva[data-mano='arriba'] [data-mano='arriba'],
+.eva[data-mano='mejillas'] [data-mano='mejillas'],
+.eva[data-mano='palmas'] [data-mano='palmas'],
+.eva[data-mano='oreja'] [data-mano='oreja'],
+.eva[data-estado='pensando']:not([data-mano]) [data-mano='barbilla'] { opacity: 1; transform: none; }
+.eva-palma-ola { transform-box: fill-box; transform-origin: 50% 100%; }
+.eva[data-mano='ola'] .eva-palma-ola { animation: ola 0.45s ease-in-out infinite alternate; }
+@keyframes ola { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+.eva[data-mano='arriba'] [data-mano='arriba'] { animation: festejo 0.5s ease-in-out infinite alternate; }
+@keyframes festejo { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+
+/* Gestos de cabeza y cuerpo */
+.eva[data-gesto='asentir'] .eva-cabeza { animation: asiente 0.5s ease-in-out 2; }
+@keyframes asiente { 0%, 100% { transform: rotate(0); } 45% { transform: translateY(5px) rotate(1deg); } }
+.eva[data-gesto='reir'] .eva-cuerpo { animation: carcajada 0.22s ease-in-out 6; }
+.eva[data-gesto='reir'] .eva-mejilla { opacity: 0.8; }
+@keyframes carcajada { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-2px, -2px) rotate(-1.5deg); } 75% { transform: translate(2px, -1px) rotate(1.5deg); } }
+.eva[data-gesto='sorpresa'] .eva-ceja { transform: translateY(-6px); }
+.eva[data-gesto='sorpresa'] .eva-cuerpo { animation: brinco 0.4s ease-out 1; }
+.eva[data-gesto='duda'] .eva-hombros { transform: translateY(-5px); transition: transform 0.25s; }
+.eva[data-gesto='duda'] .eva-cabeza { transform: rotate(-7deg); }
+.eva[data-gesto='atento'] .eva-cuerpo { animation: none; transform: scale(1.05) translateY(2px); }
+.eva[data-gesto='atento'] .eva-cabeza { transform: rotate(6deg); }
+.eva[data-gesto='celebrar'] .eva-chispas { opacity: 1; animation: gira 2.4s linear infinite; }
+.eva[data-gesto='celebrar'] .eva-cuerpo { animation: salta 0.55s ease-in-out 4; }
+.eva[data-gesto='pulgar'] .eva-cabeza { transform: rotate(-4deg); }
+.eva[data-gesto='despedirse'] .eva-cabeza { transform: rotate(5deg); }
+.eva[data-gesto='saludar'] .eva-cabeza { transform: rotate(4deg); }
+/* Escuchando: se inclina hacia ti (además de asentir con tu voz) */
+.eva[data-estado='escuchando'] .eva-cuerpo { animation: none; transform: scale(1.03) translateY(1px); transition: transform 0.4s; }
+.eva-hombros { transition: transform 0.25s; }
+.eva-chico .eva-mano { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .eva-palma-ola, .eva-mano, .eva-cuerpo { animation: none !important; }
+}
+
+/* Frase del día */
+.frase-dia {
+  align-self: stretch; background: #f1fbf9; border: 1px solid #bfe9e3; border-radius: 16px; padding: 10px 12px; font-size: 0.9rem;
+}
+.frase-dia .fd-etq { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: #0b6b62; }
+.frase-dia .fd-en { display: block; font-size: 1.05rem; font-weight: 700; margin: 2px 0; }
+.frase-dia .fd-ej { display: block; color: var(--suave); font-style: italic; margin-top: 4px; }
+.frase-dia.usada { border-color: var(--bien); }
+.frase-dia.usada .fd-etq::after { content: ' · ¡la usaste! ✓'; color: var(--bien); }
+.lista-frases { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.lista-frases li { border-top: 1px solid var(--borde); padding-top: 6px; }

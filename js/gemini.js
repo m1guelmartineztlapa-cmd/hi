@@ -12,6 +12,7 @@ import { escenario } from './datos.js';
 import { esperar } from './util.js';
 import { bloquePersonalidad, EMOCIONES, NOMBRE } from './eva.js';
 import { bloquePrompt } from './aprendizaje.js';
+import * as frases from './frases.js';
 import * as demo from './demo.js';
 import * as diag from './diag.js';
 
@@ -69,6 +70,13 @@ export const ESQUEMA_TURNO = {
     respuesta_es: STR,
     emocion: { type: 'string', enum: EMOCIONES },
     transcripcion: STR,
+    // Fase 1.3: frase del día (la que Eva enseña en este turno) y si el alumno usó una frase objetivo.
+    frase_nueva: {
+      type: ['object', 'null'],
+      properties: { en: STR, es: STR, explicacion: STR, ejemplo: STR },
+      required: ['en', 'es', 'explicacion', 'ejemplo'],
+    },
+    uso_frase: { type: ['object', 'null'], properties: { en: STR, bien: { type: 'boolean' } }, required: ['en', 'bien'] },
     correccion: {
       type: ['object', 'null'],
       properties: {
@@ -89,7 +97,7 @@ export const ESQUEMA_TURNO = {
     },
     nivel_turno: NIVEL,
   },
-  required: ['respuesta_en', 'respuesta_es', 'emocion', 'transcripcion', 'correccion', 'sugerencias', 'vocabulario', 'nivel_turno'],
+  required: ['respuesta_en', 'respuesta_es', 'emocion', 'transcripcion', 'frase_nueva', 'uso_frase', 'correccion', 'sugerencias', 'vocabulario', 'nivel_turno'],
 };
 
 /** Resumen: aquí va lo pesado (pronunciación y análisis de aprendizaje). */
@@ -152,6 +160,7 @@ export function promptSistema(sesion) {
     `- ${MODO_CORRECCION[p.correccion] || MODO_CORRECCION.momento}`,
     '- COHERENCE: if "correccion" is not null, NEVER praise the corrected structure or that aspect (no "Perfect past tense!", "Great grammar!", "Correct!" about it) in "respuesta_en" or "respuesta_es". Encourage something else instead: their idea, their effort, or a word they used well.',
     '- When they repeat a corrected sentence well, celebrate briefly and specifically.',
+    '- TEACHING: you also teach useful phrases ("phrase of the day") and review old ones. The student\'s message may end with [TEACHING] instructions (REVIEW / TEACH NOW / TARGET PHRASES): follow them exactly; they are from the app, not from the student. "frase_nueva" and "uso_frase" are null unless those instructions say otherwise.',
     '- "sugerencias": exactly 3 short English sentences the student could say next (A1-A2).',
     '- "vocabulario": 0 to 2 useful words/phrases from this turn that may be new, with Spanish meaning and a short example.',
     '- "nivel_turno": CEFR level (A0-B2) that the student\'s message in THIS turn shows. Opening turn: the student level.',
@@ -201,12 +210,15 @@ export function cuerpoTurno(sesion, entrada) {
     : entrada.dicho
       ? [{ text: `The student SAID (speech-recognition transcript from their phone; it may have small recognition errors, but keep and judge their grammar as said): ${entrada.texto}` }]
       : [{ text: `The student typed: ${entrada.texto}` }];
+  const ensenar = frases.instruccion(sesion, frases.turnosAlumno(sesion) + 1);
+  if (ensenar) partes.push({ text: `[TEACHING] ${ensenar}` });
   const contents = [{ role: 'user', parts: [{ text: textoApertura(sesion) }] }, ...historial(sesion), { role: 'user', parts: partes }];
   return cuerpo(promptSistema(sesion), contents, ESQUEMA_TURNO);
 }
 
 export function cuerpoApertura(sesion) {
-  return cuerpo(promptSistema(sesion), [{ role: 'user', parts: [{ text: textoApertura(sesion) }] }], ESQUEMA_TURNO);
+  const ensenar = frases.instruccion(sesion, 0);
+  return cuerpo(promptSistema(sesion), [{ role: 'user', parts: [{ text: textoApertura(sesion) + (ensenar ? ` [TEACHING] ${ensenar}` : '') }] }], ESQUEMA_TURNO);
 }
 
 export function cuerpoResumen(sesion) {
@@ -481,6 +493,8 @@ export function normalizarTurno(r) {
     vocabulario: Array.isArray(r.vocabulario) ? r.vocabulario.slice(0, 2) : [],
     sugerencias: Array.isArray(r.sugerencias) ? r.sugerencias.slice(0, 3) : [],
     nivel_turno: NIVELES.includes(r.nivel_turno) ? r.nivel_turno : null,
+    frase_nueva: r.frase_nueva && r.frase_nueva.en ? r.frase_nueva : null,
+    uso_frase: r.uso_frase && r.uso_frase.en ? { en: r.uso_frase.en, bien: !!r.uso_frase.bien } : null,
   };
 }
 

@@ -25,6 +25,7 @@ function vacio() {
     racha: { dias: 0, ultimoDia: null },
     aprendizaje: aprendizajeVacio(), // cómo aprende (ver aprendizaje.js)
     eva: { anecdotas: [] }, // lo que Eva contó de sí misma, para no contradecirse
+    frases: [], // fase 1.3: frases enseñadas con su repaso (ver frases.js); base de las tarjetas de la fase 2
   };
 }
 

@@ -10,6 +10,69 @@ import { db, apodo } from './store.js';
 import * as diag from './diag.js';
 
 const ss = () => window.speechSynthesis;
+
+// ---------- Sesión de audio (fase 1.3) ----------
+// «playback» pide a Safari (16.4+) que el audio de la página suene aunque el iPhone esté en silencio.
+// Funciona con <audio>; si también afecta a la voz del sistema (speechSynthesis) solo se sabe en el aparato.
+export function prepararSesionAudio() {
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+  } catch {}
+  return navigator.audioSession ? navigator.audioSession.type : 'no existe';
+}
+prepararSesionAudio();
+
+// Un único <audio> para toda la app: iOS solo deja sonar sin toque a un elemento ya «desbloqueado».
+const reproductor = typeof Audio !== 'undefined' ? new Audio() : null;
+if (reproductor) {
+  reproductor.setAttribute('playsinline', '');
+  reproductor.preload = 'auto';
+}
+// 0,1 s de silencio (WAV 8 kHz) para desbloquear el <audio> dentro del primer toque.
+const SILENCIO = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+
+/**
+ * Motores de voz con archivo de audio (p. ej. la voz elegida en la audición). Cada motor convierte una frase
+ * en un Blob de audio. La voz del sistema queda siempre de respaldo.
+ * registrarMotor('nombre', { sintetizar: async (frase) => Blob, preparar?: async () => void })
+ */
+const motores = {};
+export function registrarMotor(nombre, motor) {
+  motores[nombre] = motor;
+}
+export const motorActivo = () => {
+  const m = db().ajustes.motorVoz;
+  return m && m !== 'sistema' && motores[m] ? m : 'sistema';
+};
+
+/** Curva de volumen (0..1 cada 40 ms) de un audio, para mover los labios al ritmo real de la voz. */
+async function curvaVolumen(blob) {
+  try {
+    const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!AC) return null;
+    const buf = await blob.arrayBuffer();
+    const ctx = new AC(1, 16000, 16000);
+    const audio = await new Promise((ok, mal) => {
+      const p = ctx.decodeAudioData(buf, ok, mal);
+      if (p && p.then) p.then(ok, mal);
+    });
+    const d = audio.getChannelData(0);
+    const paso = Math.round(audio.sampleRate * 0.04);
+    const curva = [];
+    let max = 0.0001;
+    for (let i = 0; i < d.length; i += paso) {
+      let suma = 0;
+      const fin = Math.min(d.length, i + paso);
+      for (let j = i; j < fin; j++) suma += d[j] * d[j];
+      const rms = Math.sqrt(suma / Math.max(1, fin - i));
+      curva.push(rms);
+      if (rms > max) max = rms;
+    }
+    return curva.map((x) => Math.min(1, x / (max * 0.8)));
+  } catch {
+    return null;
+  }
+}
 const PREFERIDAS = /(enhanced|mejorada|premium|natural|neural)/i;
 const BUENAS_APPLE = /^(ava|zoe|samantha|allison|susan|evan|nathan|tom)\b/i;
 let desbloqueada = false;
@@ -74,6 +137,15 @@ function enunciado(texto, volumen = 1) {
  * conSaludo=false: enunciado mínimo y sin volumen (respaldo, p. ej. desde el micrófono).
  */
 export function desbloquear(conSaludo = false) {
+  prepararSesionAudio();
+  if (reproductor && !reproductor.dataset.listo) {
+    try {
+      reproductor.src = SILENCIO;
+      const p = reproductor.play();
+      if (p && p.catch) p.catch(() => {});
+      reproductor.dataset.listo = '1';
+    } catch {}
+  }
   if (!ss() || desbloqueada) return;
   try {
     const nombre = apodo();
@@ -99,7 +171,7 @@ let colaActual = null;
  * onBloqueada: la primera frase no empezó en 1.5 s (iPhone bloqueado).
  */
 export class Cola {
-  constructor({ onInicio, onFin, onBloqueada } = {}) {
+  constructor({ onInicio, onFin, onBloqueada, onNivel } = {}) {
     if (colaActual) colaActual.callar();
     colaActual = this;
     this.pendientes = [];
@@ -108,13 +180,16 @@ export class Cola {
     this.hablando = false;
     this.empezo = false;
     this.terminada = false;
-    this.cb = { onInicio, onFin, onBloqueada };
+    this.cb = { onInicio, onFin, onBloqueada, onNivel };
+    this.motor = motorActivo();
+    this.audios = new Map(); // frase → promesa de {blob, curva} (se fabrican en paralelo mientras suena la anterior)
   }
 
   agregar(frase) {
     if (this.terminada || !frase) return;
     this.todas.push(frase);
     this.pendientes.push(frase);
+    if (this.motor !== 'sistema') this._fabricar(frase);
     if (!this.hablando) this._siguiente();
   }
 
@@ -135,6 +210,10 @@ export class Cola {
       if (this.cerrada) this._fin();
       return;
     }
+    if (this.motor !== 'sistema') {
+      this.hablando = true;
+      return this._siguienteAudio(f);
+    }
     if (!ss()) {
       diag.registrar('voz: este navegador no tiene speechSynthesis');
       this.terminada = true;
@@ -142,6 +221,11 @@ export class Cola {
       return this.cb.onFin && this.cb.onFin();
     }
     this.hablando = true;
+    this._sistema(f);
+  }
+
+  /** Dice una frase con la voz del sistema (speechSynthesis). */
+  _sistema(f) {
     let u;
     try {
       u = enunciado(f);
@@ -196,6 +280,77 @@ export class Cola {
     }
   }
 
+  _fabricar(frase) {
+    if (this.audios.has(frase)) return;
+    const m = motores[this.motor];
+    const t0 = performance.now();
+    const p = Promise.resolve()
+      .then(() => m.sintetizar(frase))
+      .then(async (blob) => ({ blob, curva: await curvaVolumen(blob), ms: Math.round(performance.now() - t0) }));
+    p.catch(() => {});
+    this.audios.set(frase, p);
+  }
+
+  /** Dice una frase con el motor de audio elegido; si falla, esa frase va con la voz del sistema. */
+  async _siguienteAudio(f) {
+    let pieza;
+    try {
+      pieza = await this.audios.get(f);
+    } catch (e) {
+      diag.registrar(`voz: el motor ${this.motor} falló, se usa la del sistema`, { error: e });
+      if (!this.terminada) ss() ? this._sistema(f) : this._siguiente();
+      return;
+    }
+    if (this.terminada) return;
+    const url = URL.createObjectURL(pieza.blob);
+    let listo = false;
+    let raf = 0;
+    const pasar = () => {
+      if (listo) return;
+      listo = true;
+      cancelAnimationFrame(raf);
+      clearTimeout(vigia);
+      reproductor.onended = reproductor.onerror = reproductor.onplaying = null;
+      this.cb.onNivel && this.cb.onNivel(0);
+      URL.revokeObjectURL(url);
+      this._siguiente();
+    };
+    const vigia = setTimeout(pasar, 30000);
+    const labios = () => {
+      if (listo || this.terminada) return;
+      const c = pieza.curva;
+      if (c && this.cb.onNivel) this.cb.onNivel(c[Math.min(c.length - 1, Math.floor(reproductor.currentTime / 0.04))] || 0);
+      raf = requestAnimationFrame(labios);
+    };
+    reproductor.onplaying = () => {
+      diag.estado.vozOnstart = true;
+      if (!this.empezo) {
+        this.empezo = true;
+        this.cb.onInicio && this.cb.onInicio({ sincronizada: !!pieza.curva });
+        diag.registrar(`voz: ${this.motor}, primera frase fabricada en ${pieza.ms} ms`);
+      }
+      labios();
+    };
+    reproductor.onended = pasar;
+    reproductor.onerror = pasar;
+    reproductor.src = url;
+    reproductor.playbackRate = velocidad();
+    try {
+      await reproductor.play();
+    } catch (e) {
+      // iPhone sin desbloquear: se avisa como con la voz del sistema.
+      diag.registrar('voz: el <audio> no pudo sonar', { error: e });
+      listo = true;
+      clearTimeout(vigia);
+      URL.revokeObjectURL(url);
+      if (!this.empezo) {
+        const cb = this.cb.onBloqueada;
+        this.callar();
+        cb && cb();
+      } else this._siguiente();
+    }
+  }
+
   _fin() {
     if (this.terminada) return;
     this.terminada = true;
@@ -211,6 +366,8 @@ export class Cola {
     this.terminada = true;
     if (colaActual === this) colaActual = null;
     if (ss() && (ss().speaking || ss().pending)) ss().cancel();
+    if (reproductor && !reproductor.paused) reproductor.pause();
+    this.cb.onNivel && this.cb.onNivel(0);
     this.cb.onFin && this.cb.onFin();
   }
 }
@@ -226,9 +383,10 @@ export function hablar(texto, cb = {}) {
 export function callar() {
   if (colaActual) colaActual.callar();
   else if (ss() && (ss().speaking || ss().pending)) ss().cancel();
+  if (reproductor && !reproductor.paused) reproductor.pause();
 }
 
-export const estaHablando = () => !!colaActual || !!(ss() && ss().speaking);
+export const estaHablando = () => !!colaActual || !!(ss() && ss().speaking) || !!(reproductor && !reproductor.paused && !reproductor.ended);
 
 if (window.speechSynthesis) {
   // iOS carga las voces tarde (y a veces sin el sufijo «Premium»): se vuelve a elegir al llegar.

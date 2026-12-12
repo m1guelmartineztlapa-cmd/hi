@@ -98,7 +98,16 @@ export async function turno(sesion, entrada) {
     vocabulario: [VOCAB[n % VOCAB.length]],
     sugerencias: SUGERENCIAS[(n + 1) % SUGERENCIAS.length],
     nivel_turno: (db().perfil && db().perfil.nivel) || 'A1',
+    ...fraseDemo(sesion, n + 1, texto),
   };
+}
+
+/** Demo de la frase del día: se enseña en el 2.º turno y se reconoce si el texto la contiene. */
+function fraseDemo(sesion, turnoN, texto) {
+  const sf = sesion.frases || { repaso: [], nuevas: [] };
+  const obj = [...sf.repaso, ...sf.nuevas].find((x) => texto.toLowerCase().includes(x.en.toLowerCase().replace(/…|\.\.\./g, '').trim()));
+  const nueva = turnoN === 2 && !sf.nuevas.length ? { en: 'look forward to', es: 'tener muchas ganas de', explicacion: 'Para algo que esperas con ilusión; va con -ing.', ejemplo: 'I look forward to seeing you.' } : null;
+  return { frase_nueva: nueva, uso_frase: obj ? { en: obj.en, bien: true } : null };
 }
 
 export async function resumen(sesion) {

@@ -208,7 +208,7 @@ export function perfil(sub) {
         },
       }, 'Borrar todo')
     ),
-    h('p', { class: 'suave pequeno centrado' }, 'hi · fase 1.2')
+    h('p', { class: 'suave pequeno centrado' }, 'hi · fase 1.3')
   );
   if (sub === 'ajustes') setTimeout(() => document.getElementById('clave')?.scrollIntoView(), 50);
   return vista;

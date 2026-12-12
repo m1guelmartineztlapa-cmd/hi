@@ -5,7 +5,7 @@
 //   «No enviada», sale el motivo con «Reintentar» (reenvía el mismo audio) y el micrófono se libera.
 // - Streaming: Eva empieza a hablar con la primera frase, antes de que llegue el resto.
 // - Eva muestra emociones y «escucha» (asiente con el nivel del micrófono) mientras hablas.
-import { h, aviso } from '../util.js';
+import { h, aviso, hoyLocal } from '../util.js';
 import { escenario } from '../datos.js';
 import { db, guardar, registrarError, registrarVocabulario, registrarPronunciacion, guardarSesion, registrarNivelSesion, NIVELES } from '../store.js';
 import * as gemini from '../gemini.js';
@@ -16,6 +16,7 @@ import { Avatar } from '../avatar.js';
 import { actualizarAprendizaje } from '../aprendizaje.js';
 import { guardarAnecdotas } from '../eva.js';
 import * as reco from '../reconocimiento.js';
+import * as frases from '../frases.js';
 import { ir } from '../app.js';
 
 let s = null; // sesión en curso
@@ -31,7 +32,7 @@ export const medidas = (window.__hiMedidas = window.__hiMedidas || []);
 export function charla(id) {
   salirDeCharla();
   const esc = escenario(id);
-  s = { escenario: esc.id, inicio: Date.now(), turnos: [], correcciones: [], vocabulario: [], audios: [], ocupado: false, grabando: false, arrancando: false, viva: true, hablados: 0, ctrl: null };
+  s = { escenario: esc.id, inicio: Date.now(), turnos: [], correcciones: [], vocabulario: [], audios: [], frases: frases.iniciarSesion(), ocupado: false, grabando: false, arrancando: false, viva: true, hablados: 0, ctrl: null };
   const avatar = new Avatar('grande');
   avatar.emocion('feliz');
   ui = { avatar };
@@ -39,7 +40,17 @@ export function charla(id) {
   ui.lista = h('div', { class: 'chat', 'aria-live': 'polite' });
   ui.estado = h('div', { class: 'estado-chat', hidden: true });
   ui.sugerencias = h('div', { class: 'sugerencias', hidden: true });
-  ui.textoEntrada = h('input', { class: 'campo', type: 'text', placeholder: 'Escribe en inglés…', enterkeyhint: 'send', autocomplete: 'off' });
+  // Fase 1.3: cuadro que crece con el texto (se ve la frase entera y se puede tocar en cualquier punto).
+  ui.textoEntrada = h('textarea', { class: 'campo campo-crece', rows: 1, placeholder: 'Escribe en inglés…', enterkeyhint: 'send', autocomplete: 'off', autocapitalize: 'sentences', spellcheck: 'false', 'aria-label': 'Escribe en inglés' });
+  ui.textoEntrada.addEventListener('input', () => crecer(ui.textoEntrada));
+  ui.textoEntrada.addEventListener('keydown', (e) => {
+    // Intro envía (la tecla «Enviar» del teclado del iPhone); Mayús+Intro hace salto de línea.
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      enviarTexto(ui.textoEntrada.value);
+    }
+  });
+  ui.textoEntrada.addEventListener('focus', () => setTimeout(ajustarTeclado, 50));
   ui.filaTexto = h(
     'form',
     { class: 'fila-texto', hidden: true, onsubmit: (e) => (e.preventDefault(), enviarTexto(ui.textoEntrada.value)) },
@@ -59,7 +70,7 @@ export function charla(id) {
       'header',
       { class: 'barra-charla' },
       h('div', {}, h('strong', {}, `${esc.icono} ${esc.nombre}`), h('small', { class: 'suave objetivo' }, esc.objetivo)),
-      h('button', { class: 'btn btn-secundario btn-chico', onclick: terminar, id: 'terminar' }, 'Terminar')
+      h('div', { class: 'barra-acciones' }, h('button', { class: 'btn-mini', id: 'no-oigo', onclick: panelNoOigo, 'aria-label': 'No oigo a Eva' }, '🔇?'), h('button', { class: 'btn btn-secundario btn-chico', onclick: terminar, id: 'terminar' }, 'Terminar'))
     ),
     h('div', { class: 'escena' }, avatar.el),
     ui.lista,
@@ -78,13 +89,63 @@ export function charla(id) {
       )
     )
   );
-  if (!db().ajustes.avisoSilencio) {
-    db().ajustes.avisoSilencio = true;
+  // Aviso de sonido: solo en la primera charla del día (la web no puede saber si está el modo Dormir).
+  if (db().ajustes.avisoSonidoDia !== hoyLocal()) {
+    db().ajustes.avisoSonidoDia = hoyLocal();
     guardar();
-    setTimeout(() => aviso('Si no oyes a Eva, quita el modo silencio del iPhone y sube el volumen.', 6000), 400);
+    ui.lista.append(avisoSonido());
   }
   setTimeout(abrir, 0);
+  setTimeout(() => ui && ui.avatar.gesto('saludar'), 250);
   return vista;
+}
+
+/** Tarjeta discreta al empezar la primera charla del día. */
+function avisoSonido() {
+  const t = h('div', { class: 'aviso-sonido', role: 'note' }, h('span', {}, '¿No oyes a Eva? Revisa el modo silencio, el volumen y el Enfoque (Dormir).'), h('button', { class: 'btn-mini', onclick: () => panelNoOigo() }, 'Ver pasos'), h('button', { class: 'btn-mini', 'aria-label': 'Cerrar aviso', onclick: () => t.remove() }, '✕'));
+  return t;
+}
+
+/** Pasos cuando Eva no se oye, con una prueba de sonido. */
+function panelNoOigo() {
+  const viejo = document.querySelector('.panel-no-oigo');
+  if (viejo) return viejo.remove();
+  const sesion = voz.prepararSesionAudio();
+  const estadoPrueba = h('small', { class: 'suave' }, '');
+  const panel = h(
+    'div',
+    { class: 'panel-no-oigo', role: 'dialog', 'aria-label': 'No oigo a Eva' },
+    h('strong', {}, '¿No oyes a Eva? Prueba en este orden:'),
+    h(
+      'ol',
+      {},
+      h('li', {}, 'Sube el volumen con los botones del lado del iPhone mientras Eva habla.'),
+      h('li', {}, 'Quita el modo silencio (interruptor o botón de Acción). hi pide sonar igual, pero no todas las voces lo respetan.'),
+      h('li', {}, 'Desactiva el Enfoque o Dormir: desliza desde arriba a la derecha › Enfoque.'),
+      h('li', {}, '¿Tienes audífonos Bluetooth conectados? El sonido puede estar saliendo por ahí.'),
+      h('li', {}, 'Toca «Probar sonido». Si sigue sin oírse, cierra hi por completo y vuelve a abrirla.')
+    ),
+    h(
+      'div',
+      { class: 'fila-botones' },
+      h('button', {
+        class: 'btn btn-principal btn-chico',
+        onclick: () => {
+          voz.desbloquear(false);
+          estadoPrueba.textContent = 'Sonando…';
+          voz.hablar('Hi! Can you hear me now?', {
+            onInicio: () => (estadoPrueba.textContent = 'Eva está hablando: ¿la oyes?'),
+            onFin: () => (estadoPrueba.textContent = 'Terminó. Si no se oyó, revisa los pasos de arriba.'),
+            onBloqueada: () => (estadoPrueba.textContent = 'El teléfono no dejó sonar la voz. Vuelve a tocar «Probar sonido».'),
+          });
+          diag.registrar(`sonido: prueba desde «No oigo a Eva» (audioSession=${sesion}, motor=${voz.motorActivo()})`);
+        },
+      }, '🔊 Probar sonido'),
+      h('button', { class: 'btn btn-secundario btn-chico', onclick: () => panel.remove() }, 'Cerrar')
+    ),
+    estadoPrueba
+  );
+  document.querySelector('.pantalla.charla').append(panel);
 }
 
 /** Un solo disparo por toque: pointerup (rápido en iPhone) o click (teclado), nunca los dos. */
@@ -131,10 +192,11 @@ function respuestaEnCurso(medida) {
   let escuchar = null;
   const dichas = [];
   const cola = new voz.Cola({
-    onInicio: () => {
+    onInicio: (info) => {
       if (medida && medida.vozMs === undefined) medida.vozMs = Math.round(performance.now() - medida.t0);
-      ui && ui.avatar.estado('hablando');
+      ui && ui.avatar.estado('hablando', info);
     },
+    onNivel: (n) => ui && ui.avatar.nivelVoz(n),
     onFin: () => ui && s && !s.grabando && ui.avatar.estado('reposo'),
     onBloqueada: () => {
       if (escuchar) escuchar.hidden = false;
@@ -184,6 +246,7 @@ async function abrir() {
     yo.turnos.push({ quien: 'eva', texto: r.respuesta_en, es: r.respuesta_es, sugerencias: r.sugerencias });
     resp.terminar(r);
     pintarSugerencias(r.sugerencias);
+    if (yo.frases.repaso.length) ui.lista.append(tarjetaFrase(yo.frases.repaso[0], 'repaso'));
   } catch (e) {
     resp.deshacer();
     if (!yo.viva || (e && e.tipo === 'cancelado')) return;
@@ -232,11 +295,30 @@ async function enviar(entrada, burbuja) {
         burbuja.after(tarjetaQuickFix(r.correccion));
       }
     }
+    // Frase del día: ¿la usó? (antes de guardar la nueva, para no confundirlas)
+    let celebrar = false;
+    if (r.uso_frase) {
+      const u = frases.registrarUso(r.uso_frase.en, r.uso_frase.bien, yo);
+      if (u) {
+        celebrar = r.uso_frase.bien;
+        diag.registrar(`frase: «${r.uso_frase.en}» usada ${r.uso_frase.bien ? 'bien' : 'con error'} (${u.esRepaso ? 'repaso' : 'nueva'})`);
+        if (r.uso_frase.bien) for (const t of ui.lista.querySelectorAll('.frase-dia')) if (t.dataset.en === r.uso_frase.en.toLowerCase()) t.classList.add('usada');
+      }
+    }
     registrarVocabulario(r.vocabulario);
     for (const v of r.vocabulario) if (!yo.vocabulario.some((x) => x.en.toLowerCase() === v.en.toLowerCase())) yo.vocabulario.push(v);
     yo.turnos.push({ quien: 'eva', texto: r.respuesta_en, es: r.respuesta_es, sugerencias: r.sugerencias });
     resp.terminar(r);
     pintarSugerencias(r.sugerencias);
+    if (r.frase_nueva) {
+      const f = frases.agregar(r.frase_nueva, yo);
+      if (f) {
+        ui.lista.append(tarjetaFrase(f, 'nueva'));
+        diag.registrar(`frase: nueva «${f.en}»`);
+        bajar();
+      }
+    }
+    reaccionar(r, celebrar);
   } catch (e) {
     resp.deshacer();
     if (!yo.viva || (e && e.tipo === 'cancelado')) return;
@@ -269,6 +351,7 @@ function enviarTexto(t) {
   t = String(t || '').trim();
   if (!t) return;
   ui.textoEntrada.value = '';
+  crecer(ui.textoEntrada);
   const corrigiendo = s && s.corrigiendo;
   if (s) s.corrigiendo = false;
   ui.textoEntrada.placeholder = 'Escribe en inglés…';
@@ -280,7 +363,7 @@ function enviarTexto(t) {
 /** Guarda lo necesario para poder deshacer el turno entero (si el teléfono entendió mal). */
 function fotoTurno(yo) {
   const d = db();
-  return { turnos: yo.turnos.length, correcciones: yo.correcciones.length, vocabulario: yo.vocabulario.length, hablados: yo.hablados, audios: yo.audios.slice(), errores: JSON.stringify(d.errores), vocab: JSON.stringify(d.vocabulario) };
+  return { turnos: yo.turnos.length, correcciones: yo.correcciones.length, vocabulario: yo.vocabulario.length, hablados: yo.hablados, audios: yo.audios.slice(), errores: JSON.stringify(d.errores), vocab: JSON.stringify(d.vocabulario), frasesDb: JSON.stringify(d.frases || []), frasesSesion: JSON.stringify(yo.frases) };
 }
 
 function accionesDicho(burbuja, entrada) {
@@ -319,6 +402,8 @@ function deshacerDicho(burbuja, modo, entrada) {
     const d = db();
     d.errores = JSON.parse(foto.errores);
     d.vocabulario = JSON.parse(foto.vocab);
+    d.frases = JSON.parse(foto.frasesDb);
+    yo.frases = JSON.parse(foto.frasesSesion);
     guardar();
   }
   // quita tu burbuja y todo lo que vino después (corrección y respuesta de Eva)
@@ -335,7 +420,13 @@ function deshacerDicho(burbuja, modo, entrada) {
     alternarTeclado(true);
     ui.textoEntrada.value = entrada.texto;
     ui.textoEntrada.placeholder = 'Corrige lo que dijiste y toca Enviar';
+    crecer(ui.textoEntrada);
     ui.textoEntrada.focus();
+    // cursor al final: desde ahí se puede tocar cualquier punto de la frase
+    const n = ui.textoEntrada.value.length;
+    try {
+      ui.textoEntrada.setSelectionRange(n, n);
+    } catch {}
   } else {
     tocarMic(); // en el mismo toque: iPhone solo abre el micrófono así
   }
@@ -474,6 +565,7 @@ async function terminar() {
     ponerMic('listo');
   }
   voz.callar();
+  ui.avatar.gesto('despedirse');
   if (!yo.turnos.some((t) => t.quien === 'yo')) {
     salirDeCharla();
     return ir('#/inicio');
@@ -517,6 +609,7 @@ async function terminar() {
     categorias,
     palabrasPromedio: +(mios.reduce((t, x) => t + String(x.texto).split(/\s+/).filter(Boolean).length, 0) / Math.max(1, mios.length)).toFixed(1),
     resumen: res,
+    frases: frases.resumenSesion(yo),
   };
   guardarSesion(registro);
   registrarPronunciacion(res.pronunciacion || []);
@@ -566,6 +659,31 @@ function completarBurbujaEva(burbuja, escuchar, r, cola) {
   bajar();
 }
 
+/** Gesto de Eva según lo que pasó en el turno (además de la cara que eligió Gemini). */
+function reaccionar(r, celebrar) {
+  if (!ui) return;
+  const a = ui.avatar;
+  if (celebrar) return a.gesto('celebrar');
+  if (r.correccion) return a.gesto('duda');
+  if (r.emocion === 'risa') return a.gesto('reir');
+  if (r.emocion === 'sorprendida') return a.gesto('sorpresa');
+  if (r.emocion === 'celebrando') return a.gesto('pulgar');
+  a.gesto(Math.random() < 0.6 ? 'asentir' : 'pulgar');
+}
+
+/** Tarjeta de la frase del día (nueva) o de la que toca repasar. */
+function tarjetaFrase(f, tipo) {
+  return h(
+    'div',
+    { class: 'frase-dia', dataset: { en: String(f.en).toLowerCase() } },
+    h('span', { class: 'fd-etq' }, tipo === 'repaso' ? '🔁 Repaso de hoy' : '✨ Frase del día'),
+    h('span', { class: 'fd-en' }, f.en),
+    h('span', {}, [f.es, f.explicacion].filter(Boolean).join(' · ')),
+    f.ejemplo && h('span', { class: 'fd-ej' }, f.ejemplo),
+    h('button', { class: 'btn-mini', 'aria-label': `Escuchar ${f.en}`, onclick: () => voz.hablar(f.ejemplo || f.en) }, '🔊')
+  );
+}
+
 function agregarMiBurbuja(texto) {
   const b = h('div', { class: 'burbuja yo-digo' }, h('div', { class: 'texto' }, texto));
   ui.lista.append(b);
@@ -606,7 +724,38 @@ function alternarSugerencias() {
 
 function alternarTeclado(forzar) {
   ui.filaTexto.hidden = forzar === true ? false : !ui.filaTexto.hidden;
-  if (!ui.filaTexto.hidden) ui.textoEntrada.focus();
+  if (!ui.filaTexto.hidden) {
+    crecer(ui.textoEntrada);
+    ui.textoEntrada.focus();
+  }
+}
+
+/** El cuadro crece con el contenido (hasta ~5 líneas; después hace scroll por dentro). */
+function crecer(el) {
+  if (!el) return;
+  el.style.height = 'auto';
+  const max = Math.round(window.innerHeight * 0.3);
+  el.style.height = `${Math.min(el.scrollHeight + 2, max)}px`;
+  el.style.overflowY = el.scrollHeight + 2 > max ? 'auto' : 'hidden';
+}
+
+/**
+ * iPhone: el teclado tapa la parte de abajo y 100dvh no se encoge. Se ajusta la pantalla de la charla
+ * a la zona visible (visualViewport) para que el cuadro y «Enviar» queden siempre a la vista.
+ */
+function ajustarTeclado() {
+  const vv = window.visualViewport;
+  const pantalla = document.querySelector('.pantalla.charla');
+  if (!pantalla) return;
+  if (!vv) return ui && ui.filaTexto.scrollIntoView({ block: 'end' });
+  const tapado = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+  pantalla.style.height = tapado > 80 ? `${Math.round(vv.height)}px` : '';
+  pantalla.style.transform = tapado > 80 && vv.offsetTop ? `translateY(${Math.round(vv.offsetTop)}px)` : '';
+  if (tapado > 80) bajar();
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', ajustarTeclado);
+  window.visualViewport.addEventListener('scroll', ajustarTeclado);
 }
 
 function ocupado(v) {

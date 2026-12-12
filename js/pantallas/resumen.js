@@ -33,6 +33,7 @@ export function resumen() {
         h('li', { class: 'error-resumen' }, h('div', { class: 'tachado' }, e.dijiste), h('div', { class: 'bien' }, e.mejor), h('small', { class: 'suave' }, e.por_que))
       )
     ),
+    seccionFrases(r.frases),
     seccion('Palabras nuevas', (res.palabras || []).map((p) => h('li', {}, h('strong', {}, p.en), ` — ${p.es}`))),
     h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/inicio') }, 'Volver al inicio')
   );
@@ -61,6 +62,22 @@ export function nivelSubido() {
     h('p', { class: 'suave' }, `Tres sesiones seguidas hablando a nivel ${r.subida.a}. Desde ahora Eva te hablará un poco más avanzado.`),
     r.subida.motivo && h('p', { class: 'nota' }, r.subida.motivo),
     h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/resumen') }, 'Ver el resumen')
+  );
+}
+
+/** Fase 1.3: frases nuevas y repasadas, y cuáles salieron bien. */
+function seccionFrases(fr) {
+  if (!fr || (!fr.nuevas.length && !fr.repasadas.length)) return null;
+  const marca = (x) => (x.bien ? '✅ la usaste bien' : x.usada ? '🟡 la intentaste: repásala' : '⏳ aún no la usaste');
+  const item = (x) => h('li', {}, h('strong', {}, x.en), x.es ? ` — ${x.es}` : '', h('br'), h('small', { class: 'suave' }, marca(x)));
+  return h(
+    'div',
+    { class: 'tarjeta', id: 'frases-resumen' },
+    h('h3', {}, 'Frases'),
+    fr.nuevas.length ? h('p', { class: 'suave pequeno' }, `Nuevas hoy (${fr.nuevas.length}). Eva te las repasará mañana.`) : null,
+    fr.nuevas.length ? h('ul', { class: 'lista-frases' }, fr.nuevas.map(item)) : null,
+    fr.repasadas.length ? h('p', { class: 'suave pequeno' }, `Repasadas (${fr.repasadas.length})`) : null,
+    fr.repasadas.length ? h('ul', { class: 'lista-frases' }, fr.repasadas.map(item)) : null
   );
 }
 
