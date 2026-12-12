@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-12T20:45:14.583Z",
+ "generado": "2026-12-12T21:31:21.075Z",
  "voces": [
   {
    "clave": "kokoro-af_heart",
@@ -9,10 +9,10 @@
     "correccion": "kokoro-af_heart-correccion.wav",
     "pregunta": "kokoro-af_heart-pregunta.wav"
    },
-   "pc": "7.9 / 9.1 / 7.5 s (tarda más que lo que dura la frase)",
+   "pc": "7.9 / 9.1 / 7.5 s (tarda más que lo que dura la frase; con varios núcleos, 5.4 s)",
    "descarga": "≈ 92 MB una vez (+ librería)",
    "cuota": "No",
-   "texto": "Grabado en PC. Fabricar cada frase tardó 7.9 / 9.1 / 7.5 s para audios de 3.8 / 4.7 / 3.9 s."
+   "texto": "Grabado en PC. Fabricar cada frase tardó 7.9 / 9.1 / 7.5 s para audios de 3.8 / 4.7 / 3.9 s. Aun con varios núcleos (que GitHub Pages no permite): «Nice!» 1.8 s y una frase típica 5.4 s."
   },
   {
    "clave": "kokoro-af_bella",
@@ -22,15 +22,15 @@
     "correccion": "kokoro-af_bella-correccion.wav",
     "pregunta": "kokoro-af_bella-pregunta.wav"
    },
-   "pc": "8.2 / 9.6 / 8.1 s (tarda más que lo que dura la frase)",
+   "pc": "8.2 / 9.6 / 8.1 s (tarda más que lo que dura la frase; con varios núcleos, 5.4 s)",
    "descarga": "≈ 92 MB una vez (+ librería)",
    "cuota": "No",
-   "texto": "Grabado en PC. Fabricar cada frase tardó 8.2 / 9.6 / 8.1 s para audios de 4.2 / 5.1 / 4.2 s."
+   "texto": "Grabado en PC. Fabricar cada frase tardó 8.2 / 9.6 / 8.1 s para audios de 4.2 / 5.1 / 4.2 s. Aun con varios núcleos (que GitHub Pages no permite): «Nice!» 1.8 s y una frase típica 5.4 s."
   },
   {
    "clave": "gemini-3.8-flash-lite-tts-kore",
-   "nombre": "Gemini TTS Lite · Kore",
-   "etiqueta": "gasta cuota",
+   "nombre": "Google · Kore (TTS Lite)",
+   "etiqueta": "muestra de Google",
    "archivos": {
     "saludo": "gemini-3.8-flash-lite-tts-kore-saludo.wav",
     "correccion": "gemini-3.8-flash-lite-tts-kore-correccion.wav",
@@ -38,13 +38,13 @@
    },
    "pc": "2.6 / 2.5 / 2.6 s + ~1 s de la respuesta de Eva",
    "descarga": "0 (llega por internet, ~376 KB por frase)",
-   "cuota": "Sí: 10 al día por modelo (medido)",
-   "texto": "Google tardó 2.6 / 2.5 / 2.6 s en devolver cada frase."
+   "cuota": "Gemini TTS: 10 al día (medido)",
+   "texto": "Google tardó 2.6 / 2.5 / 2.6 s en devolver cada frase con Gemini TTS. También existe como Chirp 3 HD (Kore)."
   },
   {
    "clave": "gemini-3.8-flash-lite-tts-aoede",
-   "nombre": "Gemini TTS Lite · Aoede",
-   "etiqueta": "gasta cuota",
+   "nombre": "Google · Aoede (TTS Lite)",
+   "etiqueta": "muestra de Google",
    "archivos": {
     "saludo": "gemini-3.8-flash-lite-tts-aoede-saludo.wav",
     "correccion": "gemini-3.8-flash-lite-tts-aoede-correccion.wav",
@@ -52,26 +52,26 @@
    },
    "pc": "2.3 / 2.1 / 2.1 s + ~1 s de la respuesta de Eva",
    "descarga": "0 (llega por internet, ~350 KB por frase)",
-   "cuota": "Sí: 10 al día por modelo (medido)",
-   "texto": "Google tardó 2.3 / 2.1 / 2.1 s en devolver cada frase."
+   "cuota": "Gemini TTS: 10 al día (medido)",
+   "texto": "Google tardó 2.3 / 2.1 / 2.1 s en devolver cada frase con Gemini TTS. También existe como Chirp 3 HD (Aoede)."
   },
   {
    "clave": "gemini-3.8-flash-lite-tts-leda",
-   "nombre": "Gemini TTS Lite · Leda",
-   "etiqueta": "gasta cuota",
+   "nombre": "Google · Leda (TTS Lite)",
+   "etiqueta": "muestra de Google",
    "archivos": {
     "saludo": "gemini-3.8-flash-lite-tts-leda-saludo.wav",
     "correccion": "gemini-3.8-flash-lite-tts-leda-correccion.wav"
    },
    "pc": "2.3 / 2.6 s + ~1 s de la respuesta de Eva",
    "descarga": "0 (llega por internet, ~423 KB por frase)",
-   "cuota": "Sí: 10 al día por modelo (medido)",
-   "texto": "Google tardó 2.3 / 2.6 s en devolver cada frase. (La 3.ª frase no se pudo grabar: se acabó la cuota del día.)"
+   "cuota": "Gemini TTS: 10 al día (medido)",
+   "texto": "Google tardó 2.3 / 2.6 s en devolver cada frase con Gemini TTS. También existe como Chirp 3 HD (Leda). (La 3.ª frase no se grabó: se acabó la cuota del día.)"
   },
   {
    "clave": "gemini-3.8-flash-tts-kore",
-   "nombre": "Gemini TTS Flash · Kore",
-   "etiqueta": "gasta cuota",
+   "nombre": "Google · Kore (TTS Flash)",
+   "etiqueta": "muestra de Google",
    "archivos": {
     "saludo": "gemini-3.8-flash-tts-kore-saludo.wav",
     "correccion": "gemini-3.8-flash-tts-kore-correccion.wav",
@@ -79,9 +79,37 @@
    },
    "pc": "3.5 / 3.5 / 3.2 s + ~1 s de la respuesta de Eva",
    "descarga": "0 (llega por internet, ~380 KB por frase)",
-   "cuota": "Sí: 10 al día por modelo (medido)",
-   "texto": "Google tardó 3.5 / 3.5 / 3.2 s en devolver cada frase."
+   "cuota": "Gemini TTS: 10 al día (medido)",
+   "texto": "Google tardó 3.5 / 3.5 / 3.2 s en devolver cada frase con Gemini TTS. También existe como Chirp 3 HD (Kore)."
+  },
+  {
+   "clave": "gemini-3.8-flash-tts-sulafat",
+   "nombre": "Google · Sulafat (TTS Flash)",
+   "etiqueta": "muestra de Google",
+   "archivos": {
+    "saludo": "gemini-3.8-flash-tts-sulafat-saludo.wav",
+    "correccion": "gemini-3.8-flash-tts-sulafat-correccion.wav",
+    "pregunta": "gemini-3.8-flash-tts-sulafat-pregunta.wav"
+   },
+   "pc": "3.4 / 4.0 / 3.0 s + ~1 s de la respuesta de Eva",
+   "descarga": "0 (llega por internet, ~368 KB por frase)",
+   "cuota": "Gemini TTS: 10 al día (medido)",
+   "texto": "Google tardó 3.4 / 4.0 / 3.0 s en devolver cada frase con Gemini TTS. Voz «cálida». Google Cloud tiene la misma voz como en-US-Chirp3-HD-Sulafat (opción Chirp 3 HD, $0 con tarjeta)."
+  },
+  {
+   "clave": "gemini-3.8-flash-tts-achernar",
+   "nombre": "Google · Achernar (TTS Flash)",
+   "etiqueta": "muestra de Google",
+   "archivos": {
+    "saludo": "gemini-3.8-flash-tts-achernar-saludo.wav",
+    "correccion": "gemini-3.8-flash-tts-achernar-correccion.wav",
+    "pregunta": "gemini-3.8-flash-tts-achernar-pregunta.wav"
+   },
+   "pc": "3.4 / 4.0 / 3.9 s + ~1 s de la respuesta de Eva",
+   "descarga": "0 (llega por internet, ~370 KB por frase)",
+   "cuota": "Gemini TTS: 10 al día (medido)",
+   "texto": "Google tardó 3.4 / 4.0 / 3.9 s en devolver cada frase con Gemini TTS. Voz «suave». También existe como en-US-Chirp3-HD-Achernar."
   }
  ],
- "notaCuota": "Gemini TTS, nivel gratis: medido hoy, la petición 9 del modelo Lite devolvió «GenerateRequestsPerDayPerProjectPerModel-FreeTier 10» (429). Son 10 frases AL DÍA por modelo: una charla de 30 min necesita ~40. Además sería una 2.ª petición por turno. Por eso no sirve como voz diaria gratis."
+ "notaCuota": "Gemini TTS, nivel gratis: medido hoy, la petición 9 del modelo Lite devolvió «GenerateRequestsPerDayPerProjectPerModel-FreeTier 10» (429). Son 10 frases AL DÍA por modelo: una charla de 30 min necesita ~40. Las mismas voces existen en Google Cloud TTS «Chirp 3 HD», con 1 millón de caracteres gratis al mes (pide tarjeta)."
 }

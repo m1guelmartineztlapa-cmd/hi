@@ -106,7 +106,7 @@ export async function turno(sesion, entrada) {
 function fraseDemo(sesion, turnoN, texto) {
   const sf = sesion.frases || { repaso: [], nuevas: [] };
   const obj = [...sf.repaso, ...sf.nuevas].find((x) => texto.toLowerCase().includes(x.en.toLowerCase().replace(/…|\.\.\./g, '').trim()));
-  const nueva = turnoN === 2 && !sf.nuevas.length ? { en: 'look forward to', es: 'tener muchas ganas de', explicacion: 'Para algo que esperas con ilusión; va con -ing.', ejemplo: 'I look forward to seeing you.' } : null;
+  const nueva = turnoN >= 2 && !sf.nuevas.length ? { en: 'look forward to', es: 'tener muchas ganas de', explicacion: 'Para algo que esperas con ilusión; va con -ing.', ejemplo: 'I look forward to seeing you.', ensenanza_en: 'Here is a useful phrase: look forward to. It means you are excited about something. Can you make a sentence with it?', ensenanza_es: 'Una frase útil: look forward to. Significa que algo te ilusiona. ¿Puedes hacer una oración con ella?' } : null;
   return { frase_nueva: nueva, uso_frase: obj ? { en: obj.en, bien: true } : null };
 }
 

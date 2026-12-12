@@ -217,10 +217,13 @@ function respuestaEnCurso(medida) {
   const onEmocion = (e) => ui && ui.avatar.emocion(e);
   return {
     opc: { onFrase, onEmocion },
-    terminar(r) {
+    /** ensenanza: frase del día que Eva dice justo después de su respuesta (solo si el turno no trae corrección). */
+    terminar(r, ensenanza) {
       if (!burbuja) ({ burbuja, escuchar } = burbujaEva()), ui.lista.append(burbuja);
-      completarBurbujaEva(burbuja, escuchar, r, cola);
+      const completa = ensenanza ? { ...r, respuesta_en: `${r.respuesta_en} ${ensenanza.ensenanza_en}`, respuesta_es: `${r.respuesta_es} ${ensenanza.ensenanza_es || ''}`.trim() } : r;
+      completarBurbujaEva(burbuja, escuchar, completa, cola);
       if (!dichas.length) cola.agregar(r.respuesta_en); // la respuesta llegó sin frases sueltas
+      if (ensenanza) for (const f of voz.frases(ensenanza.ensenanza_en)) cola.agregar(f);
       cola.cerrar();
     },
     deshacer() {
@@ -307,11 +310,20 @@ async function enviar(entrada, burbuja) {
     }
     registrarVocabulario(r.vocabulario);
     for (const v of r.vocabulario) if (!yo.vocabulario.some((x) => x.en.toLowerCase() === v.en.toLowerCase())) yo.vocabulario.push(v);
-    yo.turnos.push({ quien: 'eva', texto: r.respuesta_en, es: r.respuesta_es, sugerencias: r.sugerencias });
-    resp.terminar(r);
-    pintarSugerencias(r.sugerencias);
+    // Frase del día: la app SOLO la enseña si este turno no trae corrección (regla en código, no en el prompt).
+    // Si hay corrección, se aplaza y se vuelve a pedir en el turno siguiente.
+    let ensenanza = null;
     if (r.frase_nueva) {
-      const f = frases.agregar(r.frase_nueva, yo);
+      if (r.correccion) {
+        yo.frasesAplazadas = (yo.frasesAplazadas || 0) + 1;
+        diag.registrar(`frase: «${r.frase_nueva.en}» aplazada (el turno trae corrección)`);
+      } else if (r.frase_nueva.ensenanza_en) ensenanza = r.frase_nueva;
+    }
+    yo.turnos.push({ quien: 'eva', texto: ensenanza ? `${r.respuesta_en} ${ensenanza.ensenanza_en}` : r.respuesta_en, es: r.respuesta_es, sugerencias: r.sugerencias });
+    resp.terminar(r, ensenanza);
+    pintarSugerencias(r.sugerencias);
+    if (ensenanza) {
+      const f = frases.agregar(ensenanza, yo);
       if (f) {
         ui.lista.append(tarjetaFrase(f, 'nueva'));
         diag.registrar(`frase: nueva «${f.en}»`);

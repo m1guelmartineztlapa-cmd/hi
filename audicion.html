@@ -65,7 +65,7 @@
     <div class="medida" id="kokoro-estado">Sin cargar.</div>
   </div>
 
-  <h2>2 · Gemini TTS (voz de Google con tu misma clave)</h2>
+  <h2>2 · Voces de Google (Gemini TTS / Chirp 3 HD)</h2>
   <p class="suave">Suena muy natural y entiende la emoción. <b>Pero</b> sería una <b>segunda petición por turno</b> y el nivel gratis permite muy pocas al día (ver la tabla de abajo). Estas grabaciones se hicieron una sola vez; escucharlas no gasta nada.</p>
   <div id="gemini"></div>
 
@@ -181,6 +181,16 @@ for (const v of VOCES_KOKORO) {
   tarjetasKokoro[v.id] = t;
 }
 
+// Diagnóstico: cada paso se guarda en el teléfono. Si Safari cierra la página por falta de memoria,
+// al volver a abrirla se ve en qué paso murió.
+const paso = (p) => { try { localStorage.setItem('kokoro.paso', JSON.stringify({ p, t: new Date().toISOString() })); } catch {} R.kokoroPaso = p; };
+const anterior = (() => { try { return JSON.parse(localStorage.getItem('kokoro.paso') || 'null'); } catch { return null; } })();
+if (anterior && anterior.p !== 'listo' && !/^falló/.test(anterior.p)) R.kokoroPrevio = `la vez anterior se quedó en «${anterior.p}» (${anterior.t}): probablemente Safari cerró la página`;
+else if (anterior) R.kokoroPrevio = `la vez anterior: ${anterior.p}`;
+window.addEventListener('error', (e) => paso(`falló (error): ${e.message}`));
+window.addEventListener('unhandledrejection', (e) => paso(`falló (promesa): ${(e.reason && e.reason.message) || e.reason}`));
+if (R.kokoroPrevio) document.getElementById('kokoro-estado').textContent = 'Diagnóstico: ' + R.kokoroPrevio;
+
 async function cargarKokoro() {
   const boton = document.getElementById('cargar-kokoro');
   const estado = document.getElementById('kokoro-estado');
@@ -188,8 +198,10 @@ async function cargarKokoro() {
   boton.disabled = true;
   const t0 = performance.now();
   try {
+    paso('descargando la librería');
     estado.textContent = 'Descargando la librería…';
     const { KokoroTTS } = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');
+    paso('descargando el modelo');
     const progreso = {};
     tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
       dtype: 'q8', device: 'wasm',
@@ -198,17 +210,20 @@ async function cargarKokoro() {
           progreso[p.file] = [p.loaded, p.total];
           const [a, b] = Object.values(progreso).reduce((s, [x, y]) => [s[0] + x, s[1] + y], [0, 0]);
           barra.style.width = `${Math.round((a / b) * 100)}%`;
+          if (a === b) paso('modelo descargado, preparando (aquí es donde más memoria usa)');
           estado.textContent = `Descargando modelo: ${(a / 1e6).toFixed(0)} de ${(b / 1e6).toFixed(0)} MB`;
         }
       },
     });
     const s = ((performance.now() - t0) / 1000).toFixed(1);
+    paso('listo');
     R.kokoroCarga = `${s} s`;
     barra.style.width = '100%';
     estado.textContent = `Listo: cargó en ${s} s. Ahora toca «Generar aquí».`;
     document.querySelectorAll('[data-kokoro]').forEach((b) => (b.disabled = false));
   } catch (e) {
     R.kokoroCarga = `falló: ${e.message}`;
+    paso(`falló: ${e.message}`);
     estado.textContent = `No se pudo cargar Kokoro en este aparato: ${e.message}`;
     boton.disabled = false;
   }
@@ -293,7 +308,8 @@ function actualizar() {
     `Elección: ${R.eleccion || '(sin elegir)'}`,
     `Aparato: ${R.aparato}`,
     `audioSession: ${R.audioSession}`,
-    `Kokoro carga: ${R.kokoroCarga || 'no se cargó'}`,
+    `Kokoro carga: ${R.kokoroCarga || 'no se cargó'}${R.kokoroPaso ? ` · paso: ${R.kokoroPaso}` : ''}${R.kokoroPrevio ? ` · ${R.kokoroPrevio}` : ''}`,
+    `WebAssembly: ${typeof WebAssembly === 'object' ? 'sí' : 'no'} · WebGPU: ${navigator.gpu ? 'sí' : 'no'} · varios núcleos: ${self.crossOriginIsolated ? 'sí' : 'no'} · núcleos: ${navigator.hardwareConcurrency || '?'}`,
     `Latencias (ms): ${JSON.stringify(R.medidas)}`,
     `En silencio se oye: ${JSON.stringify(R.silencio)}`,
   ].join('\n');

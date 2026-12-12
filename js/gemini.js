@@ -70,13 +70,6 @@ export const ESQUEMA_TURNO = {
     respuesta_es: STR,
     emocion: { type: 'string', enum: EMOCIONES },
     transcripcion: STR,
-    // Fase 1.3: frase del día (la que Eva enseña en este turno) y si el alumno usó una frase objetivo.
-    frase_nueva: {
-      type: ['object', 'null'],
-      properties: { en: STR, es: STR, explicacion: STR, ejemplo: STR },
-      required: ['en', 'es', 'explicacion', 'ejemplo'],
-    },
-    uso_frase: { type: ['object', 'null'], properties: { en: STR, bien: { type: 'boolean' } }, required: ['en', 'bien'] },
     correccion: {
       type: ['object', 'null'],
       properties: {
@@ -89,6 +82,14 @@ export const ESQUEMA_TURNO = {
       },
       required: ['dijiste', 'mejor', 'por_que', 'categoria', 'importancia', 'tipo_explicacion'],
     },
+    // Fase 1.3 (después de «correccion», para que la app sepa si hay corrección antes de usar la enseñanza):
+    // frase del día que Eva enseña en este turno, y si el alumno usó una frase objetivo.
+    frase_nueva: {
+      type: ['object', 'null'],
+      properties: { en: STR, es: STR, explicacion: STR, ejemplo: STR, ensenanza_en: STR, ensenanza_es: STR },
+      required: ['en', 'es', 'explicacion', 'ejemplo', 'ensenanza_en', 'ensenanza_es'],
+    },
+    uso_frase: { type: ['object', 'null'], properties: { en: STR, bien: { type: 'boolean' } }, required: ['en', 'bien'] },
     sugerencias: { type: 'array', items: STR, maxItems: 3 },
     vocabulario: {
       type: 'array',
