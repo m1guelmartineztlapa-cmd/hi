@@ -8,6 +8,7 @@
 // - Velocidad por defecto 1.0.
 import { db, apodo } from './store.js';
 import * as diag from './diag.js';
+import * as google from './tts-google.js';
 
 const ss = () => window.speechSynthesis;
 
@@ -40,10 +41,24 @@ const motores = {};
 export function registrarMotor(nombre, motor) {
   motores[nombre] = motor;
 }
+// Motor elegido en Perfil (por defecto, la voz de Google). Si no está disponible (p. ej. sin clave), la del sistema.
 export const motorActivo = () => {
-  const m = db().ajustes.motorVoz;
-  return m && m !== 'sistema' && motores[m] ? m : 'sistema';
+  const m = db().ajustes.motorVoz || 'google';
+  const mot = motores[m];
+  return m !== 'sistema' && mot && (!mot.disponible || mot.disponible()) ? m : 'sistema';
 };
+
+// Aviso cuando un motor de audio falla y Eva pasa a la voz del sistema (la pantalla de charla lo muestra).
+let avisador = null;
+export function alUsarRespaldo(fn) {
+  avisador = fn;
+}
+
+registrarMotor('google', {
+  sintetizar: (frase) => google.sintetizar(frase),
+  disponible: () => !!google.leerClaveTts(),
+  aviso: (e) => google.avisoRespaldo(e),
+});
 
 /** Curva de volumen (0..1 cada 40 ms) de un audio, para mover los labios al ritmo real de la voz. */
 async function curvaVolumen(blob) {
@@ -149,10 +164,12 @@ export function desbloquear(conSaludo = false) {
   if (!ss() || desbloqueada) return;
   try {
     const nombre = apodo();
-    const u = conSaludo ? enunciado(nombre ? `Hi, ${nombre}!` : 'Hi!') : enunciado('.', 0);
+    // Con la voz de Google, el saludo del sistema sonaría con otra voz: se desbloquea en silencio.
+    const saludo = conSaludo && motorActivo() === 'sistema';
+    const u = saludo ? enunciado(nombre ? `Hi, ${nombre}!` : 'Hi!') : enunciado('.', 0);
     ss().speak(u);
     desbloqueada = true;
-    diag.registrar(`voz: desbloqueo dentro del toque (${conSaludo ? 'saludo' : 'mudo'})`);
+    diag.registrar(`voz: desbloqueo dentro del toque (${saludo ? 'saludo' : 'mudo'})`);
   } catch (e) {
     diag.registrar('voz: falló el desbloqueo', { error: e });
   }
@@ -298,6 +315,13 @@ export class Cola {
       pieza = await this.audios.get(f);
     } catch (e) {
       diag.registrar(`voz: el motor ${this.motor} falló, se usa la del sistema`, { error: e });
+      if (!this.avisada) {
+        this.avisada = true;
+        const m = motores[this.motor];
+        try {
+          avisador && avisador(m && m.aviso ? m.aviso(e) : 'La voz elegida falló; Eva usa la del teléfono.', e);
+        } catch {}
+      }
       if (!this.terminada) ss() ? this._sistema(f) : this._siguiente();
       return;
     }
@@ -343,6 +367,16 @@ export class Cola {
       listo = true;
       clearTimeout(vigia);
       URL.revokeObjectURL(url);
+      // Audio que el navegador no sabe reproducir (no es un bloqueo del iPhone): esa frase va con la voz del sistema.
+      if (e && e.name !== 'NotAllowedError' && ss() && !this.terminada) {
+        if (!this.avisada) {
+          this.avisada = true;
+          try {
+            avisador && avisador('Este navegador no pudo reproducir la voz de Google. Eva usa por ahora la voz del teléfono.', e);
+          } catch {}
+        }
+        return this._sistema(f);
+      }
       if (!this.empezo) {
         const cb = this.cb.onBloqueada;
         this.callar();

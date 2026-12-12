@@ -24,9 +24,11 @@ export function registrar(paso, info = {}) {
     voz_onstart: estado.vozOnstart,
     voces_en_us: vocesEnUs(),
   };
-  const clave = localStorage.getItem('hi.clave');
   let texto = JSON.stringify(entrada);
-  if (clave && clave.length > 6) texto = texto.split(clave).join('[clave oculta]');
+  for (const llave of ['hi.clave', 'hi.claveTts']) {
+    const clave = localStorage.getItem(llave);
+    if (clave && clave.length > 6) texto = texto.split(clave).join('[clave oculta]');
+  }
   const lista = leer();
   lista.push(JSON.parse(texto));
   try {

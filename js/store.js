@@ -245,6 +245,7 @@ export function validarRespaldo(texto) {
 export function importar(d) {
   delete d.exportado;
   delete d.clave;
+  delete d.claveTts;
   datos = migrar(d);
   guardar();
 }
@@ -253,5 +254,6 @@ export function borrarTodo() {
   localStorage.removeItem(LLAVE);
   localStorage.removeItem(LLAVE_V1);
   borrarClave();
+  localStorage.removeItem('hi.claveTts');
   datos = vacio();
 }

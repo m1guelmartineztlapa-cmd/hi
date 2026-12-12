@@ -33,6 +33,12 @@ export function charla(id) {
   salirDeCharla();
   const esc = escenario(id);
   s = { escenario: esc.id, inicio: Date.now(), turnos: [], correcciones: [], vocabulario: [], audios: [], frases: frases.iniciarSesion(), ocupado: false, grabando: false, arrancando: false, viva: true, hablados: 0, ctrl: null };
+  // Si la voz de Google falla, Eva sigue con la del teléfono y se avisa una vez por charla.
+  voz.alUsarRespaldo((txt) => {
+    if (!s || s.avisoRespaldo) return;
+    s.avisoRespaldo = true;
+    aviso(`🔈 ${txt}`, 8000);
+  });
   const avatar = new Avatar('grande');
   avatar.emocion('feliz');
   ui = { avatar };

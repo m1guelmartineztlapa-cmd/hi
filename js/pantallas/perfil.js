@@ -2,7 +2,8 @@
 import { h, aviso, hoyLocal } from '../util.js';
 import { PREGUNTAS, etiqueta } from '../datos.js';
 import { db, guardar, guardarPerfil, leerClave, borrarClave, exportar, validarRespaldo, importar, borrarTodo, rachaActual, modoDemo } from '../store.js';
-import { vocesIngles, mejorVoz, hablar, desbloquear } from '../voz.js';
+import { vocesIngles, mejorVoz, hablar, desbloquear, motorActivo, alUsarRespaldo } from '../voz.js';
+import * as google from '../tts-google.js';
 import { puntos, olvidar } from '../aprendizaje.js';
 import { bloqueClave } from './onboarding.js';
 import { ir } from '../app.js';
@@ -60,8 +61,25 @@ export function perfil(sub) {
     window.speechSynthesis.addEventListener('voiceschanged', repintar);
   }
   const actual = mejorVoz();
-  const selVoz = selector(
+  const selMotor = selector(
     'Voz de Eva',
+    [['google', 'Voz de Google (natural, suena en silencio)'], ['sistema', 'Voz del teléfono']],
+    d.ajustes.motorVoz || 'google',
+    (v) => {
+      d.ajustes.motorVoz = v;
+      guardar();
+      probarVoz();
+    }
+  );
+  selMotor.querySelector('select').id = 'motor-voz';
+  const selGoogle = selector('Voz de Google', google.VOCES, google.vozElegida(), (v) => {
+    d.ajustes.vozGoogle = v;
+    guardar();
+    probarVoz();
+  });
+  selGoogle.querySelector('select').id = 'voz-google';
+  const selVoz = selector(
+    'Voz del teléfono (respaldo)',
     voces.length ? voces.map((v) => [v.name, `${v.name} · ${v.lang}${v.localService ? '' : ' · en línea'}`]) : [['', 'Voz del sistema (en-US)']],
     actual ? actual.name : '',
     (v) => {
@@ -72,10 +90,19 @@ export function perfil(sub) {
   );
   selVoz.querySelector('select').id = 'voz';
   const vozActual = h('p', { class: 'suave pequeno', id: 'voz-actual' }, actual ? `Ahora suena: «${actual.name}» (${actual.lang})` : 'No hay voces en inglés en este dispositivo.');
+  const textoVozActual = () => {
+    if (motorActivo() === 'google') return `Ahora suena: voz de Google «${google.vozElegida().replace('en-US-Chirp3-HD-', '')}». Si falla, la del teléfono.`;
+    const v = mejorVoz();
+    const pre = (d.ajustes.motorVoz || 'google') === 'google' ? 'Falta la clave de la voz de Google. ' : '';
+    return pre + (v ? `Ahora suena: «${v.name}» (${v.lang})` : 'No hay voces en inglés en este dispositivo.');
+  };
+  vozActual.textContent = textoVozActual();
   const probarVoz = () => {
     desbloquear(false);
-    const v = mejorVoz();
-    vozActual.textContent = v ? `Ahora suena: «${v.name}» (${v.lang})` : 'No hay voces en inglés en este dispositivo.';
+    vozActual.textContent = textoVozActual();
+    alUsarRespaldo((txt) => {
+      vozActual.textContent = txt;
+    });
     hablar("Hi! I'm Eva. Let's practice English together. How was your day?");
   };
   const vel = h('input', { type: 'range', min: '0.7', max: '1.2', step: '0.05', value: String(d.ajustes.velocidad), class: 'deslizador', id: 'velocidad' });
@@ -140,14 +167,18 @@ export function perfil(sub) {
         }),
         ' Respuesta rápida: el teléfono escribe lo que dices y Eva contesta en ~1 s (si lo apagas, Eva escucha el audio: más lento)'
       ),
+      selMotor,
+      selGoogle,
       selVoz,
       h('label', { class: 'etiqueta-campo' }, 'Velocidad de la voz ', velTxt),
       vel,
       vozActual,
       h('button', { class: 'btn btn-secundario', id: 'probar-voz', onclick: probarVoz }, '🔊 Probar voz'),
-      h('p', { class: 'suave pequeno' }, 'Elige una voz de la lista: Eva dice una frase con ella para que la compares con el oído.'),
+      h('p', { class: 'suave pequeno' }, 'Elige una voz de la lista: Eva dice una frase con ella para que la compares con el oído. La voz del teléfono solo se usa si la de Google falla o no hay clave (y con el iPhone en silencio no se oye).'),
       h('div', { class: 'nota pequeno', id: 'voz-mejorada' }, h('strong', {}, 'Voz más natural gratis (iPhone): '), 'Ajustes › Accesibilidad › Contenido leído › Voces › Inglés › elige «Ava (Premium)» o «Ava (Mejorada)» y descárgala. hi la usa sola si la encuentra; si no, elígela aquí en «Voz de Eva».')
     ),
+
+    tarjetaClaveTts(probarVoz),
 
     h(
       'div',
@@ -188,7 +219,7 @@ export function perfil(sub) {
       'div',
       { class: 'tarjeta', id: 'respaldo' },
       h('h3', {}, 'Respaldo'),
-      h('p', { class: 'suave pequeno' }, 'Tus datos viven solo en este dispositivo. Exporta un respaldo para pasarlos a otro (no incluye la clave).'),
+      h('p', { class: 'suave pequeno' }, 'Tus datos viven solo en este dispositivo. Exporta un respaldo para pasarlos a otro (no incluye tus claves).'),
       h('div', { class: 'fila' }, h('button', { class: 'btn btn-secundario', id: 'exportar', onclick: descargar }, 'Exportar'), h('button', { class: 'btn btn-secundario', id: 'importar', onclick: () => archivo.click() }, 'Importar')),
       archivo
     ),
@@ -197,7 +228,7 @@ export function perfil(sub) {
       'div',
       { class: 'tarjeta peligro' },
       h('h3', {}, 'Borrar todo'),
-      h('p', { class: 'suave pequeno' }, 'Elimina respuestas, progreso, errores, palabras y la clave de este dispositivo.'),
+      h('p', { class: 'suave pequeno' }, 'Elimina respuestas, progreso, errores, palabras y las claves de este dispositivo.'),
       h('button', {
         class: 'btn btn-peligro',
         id: 'borrar-todo',
@@ -212,6 +243,50 @@ export function perfil(sub) {
   );
   if (sub === 'ajustes') setTimeout(() => document.getElementById('clave')?.scrollIntoView(), 50);
   return vista;
+}
+
+/** Clave de Google Cloud Text-to-Speech (voz de Eva). Se guarda solo en este dispositivo. */
+function tarjetaClaveTts(probarVoz) {
+  const hay = !!google.leerClaveTts();
+  const entrada = h('input', { type: 'password', class: 'campo', id: 'entrada-clave-tts', placeholder: 'Pega aquí la clave de la voz', autocomplete: 'off', spellcheck: 'false', value: google.leerClaveTts() });
+  const estado = h('p', { class: 'estado-clave suave', id: 'estado-clave-tts', 'aria-live': 'polite' }, hay ? 'Hay una clave guardada en este dispositivo.' : 'Sin clave: Eva usa la voz del teléfono.');
+  const probar = h('button', { class: 'btn btn-secundario', id: 'probar-clave-tts' }, 'Guardar y probar');
+  probar.addEventListener('click', async () => {
+    if (!entrada.value.trim()) return (estado.textContent = 'Primero pega la clave.');
+    desbloquear(false);
+    google.guardarClaveTts(entrada.value);
+    probar.disabled = true;
+    estado.textContent = 'Probando…';
+    const t0 = performance.now();
+    try {
+      await google.sintetizar("Hi! I'm Eva. Let's practice English together. How was your day?", { forzar: true });
+      estado.textContent = `✅ La clave funciona (la voz tardó ${((performance.now() - t0) / 1000).toFixed(1)} s).`;
+      if (!db().ajustes.motorVoz) db().ajustes.motorVoz = 'google';
+      guardar();
+      probarVoz();
+    } catch (e) {
+      estado.textContent = `❌ ${e.message}`;
+    } finally {
+      probar.disabled = false;
+    }
+  });
+  return h(
+    'div',
+    { class: 'tarjeta', id: 'clave-tts' },
+    h('h3', {}, 'Clave de la voz de Google'),
+    h('p', { class: 'suave pequeno' }, 'Es otra clave, distinta de la de Gemini: la de Google Cloud con la API «Cloud Text-to-Speech» activada. Se guarda solo en este dispositivo y no entra en el respaldo.'),
+    h('div', { class: 'bloque-clave' }, entrada, h('div', { class: 'fila' }, probar), estado),
+    hay &&
+      h('button', {
+        class: 'btn btn-texto',
+        onclick: () => {
+          if (!confirm('¿Borrar la clave de la voz de este dispositivo?')) return;
+          google.borrarClaveTts();
+          ir('#/perfil');
+        },
+      }, 'Borrar la clave de la voz'),
+    h('p', { class: 'nota pequeno' }, 'Gratis hasta 1 millón de caracteres al mes; una práctica diaria usa unos 240 000. Pon una alerta de presupuesto en Google Cloud por si acaso.')
+  );
 }
 
 function selector(titulo, opciones, valor, alCambiar) {
