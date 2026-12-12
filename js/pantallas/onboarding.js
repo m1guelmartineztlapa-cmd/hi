@@ -11,15 +11,16 @@ let borrador = {};
 
 export function bienvenida() {
   borrador = { ...(db().perfil || {}) };
-  const mia = new Avatar('grande');
+  const eva = new Avatar('grande');
+  eva.emocion('feliz');
   const archivo = entradaImportar();
   return h(
     'section',
     { class: 'pantalla centrada bienvenida' },
     h('div', { class: 'marca marca-grande' }, 'hi'),
-    mia.el,
+    eva.el,
     h('h1', {}, 'Practica inglés hablando'),
-    h('p', { class: 'suave' }, 'Soy Mía. Conversamos en inglés, te corrijo en español y llevamos tu progreso. Todo se guarda en este dispositivo.'),
+    h('p', { class: 'suave' }, 'Soy Eva. Conversamos en inglés, te corrijo en español y llevamos tu progreso. Todo se guarda en este dispositivo.'),
     h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/cuestionario/1') }, 'Empezar'),
     archivo,
     h('button', { class: 'btn btn-texto btn-ancho', id: 'importar-inicio', onclick: () => archivo.click() }, 'Ya tengo un respaldo: importarlo')
@@ -40,10 +41,29 @@ export function cuestionario(num) {
 
   const btnSeguir = h('button', { class: 'btn btn-principal btn-ancho', disabled: true, onclick: siguiente }, i + 1 < total ? 'Continuar' : 'Ver mi plan');
   const actualizarBoton = () => {
-    btnSeguir.disabled = p.multiple ? !valor.length : valor === undefined;
+    btnSeguir.disabled = p.texto ? !String(valor || '').trim() : p.multiple ? !valor.length : valor === undefined;
   };
+  if (p.texto) {
+    const campo = h('input', { class: 'campo', type: 'text', id: 'campo-' + p.id, placeholder: p.placeholder || '', maxlength: '30', autocomplete: 'given-name', value: valor || '' });
+    campo.addEventListener('input', () => {
+      valor = campo.value.trim();
+      borrador[p.id] = valor;
+      actualizarBoton();
+    });
+    const form = h('form', { class: 'opciones', onsubmit: (e) => (e.preventDefault(), !btnSeguir.disabled && siguiente()) }, campo, btnSeguir);
+    actualizarBoton();
+    setTimeout(() => campo.focus(), 50);
+    return h(
+      'section',
+      { class: 'pantalla cuestionario' },
+      barraCuestionario(i, total),
+      h('h1', {}, p.titulo),
+      p.ayuda && h('p', { class: 'suave' }, p.ayuda),
+      form
+    );
+  }
 
-  const opciones = p.opciones.map((o) => {
+  const opciones = (p.opciones || []).map((o) => {
     const elegida = p.multiple ? valor.includes(o.v) : valor === o.v;
     const b = h(
       'button',
@@ -71,17 +91,21 @@ export function cuestionario(num) {
   return h(
     'section',
     { class: 'pantalla cuestionario' },
-    h(
-      'div',
-      { class: 'barra-sup' },
-      h('button', { class: 'btn-icono', 'aria-label': 'Volver', onclick: () => (i === 0 ? ir('#/bienvenida') : ir(`#/cuestionario/${i}`)) }, '←'),
-      h('div', { class: 'progreso', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': i + 1 }, h('div', { class: 'progreso-lleno', style: `width:${((i + 1) / total) * 100}%` })),
-      h('span', { class: 'paso' }, `${i + 1}/${total}`)
-    ),
+    barraCuestionario(i, total),
     h('h1', {}, p.titulo),
     p.ayuda && h('p', { class: 'suave' }, p.ayuda),
     h('div', { class: `opciones${p.multiple ? ' rejilla' : ''}` }, opciones),
     p.multiple && h('div', { class: 'pie-fijo' }, btnSeguir)
+  );
+}
+
+function barraCuestionario(i, total) {
+  return h(
+    'div',
+    { class: 'barra-sup' },
+    h('button', { class: 'btn-icono', 'aria-label': 'Volver', onclick: () => (i === 0 ? ir('#/bienvenida') : ir(`#/cuestionario/${i}`)) }, '←'),
+    h('div', { class: 'progreso', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': i + 1 }, h('div', { class: 'progreso-lleno', style: `width:${((i + 1) / total) * 100}%` })),
+    h('span', { class: 'paso' }, `${i + 1}/${total}`)
   );
 }
 
@@ -155,8 +179,8 @@ export function clave() {
     'section',
     { class: 'pantalla clave' },
     h('div', { class: 'barra-sup' }, h('button', { class: 'btn-icono', 'aria-label': 'Volver', onclick: () => ir('#/plan') }, '←')),
-    h('h1', {}, 'Conecta a Mía'),
-    h('p', { class: 'suave' }, 'Mía usa Gemini, la IA de Google. Necesitas una clave gratis (2 minutos):'),
+    h('h1', {}, 'Conecta a Eva'),
+    h('p', { class: 'suave' }, 'Eva usa Gemini, la IA de Google. Necesitas una clave gratis (2 minutos):'),
     h(
       'ol',
       { class: 'pasos' },

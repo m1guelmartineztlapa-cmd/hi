@@ -1,78 +1,132 @@
 // Conexión con Gemini. Cada turno = UNA sola petición que devuelve todo en un JSON.
-// Verificado en la documentación oficial el 2026-12-11 (ver plan/INFORME-EJECUCION-FASE-1.md).
-import { leerClave, modoDemo, erroresTop, db, temasRecientes, NIVELES } from './store.js';
+// Fase 1.2 (verificado en la documentación oficial el 2026-12-11):
+// - Streaming (streamGenerateContent?alt=sse): Eva empieza a hablar en cuanto llega su frase.
+//   «respuesta_en» va primero en el esquema; el modelo escribe las claves en ese orden.
+// - Razonamiento («thinking») al mínimo que permite cada modelo (thinkingConfig.thinkingLevel).
+// - Límite de espera de 20 s con AbortController en TODA petición.
+// - Errores con su causa: sin internet, tiempo agotado, Google saturado (5xx), límite (429),
+//   clave inválida o respuesta inválida.
+// - Si el JSON llega roto o incompleto, se recupera la frase de Eva en vez de fallar.
+import { leerClave, modoDemo, erroresTop, db, temasRecientes, NIVELES, apodo } from './store.js';
 import { escenario } from './datos.js';
 import { esperar } from './util.js';
+import { bloquePersonalidad, EMOCIONES, NOMBRE } from './eva.js';
+import { bloquePrompt } from './aprendizaje.js';
 import * as demo from './demo.js';
 import * as diag from './diag.js';
 
-/** Único lugar donde se nombra el modelo. */
-export const MODELO = 'gemini-3.8-flash';
-export const URL_API = `https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent`;
-const ESPERA_POR_DEFECTO = 20; // segundos, si Google no indica otra
+/**
+ * Modelos probados. El elegido (MODELO) sale de la comparación con medidas reales
+ * (ver plan/INFORME-EJECUCION-FASE-1-2.md). thinkingLevel = el mínimo que admite cada uno.
+ */
+export const MODELOS = {
+  'gemini-3.8-flash': { thinkingLevel: 'low' }, // «minimal» no existe en este modelo
+  'gemini-3.5-flash-lite': { thinkingLevel: 'minimal' },
+};
+// Elegido Flash-Lite: con texto reconocido, Eva empieza a hablar a ~0.9 s (p50) y detectó 8/8 errores;
+// gemini-3.8-flash pasó de 20 s en 9 de 12 peticiones (pruebas reales del 2026-12-12).
+export const MODELO = 'gemini-3.5-flash-lite';
+/** Solo para pruebas: localStorage «hi.modelo» cambia el modelo sin tocar el código. */
+export const modelo = () => {
+  const m = localStorage.getItem('hi.modelo');
+  return m && MODELOS[m] ? m : MODELO;
+};
+const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+export const LIMITE_MS = 20000; // límite de espera de cada petición
+const ESPERA_429 = 10; // segundos, si Google no indica otra
+const ESPERA_MAX_AUTO = 15; // más que esto: no se reintenta solo, se muestra «Reintentar»
+// Pronunciación con audio en el resumen: APAGADA. Con audio el resumen pasó de 20 s (2 de 2 pruebas reales);
+// queda para la fase 2. El resumen va solo con texto y nunca se queda colgado.
+const AUDIO_EN_RESUMEN = false;
 
 export class ErrorGemini extends Error {
   constructor(tipo, mensaje) {
     super(mensaje);
-    this.tipo = tipo; // 'limite' | 'red' | 'clave' | 'otro'
+    this.tipo = tipo; // 'red' | 'tiempo' | 'saturado' | 'limite' | 'clave' | 'invalida' | 'cancelado'
     this.name = `ErrorGemini(${tipo})`;
   }
 }
 
-// ---------- Esquemas de respuesta ----------
-const S = (type, extra = {}) => ({ type, ...extra });
-const STR = S('STRING');
-const NIVEL = S('STRING', { enum: NIVELES });
+export const MENSAJES = {
+  red: 'Sin internet: revisa tu wifi o tus datos y toca «Reintentar».',
+  tiempo: 'Gemini tardó más de 20 s en responder. Toca «Reintentar» (se reenvía lo mismo).',
+  saturado: 'Los servidores de Google están saturados ahora (no es tu internet). Espera unos segundos y toca «Reintentar».',
+  limite: 'Llegaste al límite gratis de Gemini por ahora. Espera un minuto y toca «Reintentar».',
+  clave: 'La clave de Gemini no es válida o no tiene permiso. Revísala en Perfil › Clave de Gemini.',
+  invalida: 'Gemini devolvió una respuesta que no se pudo leer. Toca «Reintentar».',
+  cancelado: 'Se canceló el turno.',
+};
 
-export const ESQUEMA_TURNO = S('OBJECT', {
+// ---------- Esquemas (JSON Schema) ----------
+const STR = { type: 'string' };
+const NIVEL = { type: 'string', enum: NIVELES };
+
+/** Turno ligero: solo lo que hace falta para seguir hablando. «respuesta_en» primero. */
+export const ESQUEMA_TURNO = {
+  type: 'object',
   properties: {
-    transcripcion: STR,
     respuesta_en: STR,
     respuesta_es: STR,
-    correccion: S('OBJECT', {
-      nullable: true,
+    emocion: { type: 'string', enum: EMOCIONES },
+    transcripcion: STR,
+    correccion: {
+      type: ['object', 'null'],
       properties: {
         dijiste: STR,
         mejor: STR,
         por_que: STR,
         categoria: STR,
-        importancia: S('STRING', { enum: ['alta', 'media', 'baja'] }),
+        importancia: { type: 'string', enum: ['alta', 'media', 'baja'] },
+        tipo_explicacion: { type: 'string', enum: ['ejemplo', 'regla', 'repetir'] },
       },
-      required: ['dijiste', 'mejor', 'por_que', 'categoria', 'importancia'],
-    }),
-    vocabulario: S('ARRAY', {
-      items: S('OBJECT', { properties: { en: STR, es: STR, ejemplo: STR }, required: ['en', 'es', 'ejemplo'] }),
-    }),
-    sugerencias: S('ARRAY', { items: STR }),
-    pronunciacion: S('ARRAY', {
-      items: S('OBJECT', { properties: { palabra: STR, consejo: STR }, required: ['palabra', 'consejo'] }),
-    }),
+      required: ['dijiste', 'mejor', 'por_que', 'categoria', 'importancia', 'tipo_explicacion'],
+    },
+    sugerencias: { type: 'array', items: STR, maxItems: 3 },
+    vocabulario: {
+      type: 'array',
+      maxItems: 2,
+      items: { type: 'object', properties: { en: STR, es: STR, ejemplo: STR }, required: ['en', 'es', 'ejemplo'] },
+    },
     nivel_turno: NIVEL,
   },
-  required: ['transcripcion', 'respuesta_en', 'respuesta_es', 'correccion', 'vocabulario', 'sugerencias', 'pronunciacion', 'nivel_turno'],
-});
+  required: ['respuesta_en', 'respuesta_es', 'emocion', 'transcripcion', 'correccion', 'sugerencias', 'vocabulario', 'nivel_turno'],
+};
 
-export const ESQUEMA_RESUMEN = S('OBJECT', {
+/** Resumen: aquí va lo pesado (pronunciación y análisis de aprendizaje). */
+export const ESQUEMA_RESUMEN = {
+  type: 'object',
   properties: {
-    logros: S('ARRAY', { items: STR }),
-    errores: S('ARRAY', {
-      items: S('OBJECT', { properties: { dijiste: STR, mejor: STR, por_que: STR }, required: ['dijiste', 'mejor', 'por_que'] }),
-    }),
-    palabras: S('ARRAY', { items: S('OBJECT', { properties: { en: STR, es: STR }, required: ['en', 'es'] }) }),
+    logros: { type: 'array', items: STR },
+    errores: {
+      type: 'array',
+      items: { type: 'object', properties: { dijiste: STR, mejor: STR, por_que: STR }, required: ['dijiste', 'mejor', 'por_que'] },
+    },
+    palabras: { type: 'array', items: { type: 'object', properties: { en: STR, es: STR }, required: ['en', 'es'] } },
     animo: STR,
-    temas: S('ARRAY', { items: STR }),
+    temas: { type: 'array', items: STR },
     nivel_sesion: NIVEL,
     motivo: STR,
+    pronunciacion: {
+      type: 'array',
+      items: { type: 'object', properties: { palabra: STR, consejo: STR }, required: ['palabra', 'consejo'] },
+    },
+    quickfix_bien: { type: 'array', items: { type: 'boolean' } },
+    temas_enganche: { type: 'array', items: STR },
+    largo_ideal: { type: 'string', enum: ['corto', 'medio', 'largo'] },
+    anecdotas_eva: { type: 'array', items: STR },
   },
-  required: ['logros', 'errores', 'palabras', 'animo', 'temas', 'nivel_sesion', 'motivo'],
-});
-
-// ---------- Prompt de sistema (comportamiento de Mía) ----------
-const MODO_CORRECCION = {
-  momento: 'Correct right away: after each student message, if there is a mistake, fill "correccion" with the single most important one.',
-  final: 'The student chose to see corrections at the END. Still fill "correccion" with the most important mistake (it is saved for the summary), but do NOT mention the mistake or ask to repeat in "respuesta_en": keep the conversation flowing.',
-  importantes: 'Only correct IMPORTANT mistakes (those that change the meaning or are very basic for the level). Fill "correccion" for every mistake you notice but set "importancia" honestly; only ask to repeat when importancia is "alta".',
+  required: ['logros', 'errores', 'palabras', 'animo', 'temas', 'nivel_sesion', 'motivo', 'pronunciacion', 'quickfix_bien', 'temas_enganche', 'largo_ideal', 'anecdotas_eva'],
 };
+
+// ---------- Prompt de sistema ----------
+const MODO_CORRECCION = {
+  momento: 'Correct right away: if the student\'s message has a mistake, fill "correccion" with the single most important one and, in "respuesta_en", gently give the correct sentence and invite them to say it.',
+  final: 'The student chose to see corrections at the END. Still fill "correccion" with the most important mistake (it is saved for the summary), but do NOT mention the mistake in "respuesta_en": keep the conversation flowing.',
+  importantes: 'Only correct IMPORTANT mistakes (those that change the meaning or are very basic for the level). Fill "correccion" for every mistake you notice and set "importancia" honestly; only mention it in "respuesta_en" when importancia is "alta".',
+};
+
+/** El bloque del perfil de aprendizaje que se inyecta (expuesto para verlo en pruebas). */
+export const bloqueAprendizaje = () => bloquePrompt();
 
 export function promptSistema(sesion) {
   const p = db().perfil || {};
@@ -80,47 +134,51 @@ export function promptSistema(sesion) {
   const errores = erroresTop(5);
   const rol =
     esc.id === 'libre'
-      ? 'Free conversation. You are Mía, a warm and patient English tutor. Talk about the student\'s life, likes and plans.'
-      : `ROLEPLAY. You play ${esc.rolMia}. The student plays ${esc.rolTu}. Goal of the scene (in Spanish for the student): "${esc.objetivo}". Stay in character in "respuesta_en"; you may only step out of the character inside "correccion".`;
+      ? 'Free conversation about the student\'s life, likes and plans. You LEAD it: follow up on what they say, and when a topic runs out suggest a new one from their interests.'
+      : `ROLEPLAY. You play ${esc.rolEva}. The student plays ${esc.rolTu}. Goal of the scene (in Spanish for the student): "${esc.objetivo}". Stay in character in "respuesta_en" (your personality still shows); step out of the character only inside "correccion".`;
+  const aprendizaje = bloquePrompt();
   return [
-    'You are Mía, the English tutor inside the app "hi". The student is a Spanish speaker.',
-    `Student level: ${p.nivel || 'A1'} (CEFR). Speak at that level plus a little (i+1): short sentences and common words, and in each turn introduce exactly ONE new word or structure slightly above the level (list it in "vocabulario"). If the student struggles, simplify.`,
+    bloquePersonalidad(apodo()),
+    `Student level: ${p.nivel || 'A1'} (CEFR). Speak at that level plus a little (i+1): short sentences and common words; in each turn you may introduce ONE new word or structure slightly above the level (list it in "vocabulario"). If the student struggles, simplify.`,
     `Student goal: ${p.meta || 'speak more'}. Reason: ${p.motivo || 'personal'}. Interests: ${(p.intereses || []).join(', ') || 'general'}. Preferred English: ${p.estilo || 'everyday'}.`,
     rol,
-    'RULES:',
-    '- "respuesta_en": 1 to 3 short sentences in English, ALWAYS ending with a question to keep the student talking.',
-    '- "respuesta_es": a natural Spanish (neutral Latin American) translation of "respuesta_en".',
-    '- "transcripcion": exactly what the student said (if audio, transcribe it as heard, keeping their mistakes). If the audio is silent or unclear, write "" and kindly ask them to repeat.',
-    '- At most ONE correction per turn: the most important one. "correccion" is null if there is no real mistake. "dijiste" = what they said, "mejor" = the corrected sentence, "por_que" = a short explanation IN SPANISH, "categoria" = a short Spanish tag like "pasado simple", "verbo to be", "artículos", "preposiciones", "orden de palabras", "vocabulario", "plural".',
+    aprendizaje,
+    'OUTPUT RULES (JSON):',
+    '- "respuesta_en" FIRST: 1 to 3 short sentences in English (fewer if the learner profile says so), ending with ONE natural question.',
+    '- "respuesta_es": natural neutral Latin American Spanish translation of "respuesta_en".',
+    `- "emocion": your face while saying it, one of ${EMOCIONES.join(', ')} ("celebrando" only for a real achievement, "risa" when joking, "duda" when you did not understand, "animo" to encourage after a mistake).`,
+    '- "transcripcion": exactly what the student said (audio: as heard, keeping their mistakes). If the audio is silent or unclear: "" and kindly ask them to repeat.',
+    '- "correccion": null if there is no real mistake. At most ONE per turn (the most important). "dijiste" = what they said, "mejor" = corrected sentence, "por_que" = short explanation IN SPANISH, "categoria" = short Spanish tag like "pasado simple", "verbo to be", "presente simple (3a persona)", "artículos", "preposiciones", "orden de palabras", "vocabulario", "plural"; "tipo_explicacion" = how "por_que" explains it: "ejemplo", "regla" or "repetir".',
     `- ${MODO_CORRECCION[p.correccion] || MODO_CORRECCION.momento}`,
-    '- When you correct (and the mode allows it), ask the student to say the correct sentence. When they repeat it well, celebrate briefly ("Great job!").',
-    '- "vocabulario": 0 to 3 useful words or phrases from this turn that may be new for the student, with Spanish meaning and a short example.',
-    '- "sugerencias": exactly 3 short English sentences the student could say next (A1-A2), to help if they get stuck.',
-    '- "nivel_turno": the CEFR level (A0, A1, A2, B1 or B2) that the student\'s message in THIS turn shows (grammar, vocabulary, fluency). For the opening turn use the student level.',
-    '- "pronunciacion": 0 to 2 words from the student\'s audio that may be hard to pronounce, with a short tip in Spanish. Empty if the input was text.',
+    '- When they repeat a corrected sentence well, celebrate briefly and specifically.',
+    '- "sugerencias": exactly 3 short English sentences the student could say next (A1-A2).',
+    '- "vocabulario": 0 to 2 useful words/phrases from this turn that may be new, with Spanish meaning and a short example.',
+    '- "nivel_turno": CEFR level (A0-B2) that the student\'s message in THIS turn shows. Opening turn: the student level.',
     errores.length
-      ? `Mistakes this student made in past sessions (practice them): ${errores
-          .map((e) => `"${e.dijiste}" -> "${e.mejor}" (${e.categoria})`)
-          .join('; ')}.`
+      ? `Saved mistakes from past sessions: ${errores.map((e) => `"${e.dijiste}" -> "${e.mejor}" (${e.categoria})`).join('; ')}.`
       : 'This student has no saved mistakes yet.',
     temasRecientes().length ? `Topics from recent sessions: ${temasRecientes().join('; ')}.` : 'This is the first conversation with this student.',
-    esc.id === 'libre' ? 'You LEAD the free conversation: keep it about the student\'s life, ask simple open questions, follow up on what they say, and suggest a new topic from their interests when one runs out.' : '',
-  ].filter(Boolean).join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 function textoApertura(sesion) {
   const esc = escenario(sesion.escenario);
-  const hayErrores = erroresTop(1).length > 0;
+  const hayErrores = erroresTop(1).length > 0 || !!bloquePrompt();
   const temas = temasRecientes(1);
   return [
-    '[START OF SESSION] Open the session now. "transcripcion" must be "", "correccion" null.',
-    `In 2-3 short sentences: greet the student, present the goal of this session${esc.id === 'libre' ? '' : ' and the scene (who you are, who they are)'}.`,
-    esc.id === 'libre' && temas.length ? `Pick up a topic from last time (for example: "Last time you told me about ${temas[0]}…").` : '',
-    esc.id === 'libre' && !temas.length ? 'Propose a topic based on the student interests.' : '',
+    `[START OF SESSION] You (${NOMBRE}) open the session now. "transcripcion" must be "", "correccion" null.`,
+    'You ALREADY said "Hi!" out loud, so do not say hi/hello again.',
+    `In 2-3 short sentences: say something warm and personal${esc.id === 'libre' ? '' : ', then set the scene (who you are, who they are)'}.`,
+    esc.id === 'libre' && temas.length ? `Pick up a topic from last time (e.g. "How was ${temas[0]}?").` : '',
+    esc.id === 'libre' && !temas.length ? 'Propose a topic from the student interests.' : '',
     hayErrores
-      ? 'Then ask ONE question that forces the student to use the correct form of one of their past mistakes listed above.'
+      ? 'Then ask ONE natural question that makes the student use the correct form of the FOCUS mistake (or a saved mistake).'
       : 'Then ask one easy first question.',
-  ].filter(Boolean).join(' ');
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** Historial de la sesión en el formato de Gemini (texto: no se reenvía audio viejo). */
@@ -139,7 +197,9 @@ export function cuerpoTurno(sesion, entrada) {
         { text: 'The student answered by voice (audio attached). Transcribe it and answer following the rules.' },
         { inline_data: { mime_type: 'audio/wav', data: entrada.audio } },
       ]
-    : [{ text: `The student typed: ${entrada.texto}` }];
+    : entrada.dicho
+      ? [{ text: `The student SAID (speech-recognition transcript from their phone; it may have small recognition errors, but keep and judge their grammar as said): ${entrada.texto}` }]
+      : [{ text: `The student typed: ${entrada.texto}` }];
   const contents = [{ role: 'user', parts: [{ text: textoApertura(sesion) }] }, ...historial(sesion), { role: 'user', parts: partes }];
   return cuerpo(promptSistema(sesion), contents, ESQUEMA_TURNO);
 }
@@ -149,138 +209,371 @@ export function cuerpoApertura(sesion) {
 }
 
 export function cuerpoResumen(sesion) {
-  const charla = sesion.turnos.map((t) => `${t.quien === 'yo' ? 'Student' : 'Mía'}: ${t.texto}`).join('\n');
-  const corr = sesion.correcciones.map((c) => `"${c.dijiste}" -> "${c.mejor}"`).join('; ') || 'none';
+  const charla = sesion.turnos.map((t) => `${t.quien === 'yo' ? 'Student' : NOMBRE}: ${t.texto}`).join('\n');
+  const corr = sesion.correcciones.map((c, i) => `${i + 1}. "${c.dijiste}" -> "${c.mejor}" (${c.categoria}; explained with: ${c.tipo_explicacion || '?'})`).join('\n') || 'none';
   const sistema =
     'You summarize an English practice session for a Spanish-speaking student (level A1-A2). Write everything in neutral Latin American Spanish, except the English words and sentences. Be specific and encouraging, never fake.';
-  const pedido = `Conversation:\n${charla}\n\nCorrections made: ${corr}\n\nReturn: "logros" (2-3 concrete things the student did well), "errores" (the most important mistakes, max 4, with "por_que" in Spanish), "palabras" (new useful words from the session, max 6) "animo" (one short motivating sentence in Spanish), "temas" (1-3 very short English phrases naming the personal topics the student talked about, e.g. "your sister's wedding"), "nivel_sesion" (the CEFR level A0-B2 the student SHOWED in this session, judging only their own messages; be strict and honest) and "motivo" (one line in Spanish explaining that level).`;
-  return cuerpo(sistema, [{ role: 'user', parts: [{ text: pedido }] }], ESQUEMA_RESUMEN);
+  const pedido = [
+    `Conversation:\n${charla}`,
+    `Corrections made (numbered):\n${corr}`,
+    AUDIO_EN_RESUMEN && (sesion.audios || []).length ? `Attached: the student's last ${sesion.audios.length} voice message(s), for pronunciation.` : 'No audio attached (pronunciation: empty list).',
+    'Return:',
+    '"logros": 2-3 concrete things the student did well.',
+    '"errores": the most important mistakes, max 4, "por_que" in Spanish.',
+    '"palabras": new useful words from the session, max 6.',
+    '"animo": one short motivating sentence in Spanish.',
+    '"temas": 1-3 very short English phrases naming personal topics the student talked about (e.g. "your sister\'s wedding").',
+    '"nivel_sesion": CEFR level A0-B2 the student SHOWED, judging only their own messages; strict and honest. "motivo": one line in Spanish explaining it.',
+    '"pronunciacion": 0-3 words from the attached audio that were hard to understand or mispronounced, with a short tip in Spanish.',
+    '"quickfix_bien": one boolean per numbered correction, in order: true if LATER in the conversation the student said that structure correctly.',
+    '"temas_enganche": 0-3 short topics where the student talked the most / gave longer answers.',
+    '"largo_ideal": how long Eva\'s replies should be for this student to keep up: "corto", "medio" or "largo".',
+    `"anecdotas_eva": short facts ${NOMBRE} told about HER OWN life in this conversation (one sentence each, in English), so she stays consistent. Empty if none.`,
+  ].join('\n');
+  const partes = [{ text: pedido }];
+  if (AUDIO_EN_RESUMEN) for (const a of (sesion.audios || []).slice(-3)) partes.push({ inline_data: { mime_type: 'audio/wav', data: a } });
+  return cuerpo(sistema, [{ role: 'user', parts: partes }], ESQUEMA_RESUMEN, 0.4);
 }
 
-function cuerpo(sistema, contents, esquema) {
+function cuerpo(sistema, contents, esquema, temperatura = 0.8) {
+  const m = modelo();
   return {
     system_instruction: { parts: [{ text: sistema }] },
     contents,
-    generationConfig: { responseMimeType: 'application/json', responseSchema: esquema, temperature: 0.7 },
+    generationConfig: {
+      responseMimeType: 'application/json',
+      responseJsonSchema: esquema,
+      temperature: temperatura,
+      thinkingConfig: { thinkingLevel: MODELOS[m].thinkingLevel },
+    },
   };
 }
 
-// ---------- Envío con un solo reintento ----------
+// ---------- Lectura del JSON (también incompleto) ----------
+/** Saca el valor (aunque esté a medias) de un campo de texto del JSON que va llegando. */
+export function extraerCampo(texto, campo) {
+  const m = new RegExp(`"${campo}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)("?)`).exec(texto);
+  if (!m) return null;
+  let crudo = m[1];
+  if (!m[2]) crudo = crudo.replace(/\\u[0-9a-fA-F]{0,3}$|\\$/, ''); // escape cortado al final
+  let valor;
+  try {
+    valor = JSON.parse(`"${crudo}"`);
+  } catch {
+    valor = crudo.replace(/\\n/g, ' ').replace(/\\"/g, '"');
+  }
+  return { valor, cerrado: !!m[2] };
+}
+
+/** Intenta leer el JSON completo; si está roto, recupera lo útil. */
+export function leerTurno(texto) {
+  try {
+    return { datos: JSON.parse(texto), parcial: false };
+  } catch {}
+  const en = extraerCampo(texto, 'respuesta_en');
+  if (!en || !en.valor.trim()) return null;
+  const val = (c) => {
+    const x = extraerCampo(texto, c);
+    return x && x.cerrado ? x.valor : '';
+  };
+  const datos = {
+    respuesta_en: en.valor,
+    respuesta_es: val('respuesta_es'),
+    emocion: val('emocion'),
+    transcripcion: val('transcripcion'),
+    nivel_turno: val('nivel_turno'),
+    correccion: null,
+    sugerencias: [],
+    vocabulario: [],
+  };
+  // La corrección solo se usa si llegó entera.
+  const mc = /"correccion"\s*:\s*(\{[^{}]*\})/.exec(texto);
+  if (mc) {
+    try {
+      datos.correccion = JSON.parse(mc[1]);
+    } catch {}
+  }
+  return { datos, parcial: true };
+}
+
+/** Va soltando frases completas de «respuesta_en» mientras llega el streaming. */
+export class Fraseador {
+  constructor(onFrase) {
+    this.onFrase = onFrase;
+    this.dicho = 0; // caracteres de respuesta_en ya entregados
+  }
+
+  actualizar(texto, final = false) {
+    const x = extraerCampo(texto, 'respuesta_en');
+    if (!x) return;
+    const v = x.valor;
+    const resto = v.slice(this.dicho);
+    const re = /[^.!?…]*[.!?…]+["')\]]*(?=\s|$)/g;
+    let m;
+    let corte = 0;
+    while ((m = re.exec(resto))) {
+      const fin = m.index + m[0].length;
+      // Si la frase acaba justo al final del texto recibido y aún no se cerró el campo, se espera.
+      if (fin === resto.length && !x.cerrado && !final) break;
+      const f = resto.slice(corte, fin).trim();
+      if (f) this.onFrase(f);
+      corte = fin;
+    }
+    this.dicho += corte;
+    if ((x.cerrado || final) && this.dicho < v.length) {
+      const f = v.slice(this.dicho).trim();
+      if (f) this.onFrase(f);
+      this.dicho = v.length;
+    }
+  }
+}
+
+// ---------- Envío ----------
 function segundosDeEspera(json) {
   try {
     const info = (json.error.details || []).find((d) => String(d['@type']).includes('RetryInfo'));
     const s = parseFloat(info.retryDelay);
     if (s > 0) return Math.min(Math.ceil(s), 120);
   } catch {}
-  return ESPERA_POR_DEFECTO;
+  return ESPERA_429;
 }
-
-async function unaVez(body, clave) {
-  let resp;
-  try {
-    resp = await fetch(URL_API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': clave },
-      body: JSON.stringify(body),
-    });
-  } catch (e) {
-    diag.registrar('gemini: sin conexión', { error: e });
-    return { tipo: 'red', espera: ESPERA_POR_DEFECTO };
-  }
-  let json = null;
-  try {
-    json = await resp.json();
-  } catch {}
-  if (resp.ok) return { json };
-  const msg = (json && json.error && json.error.message) || `Error ${resp.status}`;
-  diag.registrar(`gemini: HTTP ${resp.status}`, { detalle: msg });
-  if (resp.status === 429) return { tipo: 'limite', espera: segundosDeEspera(json || {}) };
-  if (resp.status === 401 || resp.status === 403 || /api key not valid|API_KEY_INVALID/i.test(JSON.stringify(json || ''))) {
-    return { fatal: new ErrorGemini('clave', 'La clave de Gemini no es válida o no tiene permiso. Revísala en Ajustes.') };
-  }
-  if (resp.status >= 500) return { tipo: 'red', espera: ESPERA_POR_DEFECTO };
-  return { fatal: new ErrorGemini('otro', `Gemini respondió con un error: ${msg}`) };
-}
-
-const MENSAJES = {
-  limite: (s) => `Llegaste al límite gratis de Gemini por ahora. Reintento automático en ${s} s…`,
-  red: (s) => `No hay conexión con Gemini. Reintento automático en ${s} s…`,
-};
 
 /**
- * Hace la petición. Si hay 429 o fallo de red, espera lo que indique Google (o 20 s)
- * y reintenta UNA sola vez. Nunca entra en bucle.
+ * Una petición en streaming con límite de 20 s.
+ * onTexto(textoAcumulado) se llama con cada trozo. Devuelve el texto completo
+ * o lanza ErrorGemini con su causa. Si se agota el tiempo pero ya llegó la frase de Eva,
+ * devuelve lo recibido (marcado incompleto) para no perderla.
  */
-export async function pedir(body, { onEspera } = {}) {
+async function unaVez(body, { onTexto, senal } = {}) {
   const clave = leerClave();
-  let r = await unaVez(body, clave);
-  if (r.fatal) throw r.fatal;
-  if (r.tipo) {
-    onEspera && onEspera(MENSAJES[r.tipo](r.espera), r.espera);
-    await esperar(r.espera * 1000);
-    const tipoPrimero = r.tipo;
-    r = await unaVez(body, clave);
-    if (r.fatal) throw r.fatal;
-    if (r.tipo) {
-      throw new ErrorGemini(
-        r.tipo,
-        r.tipo === 'limite' || tipoPrimero === 'limite'
-          ? 'Sigue el límite gratis de Gemini. Espera un minuto y toca «Reintentar», o escribe más tarde.'
-          : 'Sigue sin haber conexión. Revisa tu internet y toca «Reintentar».'
-      );
-    }
+  const ctrl = new AbortController();
+  let causa = null;
+  const reloj = setTimeout(() => ((causa = 'tiempo'), ctrl.abort()), LIMITE_MS);
+  const alCancelar = () => ((causa = causa || 'cancelado'), ctrl.abort());
+  // Corte duro: aunque el navegador no despierte la lectura al abortar (pasa si la cabecera ya llegó
+  // y el resto se atasca), cada espera compite con este aviso y pierde a los 20 s.
+  let lector = null;
+  const cortado = new Promise((_, rechazar) =>
+    ctrl.signal.addEventListener('abort', () => {
+      try {
+        lector && lector.cancel();
+      } catch {}
+      rechazar(new Error('cortado'));
+    })
+  );
+  cortado.catch(() => {});
+  const conCorte = (promesa) => Promise.race([promesa, cortado]);
+  if (senal) {
+    if (senal.aborted) alCancelar();
+    else senal.addEventListener('abort', alCancelar, { once: true });
   }
-  return leerJSON(r.json);
-}
-
-function leerJSON(json) {
-  const partes = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts;
-  const texto = (partes || []).map((p) => p.text || '').join('');
+  const m = modelo();
+  let texto = '';
   try {
-    return JSON.parse(texto);
-  } catch {
-    throw new ErrorGemini('otro', 'Gemini devolvió una respuesta incompleta. Toca «Reintentar».');
+    let resp;
+    try {
+      resp = await conCorte(fetch(`${BASE}/${m}:streamGenerateContent?alt=sse`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': clave },
+        body: JSON.stringify(body),
+        signal: ctrl.signal,
+      }));
+    } catch (e) {
+      if (causa) throw new ErrorGemini(causa, MENSAJES[causa]);
+      diag.registrar('gemini: sin conexión', { error: e });
+      throw new ErrorGemini('red', MENSAJES.red);
+    }
+    if (!resp.ok) {
+      let json = null;
+      try {
+        json = await conCorte(resp.json());
+      } catch {}
+      const msg = (json && json.error && json.error.message) || `HTTP ${resp.status}`;
+      diag.registrar(`gemini: HTTP ${resp.status}`, { detalle: msg });
+      if (resp.status === 429) {
+        const e = new ErrorGemini('limite', MENSAJES.limite);
+        e.espera = segundosDeEspera(json || {});
+        throw e;
+      }
+      if (resp.status === 401 || resp.status === 403 || /api key not valid|API_KEY_INVALID/i.test(msg)) throw new ErrorGemini('clave', MENSAJES.clave);
+      if (resp.status >= 500) throw new ErrorGemini('saturado', `${MENSAJES.saturado} (error ${resp.status})`);
+      throw new ErrorGemini('invalida', `${MENSAJES.invalida} (${msg.slice(0, 120)})`);
+    }
+    // Lectura del streaming (SSE): líneas «data: {...}».
+    const alTrozo = (linea) => {
+      if (!linea.startsWith('data:')) return;
+      const dato = linea.slice(5).trim();
+      if (!dato || dato === '[DONE]') return;
+      let j;
+      try {
+        j = JSON.parse(dato);
+      } catch {
+        return;
+      }
+      if (j.error) throw new ErrorGemini('saturado', `${MENSAJES.saturado} (${j.error.message || 'error en el streaming'})`);
+      const partes = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+      for (const p of partes) if (p.text && !p.thought) texto += p.text;
+      onTexto && onTexto(texto);
+    };
+    try {
+      if (resp.body && resp.body.getReader) {
+        lector = resp.body.getReader();
+        const dec = new TextDecoder();
+        let buf = '';
+        for (;;) {
+          const { value, done } = await conCorte(lector.read());
+          if (causa) throw new Error('cortado'); // al cancelar, la lectura puede acabar «normal»: manda la causa
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let i;
+          while ((i = buf.indexOf('\n')) >= 0) {
+            const linea = buf.slice(0, i).replace(/\r$/, '');
+            buf = buf.slice(i + 1);
+            alTrozo(linea);
+          }
+        }
+        if (buf) alTrozo(buf);
+      } else {
+        for (const linea of (await conCorte(resp.text())).split(/\r?\n/)) alTrozo(linea);
+      }
+    } catch (e) {
+      if (e instanceof ErrorGemini) throw e;
+      // Se cortó a mitad: si ya llegó la frase de Eva, se usa lo que hay.
+      const tipo = causa || 'red';
+      diag.registrar(`gemini: streaming cortado (${tipo})`, { error: e, detalle: `${texto.length} caracteres recibidos` });
+      if (extraerCampo(texto, 'respuesta_en')) return { texto, incompleto: tipo };
+      throw new ErrorGemini(tipo, MENSAJES[tipo]);
+    }
+    return { texto };
+  } finally {
+    clearTimeout(reloj);
+    if (senal) senal.removeEventListener('abort', alCancelar);
   }
 }
 
-function normalizarTurno(r) {
+/**
+ * Hace la petición. Con 429 espera lo que indique Google (o 20 s) y reintenta UNA vez.
+ * Cualquier otro fallo se devuelve enseguida con su causa (la pantalla ofrece «Reintentar»).
+ */
+export async function pedir(body, { onEspera, onTexto, senal } = {}) {
+  try {
+    return await unaVez(body, { onTexto, senal });
+  } catch (e) {
+    if (!(e instanceof ErrorGemini) || e.tipo !== 'limite') throw e;
+    const s = e.espera || ESPERA_429;
+    // Si Google pide esperar mucho, no se deja a nadie mirando una cuenta atrás: error con «Reintentar».
+    if (s > ESPERA_MAX_AUTO) throw e;
+    onEspera && onEspera(`Llegaste al límite gratis de Gemini por ahora. Reintento automático en ${s} s…`, s);
+    await esperar(s * 1000);
+    if (senal && senal.aborted) throw new ErrorGemini('cancelado', MENSAJES.cancelado);
+    return unaVez(body, { onTexto, senal });
+  }
+}
+
+export function normalizarTurno(r) {
   return {
     transcripcion: r.transcripcion || '',
     respuesta_en: r.respuesta_en || '',
     respuesta_es: r.respuesta_es || '',
+    emocion: EMOCIONES.includes(r.emocion) ? r.emocion : 'feliz',
     correccion: r.correccion && r.correccion.mejor ? r.correccion : null,
-    vocabulario: Array.isArray(r.vocabulario) ? r.vocabulario : [],
+    vocabulario: Array.isArray(r.vocabulario) ? r.vocabulario.slice(0, 2) : [],
     sugerencias: Array.isArray(r.sugerencias) ? r.sugerencias.slice(0, 3) : [],
-    pronunciacion: Array.isArray(r.pronunciacion) ? r.pronunciacion : [],
     nivel_turno: NIVELES.includes(r.nivel_turno) ? r.nivel_turno : null,
   };
 }
 
-// ---------- API usada por las pantallas ----------
-export async function abrirSesion(sesion, opc) {
-  if (modoDemo()) return normalizarTurno(await demo.apertura(sesion));
-  return normalizarTurno(await pedir(cuerpoApertura(sesion), opc));
-}
-
-export async function turno(sesion, entrada, opc) {
-  if (modoDemo()) return normalizarTurno(await demo.turno(sesion, entrada));
-  return normalizarTurno(await pedir(cuerpoTurno(sesion, entrada), opc));
-}
-
-export async function resumir(sesion, opc) {
-  if (modoDemo()) return demo.resumen(sesion);
-  return pedir(cuerpoResumen(sesion), opc);
-}
-
-/** Prueba mínima de la clave: 1 petición muy pequeña. */
-export async function probarClave() {
-  const body = {
-    contents: [{ role: 'user', parts: [{ text: 'Reply with the word OK.' }] }],
-    generationConfig: { maxOutputTokens: 5 },
+/** Pide un turno (o la apertura) en streaming; onFrase recibe cada frase de Eva al llegar. */
+async function pedirTurno(body, opc = {}) {
+  const t0 = performance.now();
+  let tPrimera = null;
+  const fr = new Fraseador((f) => {
+    if (tPrimera === null) tPrimera = performance.now();
+    opc.onFrase && opc.onFrase(f);
+  });
+  let emocionDada = false;
+  const onTexto = (t) => {
+    fr.actualizar(t);
+    if (!emocionDada && opc.onEmocion) {
+      const e = extraerCampo(t, 'emocion');
+      if (e && e.cerrado) {
+        emocionDada = true;
+        opc.onEmocion(e.valor);
+      }
+    }
   };
-  const r = await unaVez(body, leerClave());
-  if (r.fatal) throw r.fatal;
-  if (r.tipo === 'limite') throw new ErrorGemini('limite', 'La clave funciona, pero ahora mismo estás en el límite gratis. Prueba en un minuto.');
-  if (r.tipo) throw new ErrorGemini('red', 'No se pudo conectar con Gemini. Revisa tu internet.');
-  return true;
+  const { texto, incompleto } = await pedir(body, { ...opc, onTexto });
+  const leido = leerTurno(texto);
+  if (!leido) {
+    diag.registrar('gemini: JSON inválido', { detalle: texto.slice(0, 200) });
+    throw new ErrorGemini('invalida', MENSAJES.invalida);
+  }
+  fr.actualizar(texto, true); // por si quedó la última frase sin entregar
+  const r = normalizarTurno(leido.datos);
+  r._medidas = {
+    modelo: modelo(),
+    primeraFraseMs: tPrimera === null ? null : Math.round(tPrimera - t0),
+    totalMs: Math.round(performance.now() - t0),
+    parcial: leido.parcial || !!incompleto,
+    jsonValido: !leido.parcial,
+  };
+  if (r._medidas.parcial) diag.registrar('gemini: se recuperó una respuesta incompleta', { detalle: incompleto || 'JSON roto' });
+  return r;
+}
+
+// ---------- API usada por las pantallas ----------
+export async function abrirSesion(sesion, opc = {}) {
+  if (modoDemo()) return demoConFrases(await demo.apertura(sesion), opc);
+  return pedirTurno(cuerpoApertura(sesion), opc);
+}
+
+export async function turno(sesion, entrada, opc = {}) {
+  if (modoDemo()) return demoConFrases(await demo.turno(sesion, entrada), opc);
+  return pedirTurno(cuerpoTurno(sesion, entrada), opc);
+}
+
+export async function resumir(sesion, opc = {}) {
+  if (modoDemo()) return demo.resumen(sesion);
+  const { texto } = await pedir(cuerpoResumen(sesion), opc);
+  try {
+    return JSON.parse(texto);
+  } catch {
+    throw new ErrorGemini('invalida', MENSAJES.invalida);
+  }
+}
+
+function demoConFrases(r, opc) {
+  const n = normalizarTurno(r);
+  if (opc.onEmocion) opc.onEmocion(n.emocion);
+  if (opc.onFrase) for (const f of (n.respuesta_en.match(/[^.!?]+[.!?]*/g) || []).map((x) => x.trim()).filter(Boolean)) opc.onFrase(f);
+  n._medidas = { modelo: 'demo', primeraFraseMs: 0, totalMs: 0, parcial: false, jsonValido: true };
+  return n;
+}
+
+/** Prueba mínima de la clave: 1 petición muy pequeña (también con límite de 20 s). */
+export async function probarClave() {
+  const ctrl = new AbortController();
+  const reloj = setTimeout(() => ctrl.abort(), LIMITE_MS);
+  let resp;
+  try {
+    resp = await fetch(`${BASE}/${modelo()}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': leerClave() },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with the word OK.' }] }], generationConfig: { maxOutputTokens: 20, thinkingConfig: { thinkingLevel: MODELOS[modelo()].thinkingLevel } } }),
+      signal: ctrl.signal,
+    });
+  } catch {
+    throw new ErrorGemini(ctrl.signal.aborted ? 'tiempo' : 'red', ctrl.signal.aborted ? MENSAJES.tiempo : MENSAJES.red);
+  } finally {
+    clearTimeout(reloj);
+  }
+  if (resp.ok) return true;
+  let msg = '';
+  try {
+    msg = (await resp.json()).error.message;
+  } catch {}
+  if (resp.status === 429) throw new ErrorGemini('limite', 'La clave funciona, pero ahora mismo estás en el límite gratis. Prueba en un minuto.');
+  if (resp.status >= 500) throw new ErrorGemini('saturado', MENSAJES.saturado);
+  if (resp.status === 400 && !/api key/i.test(msg)) throw new ErrorGemini('invalida', `Gemini rechazó la prueba: ${msg}`);
+  throw new ErrorGemini('clave', MENSAJES.clave);
 }

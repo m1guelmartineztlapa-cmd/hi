@@ -109,7 +109,7 @@ a { color: var(--principal-osc); }
 
 /* Bienvenida */
 .pantalla.centrada { text-align: center; display: flex; flex-direction: column; align-items: center; padding-top: 4vh; }
-.bienvenida .mia { margin: 16px 0; }
+.bienvenida .eva { margin: 16px 0; }
 
 /* Cuestionario */
 .opciones { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
@@ -174,7 +174,7 @@ a { color: var(--principal-osc); }
 }
 .chat { flex: 1; overflow-y: auto; padding: 8px 14px; display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch; }
 .burbuja { max-width: 84%; padding: 10px 14px; border-radius: 18px; box-shadow: var(--sombra); }
-.mia-dice { align-self: flex-start; background: var(--tarjeta); border: 1px solid var(--borde); border-bottom-left-radius: 4px; }
+.eva-dice { align-self: flex-start; background: var(--tarjeta); border: 1px solid var(--borde); border-bottom-left-radius: 4px; }
 .yo-digo { align-self: flex-end; background: var(--principal); color: #fff; border-bottom-right-radius: 4px; }
 .yo-digo.fallida { opacity: 0.6; outline: 2px dashed var(--mal); }
 .traduccion { color: var(--suave); font-size: 0.9rem; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--borde); }
@@ -224,47 +224,98 @@ a { color: var(--principal-osc); }
 .deslizador { width: 100%; accent-color: var(--principal); min-height: 44px; }
 .peligro { border-color: #f0c9c4; }
 
-/* ---------- Avatar Mía ---------- */
-.mia { display: inline-block; flex: none; }
-.mia svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.mia-grande { width: 150px; height: 150px; }
-.mia-chico { width: 64px; height: 64px; }
-.mia-fondo { fill: var(--acento-claro); }
-.mia-piel { fill: #f3c9a3; }
-.mia-pelo { fill: #17b5a6; }
-.mia-ropa { fill: var(--principal); }
-.mia-tinta { fill: #2a2335; }
-.mia-brillo { fill: #fff; }
-.mia-ceja { fill: none; stroke: #0f7f74; stroke-width: 3.5; stroke-linecap: round; }
-.mia-linea { fill: none; stroke: #2a2335; stroke-width: 4; stroke-linecap: round; }
-.mia-lengua { fill: #e8786a; }
-.mia-mejilla { fill: #f29c8f; opacity: 0.55; }
-.mia-nube { fill: #fff; stroke: var(--borde); stroke-width: 2; }
-.mia-punto { fill: var(--acento); }
-.mia-ojo { transform-box: fill-box; transform-origin: center; transition: transform 0.06s; }
-.mia.parpadea .mia-ojo { transform: scaleY(0.1); }
-.mia-boca [data-forma] { display: none; }
-.mia[data-boca='cerrada'] [data-forma='cerrada'],
-.mia[data-boca='media'] [data-forma='media'],
-.mia[data-boca='abierta'] [data-forma='abierta'],
-.mia[data-boca='pensando'] [data-forma='pensando'] { display: inline; }
-.mia-burbuja { opacity: 0; transition: opacity 0.2s; }
-.mia[data-estado='pensando'] .mia-burbuja { opacity: 1; }
-.mia[data-estado='pensando'] .mia-punto { animation: punto 1s infinite; }
-.mia[data-estado='pensando'] .mia-punto:nth-child(3) { animation-delay: 0.15s; }
-.mia[data-estado='pensando'] .mia-punto:nth-child(4) { animation-delay: 0.3s; }
-.mia[data-estado='pensando'] .mia-ojos { transform: translate(4px, -4px); }
-.mia-ojos { transition: transform 0.25s; }
-.mia-cabeza { transform-origin: 100px 160px; }
-.mia[data-estado='hablando'] .mia-cabeza { animation: cabeceo 0.9s ease-in-out infinite; }
+/* ---------- Avatar Eva ---------- */
+.eva { display: inline-block; flex: none; --nivel: 0; }
+.eva svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.eva-grande { width: 150px; height: 150px; }
+.eva-chico { width: 64px; height: 64px; }
+.eva-fondo { fill: var(--acento-claro); }
+.eva-piel { fill: #e9b48c; }
+.eva-pelo { fill: #5b2a4a; }
+.eva-pinza { fill: #f2c14e; }
+.eva-arete { fill: #f2c14e; }
+.eva-ropa { fill: #14a89a; }
+.eva-cuello-ropa { fill: none; stroke: #0d7e73; stroke-width: 4; stroke-linejoin: round; }
+.eva-tinta { fill: #2a2335; }
+.eva-brillo { fill: #fff; }
+.eva-ceja { fill: none; stroke: #4a2140; stroke-width: 3.5; stroke-linecap: round; transform-box: fill-box; transform-origin: center; transition: transform 0.3s ease; }
+.eva-linea { fill: none; stroke: #2a2335; stroke-width: 4; stroke-linecap: round; }
+.eva-lengua { fill: #e8786a; }
+.eva-mejilla { fill: #f08f84; opacity: 0.45; transition: opacity 0.3s; }
+.eva-nube { fill: #fff; stroke: var(--borde); stroke-width: 2; }
+.eva-punto { fill: var(--acento); }
+.eva-chispa { fill: #f2c14e; }
+.eva-chispas { opacity: 0; transition: opacity 0.3s; transform-origin: 100px 100px; }
+
+/* Ojos y bocas: todas las variantes están dibujadas; se ve solo la activa (con fundido suave). */
+.eva [data-ojos], .eva-boca [data-forma] { opacity: 0; transition: opacity 0.12s ease; }
+.eva[data-ojos='abiertos'] [data-ojos='abiertos'],
+.eva[data-ojos='cerrados'] [data-ojos='cerrados'],
+.eva[data-ojos='guino'] [data-ojos='guino'] { opacity: 1; }
+.eva[data-boca='sonrisa'] [data-forma='sonrisa'],
+.eva[data-boca='sonrisa-grande'] [data-forma='sonrisa-grande'],
+.eva[data-boca='risa'] [data-forma='risa'],
+.eva[data-boca='o'] [data-forma='o'],
+.eva[data-boca='torcida'] [data-forma='torcida'],
+.eva[data-boca='pensando'] [data-forma='pensando'],
+.eva[data-boca='media'] [data-forma='media'],
+.eva[data-boca='abierta'] [data-forma='abierta'] { opacity: 1; }
+.eva[data-estado='hablando'] .eva-boca [data-forma] { transition-duration: 0.05s; }
+
+.eva-ojo { transform-box: fill-box; transform-origin: center; transition: transform 0.07s; }
+.eva.parpadea .eva-ojo { transform: scaleY(0.1); }
+.eva-ojos, .eva-cabeza, .eva-cuerpo { transition: transform 0.35s ease; }
+.eva-cabeza { transform-origin: 100px 150px; }
+.eva-cuerpo { transform-origin: 100px 200px; animation: respira 4.2s ease-in-out infinite; }
+@keyframes respira { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.018); } }
+
+/* Emociones */
+.eva[data-emocion='feliz'] .eva-mejilla, .eva[data-emocion='risa'] .eva-mejilla, .eva[data-emocion='celebrando'] .eva-mejilla { opacity: 0.75; }
+.eva[data-emocion='feliz'] .eva-ceja { transform: translateY(-1.5px); }
+.eva[data-emocion='sorprendida'] .eva-ceja { transform: translateY(-5px); }
+.eva[data-emocion='sorprendida'] .eva-ojo { transform: scale(1.15); }
+.eva[data-emocion='duda'] .eva-ceja-d { transform: translateY(-5px) rotate(-6deg); }
+.eva[data-emocion='duda'] .eva-ceja-i { transform: translateY(1px) rotate(4deg); }
+.eva[data-emocion='duda'] .eva-cabeza { transform: rotate(-5deg); }
+.eva[data-emocion='duda'] .eva-ojos { transform: translate(3px, -2px); }
+.eva[data-emocion='animo'] .eva-ceja-d { transform: translateY(-3px); }
+.eva[data-emocion='risa'] .eva-cabeza { animation: risita 0.5s ease-in-out 3; }
+.eva[data-emocion='celebrando'] .eva-chispas { opacity: 1; animation: gira 2.4s linear infinite; }
+.eva[data-emocion='celebrando'] .eva-cuerpo { animation: salta 0.7s ease-in-out 3, respira 4.2s ease-in-out 2.1s infinite; }
+.eva[data-emocion='sorprendida'] .eva-cuerpo { animation: brinco 0.4s ease-out 1, respira 4.2s ease-in-out 0.4s infinite; }
+@keyframes risita { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@keyframes salta { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px); } }
+@keyframes brinco { 0% { transform: translateY(0); } 40% { transform: translateY(-5px); } 100% { transform: translateY(0); } }
+@keyframes gira { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+
+/* Inclinar la cabeza de vez en cuando (en reposo) */
+.eva.inclina-i .eva-cabeza { transform: rotate(-6deg); transition-duration: 0.6s; }
+.eva.inclina-d .eva-cabeza { transform: rotate(5deg); transition-duration: 0.6s; }
+
+/* Pensando */
+.eva-burbuja { opacity: 0; transition: opacity 0.2s; }
+.eva[data-estado='pensando'] .eva-burbuja { opacity: 1; }
+.eva[data-estado='pensando'] .eva-punto { animation: punto 1s infinite; }
+.eva[data-estado='pensando'] .eva-punto:nth-child(3) { animation-delay: 0.15s; }
+.eva[data-estado='pensando'] .eva-punto:nth-child(4) { animation-delay: 0.3s; }
+.eva[data-estado='pensando'] .eva-ojos { transform: translate(4px, -4px); }
+
+/* Hablando: cabeceo suave */
+.eva[data-estado='hablando'] .eva-cabeza { animation: cabeceo 0.9s ease-in-out infinite; }
+/* Escuchando: asiente con el nivel del micrófono y se inclina hacia ti */
+.eva[data-estado='escuchando'] .eva-cabeza {
+  transform: rotate(calc(-3deg + var(--nivel) * 7deg)) translateY(calc(var(--nivel) * 4px));
+  transition: transform 0.12s linear;
+}
+.eva[data-estado='escuchando'] .eva-ceja { transform: translateY(-2px); }
 @keyframes cabeceo { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(-2deg) translateY(1px); } 70% { transform: rotate(2deg); } }
 @keyframes punto { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .mia[data-estado='hablando'] .mia-cabeza, .btn-mic.grabando { animation: none; }
+  .eva-cuerpo, .eva-cabeza, .eva-chispas, .btn-mic.grabando { animation: none !important; }
 }
 @media (max-height: 700px) {
-  .mia-grande { width: 110px; height: 110px; }
+  .eva-grande { width: 110px; height: 110px; }
 }
 
 /* ---------- Fase 1.1: toques fiables en iPhone ---------- */
@@ -294,3 +345,15 @@ details.tarjeta summary { min-height: 44px; display: flex; align-items: center; 
 .situacion { align-items: center; }
 .celebracion .confeti { font-size: 3.4rem; animation: salto 0.9s ease-out 2; }
 @keyframes salto { 0% { transform: scale(0.4); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+/* ---------- Fase 1.2 ---------- */
+.no-enviada { display: block; margin-top: 4px; font-size: 0.75rem; font-weight: 700; color: #fff; opacity: 0.95; }
+.lista-sabe { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.lista-sabe li { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; border-top: 1px solid var(--borde); padding-top: 8px; font-size: 0.9rem; }
+.lista-sabe li .btn-mini { flex: none; }
+.apodo-inicio { display: flex; gap: 8px; margin-top: 8px; }
+
+/* Corregir o repetir lo que entendió el teléfono */
+.acciones-dicho { display: flex; gap: 6px; margin-top: 6px; justify-content: flex-end; }
+.btn-mini { font: inherit; font-size: 0.75rem; font-weight: 700; padding: 4px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.6); background: rgba(255,255,255,0.18); color: inherit; cursor: pointer; min-height: 30px; }
+.btn-mini:active { transform: scale(0.96); }

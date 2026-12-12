@@ -1,21 +1,63 @@
-// Datos locales. Todo vive en localStorage bajo "hi.v1" (esquema versionado).
+// Datos locales. Todo vive en localStorage bajo "hi.v2" (esquema versionado).
 // La clave de Gemini va aparte, en "hi.clave", para que nunca entre en un respaldo.
+// Fase 1.2: v1 → v2 (la tutora pasa a llamarse Eva y se añade el perfil de aprendizaje).
+// Los datos v1 se migran sin pérdida y la copia "hi.v1" se deja intacta como respaldo.
 import { hoyLocal, ayerLocal } from './util.js';
 
-const LLAVE = 'hi.v1';
+const LLAVE = 'hi.v2';
+const LLAVE_V1 = 'hi.v1';
 const LLAVE_CLAVE = 'hi.clave';
-export const VERSION = 1;
+export const VERSION = 2;
+
+export function aprendizajeVacio() {
+  return { actualizado: null, sesiones: 0, errores: [], explicaciones: {}, temas: [], largo: null, vocab: { bien: [], pendiente: [] }, horario: null, ocultos: [] };
+}
 
 function vacio() {
   return {
     version: VERSION,
     perfil: null, // respuestas del cuestionario; null = primer uso
-    ajustes: { demo: false, voz: '', velocidad: 0.9, traduccion: true },
+    ajustes: { demo: false, voz: '', velocidad: 1, traduccion: true, entradaVoz: 'telefono' }, // 'telefono' | 'audio'
     errores: [], // {categoria, mejor, dijiste, por_que, importancia, veces, ultima}
-    vocabulario: [], // {en, es, ejemplo, fecha}
+    vocabulario: [], // {en, es, ejemplo, fecha, usada}
     pronunciacion: [], // {palabra, consejo, fecha} (se usará en la fase 2)
-    sesiones: [], // {fecha, inicio, segundos, minutos, tipo, escenario, turnos, resumen}
+    sesiones: [], // {fecha, inicio, segundos, minutos, tipo, escenario, turnos, resumen, categorias, palabrasPromedio}
     racha: { dias: 0, ultimoDia: null },
+    aprendizaje: aprendizajeVacio(), // cómo aprende (ver aprendizaje.js)
+    eva: { anecdotas: [] }, // lo que Eva contó de sí misma, para no contradecirse
+  };
+}
+
+// Nombre anterior de la tutora, escrito con escapes para que solo exista aquí (migración v1).
+const NOMBRE_VIEJO = /M\u00eda|M\u00cdA/g;
+
+/** Cambia el nombre viejo por «Eva» en todos los textos guardados. */
+function renombrar(v) {
+  if (typeof v === 'string') return v.replace(NOMBRE_VIEJO, (m) => (m === m.toUpperCase() ? 'EVA' : 'Eva'));
+  if (Array.isArray(v)) return v.map(renombrar);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, renombrar(x)]));
+  return v;
+}
+
+/** Lleva cualquier versión anterior a la actual, sin perder nada. */
+export function migrar(d) {
+  if (!d || typeof d !== 'object') return vacio();
+  if (d.version === 1) {
+    d = renombrar(d);
+    d.version = 2;
+    d.ajustes = { ...(d.ajustes || {}) };
+    // La velocidad por defecto pasa de 0.9 a 1.0 (0.9 sonaba arrastrada).
+    if (d.ajustes.velocidad === 0.9 || d.ajustes.velocidad === undefined) d.ajustes.velocidad = 1;
+    if (d.perfil && d.perfil.apodo === undefined) d.perfil.apodo = '';
+    d.migradoDesde = 1;
+  }
+  const base = vacio();
+  return {
+    ...base,
+    ...d,
+    ajustes: { ...base.ajustes, ...d.ajustes },
+    aprendizaje: { ...base.aprendizaje, ...(d.aprendizaje || {}) },
+    eva: { ...base.eva, ...(d.eva || {}) },
   };
 }
 
@@ -24,10 +66,14 @@ let datos = cargar();
 function cargar() {
   try {
     const crudo = localStorage.getItem(LLAVE);
-    if (!crudo) return vacio();
-    const d = JSON.parse(crudo);
-    if (d.version !== VERSION) return vacio();
-    return { ...vacio(), ...d, ajustes: { ...vacio().ajustes, ...d.ajustes } };
+    if (crudo) return migrar(JSON.parse(crudo));
+    const viejo = localStorage.getItem(LLAVE_V1);
+    if (viejo) {
+      const d = migrar(JSON.parse(viejo));
+      localStorage.setItem(LLAVE, JSON.stringify(d)); // "hi.v1" queda intacta como respaldo
+      return d;
+    }
+    return vacio();
   } catch {
     return vacio();
   }
@@ -51,8 +97,11 @@ export function guardarPerfil(perfil) {
   guardar();
 }
 
+/** Cómo quiere que lo llame Eva (vacío si no lo dijo). */
+export const apodo = () => String((datos.perfil && datos.perfil.apodo) || '').trim();
+
 // ---------- Errores ----------
-const norm = (s) => String(s || '').trim().toLowerCase().replace(/[.!?¿¡,]+$/g, '');
+export const norm = (s) => String(s || '').trim().toLowerCase().replace(/[.!?¿¡,]+$/g, '');
 
 export function registrarError(c) {
   if (!c || !c.mejor) return;
@@ -92,7 +141,7 @@ export function registrarVocabulario(lista = []) {
   for (const v of lista) {
     if (!v || !v.en) continue;
     if (datos.vocabulario.some((x) => norm(x.en) === norm(v.en))) continue;
-    datos.vocabulario.push({ en: v.en, es: v.es || '', ejemplo: v.ejemplo || '', fecha: hoy });
+    datos.vocabulario.push({ en: v.en, es: v.es || '', ejemplo: v.ejemplo || '', fecha: hoy, usada: 0 });
     nuevas++;
   }
   guardar();
@@ -166,7 +215,7 @@ export function registrarNivelSesion(nivelSesion, turnosHablados) {
   return { subio, de: nivel, a: subio ? siguiente : nivel };
 }
 
-/** Temas de las últimas sesiones (para que Mía retome la charla). */
+/** Temas de las últimas sesiones (para que Eva retome la charla). */
 export function temasRecientes(n = 3) {
   const t = [];
   for (const s of [...datos.sesiones].reverse()) for (const x of (s.resumen && s.resumen.temas) || []) if (!t.includes(x)) t.push(x);
@@ -185,22 +234,23 @@ export function validarRespaldo(texto) {
   } catch {
     throw new Error('El archivo no es un respaldo válido (no es JSON).');
   }
-  if (!d || d.version !== VERSION) throw new Error(`Versión de respaldo no compatible (se esperaba ${VERSION}).`);
+  if (!d || (d.version !== 1 && d.version !== VERSION)) throw new Error(`Versión de respaldo no compatible (se esperaba 1 o ${VERSION}).`);
   for (const k of ['errores', 'vocabulario', 'sesiones']) {
     if (!Array.isArray(d[k])) throw new Error(`Al respaldo le falta «${k}».`);
   }
-  return d;
+  return migrar(d);
 }
 
 export function importar(d) {
   delete d.exportado;
   delete d.clave;
-  datos = { ...vacio(), ...d, ajustes: { ...vacio().ajustes, ...d.ajustes } };
+  datos = migrar(d);
   guardar();
 }
 
 export function borrarTodo() {
   localStorage.removeItem(LLAVE);
+  localStorage.removeItem(LLAVE_V1);
   borrarClave();
   datos = vacio();
 }

@@ -1,0 +1,192 @@
+// Perfil de aprendizaje: cómo aprende el estudiante y en qué falla.
+// Se actualiza al cerrar cada sesión con lo que ya hay (datos locales + el resumen de Gemini):
+// no hace peticiones extra. Se inyecta resumido en el prompt de cada sesión (≤ 600 tokens).
+import { db, guardar, norm, aprendizajeVacio } from './store.js';
+import { hoyLocal } from './util.js';
+
+const MAX_CARACTERES_BLOQUE = 2000; // ≈ 500 tokens (1 token ≈ 4 caracteres en inglés)
+const TIPOS_EXPLICACION = { ejemplo: 'con un ejemplo', regla: 'con la regla', repetir: 'repitiendo la frase' };
+const HORAS = (h) => (h < 12 ? 'la mañana' : h < 15 ? 'el mediodía' : h < 20 ? 'la tarde' : 'la noche');
+
+const sinPunto = (t) => String(t || '').trim().replace(/[.!]+$/, '');
+const palabras = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
+
+/**
+ * Actualiza el perfil tras una sesión.
+ * @param sesion la sesión en curso (turnos y correcciones)
+ * @param res    el resumen (de Gemini o el local)
+ */
+export function actualizarAprendizaje(sesion, res = {}) {
+  const d = db();
+  const a = (d.aprendizaje = { ...aprendizajeVacio(), ...(d.aprendizaje || {}) });
+  const mios = sesion.turnos.filter((t) => t.quien === 'yo' && t.texto);
+  if (!mios.length) return a;
+
+  // 1) Errores recurrentes con tendencia: tasa de errores por turno, sesión a sesión.
+  const porCat = {};
+  for (const c of sesion.correcciones) {
+    const k = norm(c.categoria) || 'otro';
+    (porCat[k] = porCat[k] || { n: 0, ej: c }).n++;
+  }
+  const turnos = mios.length;
+  const lista = a.errores.slice();
+  for (const e of lista) {
+    const ahora = porCat[e.clave] ? porCat[e.clave].n / turnos : 0;
+    e.historial = [...(e.historial || []), +ahora.toFixed(2)].slice(-5);
+  }
+  for (const [k, v] of Object.entries(porCat)) {
+    let e = lista.find((x) => x.clave === k);
+    if (!e) {
+      e = { clave: k, categoria: v.ej.categoria || k, historial: [+(v.n / turnos).toFixed(2)], primera: hoyLocal() };
+      lista.push(e);
+    }
+    e.ejemplo = { dijiste: v.ej.dijiste, mejor: v.ej.mejor };
+    e.ultima = hoyLocal();
+  }
+  for (const e of lista) e.tendencia = tendencia(e.historial);
+  // Se quedan los que siguen vivos (aparecieron en las últimas 5 sesiones), los más fuertes primero.
+  a.errores = lista
+    .filter((e) => e.historial.some((x) => x > 0))
+    .sort((x, y) => peso(y) - peso(x))
+    .slice(0, 8);
+
+  // 2) Qué explicación le funcionó: el Quick Fix y si después lo dijo bien (lo juzga el resumen).
+  const resultados = Array.isArray(res.quickfix_bien) ? res.quickfix_bien : [];
+  sesion.correcciones.forEach((c, i) => {
+    const tipo = TIPOS_EXPLICACION[c.tipo_explicacion] ? c.tipo_explicacion : null;
+    if (!tipo || typeof resultados[i] !== 'boolean') return;
+    const x = (a.explicaciones[tipo] = a.explicaciones[tipo] || { exito: 0, total: 0 });
+    x.total++;
+    if (resultados[i]) x.exito++;
+  });
+
+  // 3) Temas que lo enganchan: los que el resumen marca + la sesión donde habló más.
+  const prom = mios.reduce((t, x) => t + palabras(x.texto), 0) / turnos;
+  for (const tema of res.temas_enganche || []) {
+    const t = String(tema).trim();
+    if (!t) continue;
+    const ya = a.temas.find((x) => norm(x.tema) === norm(t));
+    if (ya) (ya.veces++, (ya.palabras = Math.round((ya.palabras + prom) / 2)));
+    else a.temas.push({ tema: t, veces: 1, palabras: Math.round(prom) });
+  }
+  a.temas = a.temas.sort((x, y) => y.veces - x.veces || y.palabras - x.palabras).slice(0, 6);
+
+  // 4) Largo de respuesta que aguanta: lo que él habla en promedio y lo que sugiere el resumen.
+  const anterior = a.largo ? a.largo.promedio : null;
+  const promedio = anterior === null ? prom : (anterior * 2 + prom) / 3;
+  const ideal = ['corto', 'medio', 'largo'].includes(res.largo_ideal) ? res.largo_ideal : promedio < 6 ? 'corto' : promedio < 12 ? 'medio' : 'largo';
+  a.largo = { promedio: +promedio.toFixed(1), ideal };
+
+  // 5) Vocabulario usado bien contra pendiente (se busca en lo que él dijo).
+  const dicho = ' ' + mios.map((x) => norm(x.texto)).join(' ') + ' ';
+  for (const v of d.vocabulario) {
+    const w = norm(v.en);
+    if (w && dicho.includes(` ${w}`)) v.usada = (v.usada || 0) + 1;
+  }
+  a.vocab = {
+    bien: d.vocabulario.filter((v) => v.usada > 0).slice(-12).map((v) => v.en),
+    pendiente: d.vocabulario.filter((v) => !v.usada).slice(-12).map((v) => v.en),
+  };
+
+  // 6) Hora y duración típicas (de todas las sesiones guardadas).
+  const ses = d.sesiones.slice(-15);
+  if (ses.length) {
+    const horas = ses.map((s) => new Date(s.inicio).getHours()).sort((x, y) => x - y);
+    const mins = ses.map((s) => Math.max(1, Math.round((s.segundos || 0) / 60))).sort((x, y) => x - y);
+    a.horario = { franja: HORAS(horas[Math.floor(horas.length / 2)]), minutos: mins[Math.floor(mins.length / 2)] };
+  }
+
+  a.sesiones = (a.sesiones || 0) + 1;
+  a.actualizado = hoyLocal();
+  guardar();
+  return a;
+}
+
+function tendencia(h) {
+  if (h.length < 2) return 'nuevo';
+  const ultimo = h[h.length - 1];
+  const antes = h.slice(0, -1);
+  const media = antes.reduce((t, x) => t + x, 0) / antes.length;
+  if (antes.every((x) => x === 0)) return 'nuevo';
+  if (ultimo < media * 0.7) return 'mejora';
+  return 'se estanca';
+}
+
+const peso = (e) => (e.tendencia === 'se estanca' ? 2 : e.tendencia === 'nuevo' ? 1.5 : 1) * e.historial.reduce((t, x) => t + x, 0);
+
+function mejorExplicacion(a) {
+  const xs = Object.entries(a.explicaciones || {}).filter(([, v]) => v.total >= 1);
+  if (!xs.length) return null;
+  xs.sort(([, x], [, y]) => y.exito / y.total - x.exito / x.total || y.total - x.total);
+  return { tipo: xs[0][0], ...xs[0][1] };
+}
+
+/** Puntos legibles en español para «Lo que Eva sabe de ti». Cada uno se puede borrar. */
+export function puntos() {
+  const a = db().aprendizaje || aprendizajeVacio();
+  const ocultos = new Set(a.ocultos || []);
+  const p = [];
+  const TEND = { mejora: 'vas mejorando ↗', 'se estanca': 'todavía se repite', nuevo: 'nuevo' };
+  for (const e of a.errores || []) {
+    p.push({ clave: `error:${e.clave}`, texto: `Error frecuente: ${e.categoria} (${TEND[e.tendencia] || e.tendencia}). Ej.: «${sinPunto(e.ejemplo.dijiste)}» → «${sinPunto(e.ejemplo.mejor)}»` });
+  }
+  const me = mejorExplicacion(a);
+  if (me)
+    p.push({
+      clave: 'explicacion',
+      texto: me.exito
+        ? `Te funciona más que te explique ${TIPOS_EXPLICACION[me.tipo]} (${me.exito} de ${me.total} veces lo dijiste bien después).`
+        : `Aún no sé qué forma de explicarte funciona: probé ${TIPOS_EXPLICACION[me.tipo]} y todavía no lo dijiste bien después (0 de ${me.total}). Eva probará otra.`,
+    });
+  if (a.temas && a.temas.length) p.push({ clave: 'temas', texto: `Temas en los que hablas más: ${a.temas.map((t) => t.tema).join(', ')}.` });
+  if (a.largo) {
+    const L = { corto: 'respuestas muy cortas (1–2 frases)', medio: 'respuestas cortas (2 frases)', largo: 'respuestas de 2–3 frases' };
+    p.push({ clave: 'largo', texto: `Hablas unas ${Math.round(a.largo.promedio)} palabras por turno; Eva te responde con ${L[a.largo.ideal]}.` });
+  }
+  if (a.vocab && a.vocab.bien.length) p.push({ clave: 'vocab-bien', texto: `Palabras que ya usas bien: ${a.vocab.bien.join(', ')}.` });
+  if (a.vocab && a.vocab.pendiente.length) p.push({ clave: 'vocab-pendiente', texto: `Palabras que aún no usas: ${a.vocab.pendiente.join(', ')}.` });
+  if (a.horario) p.push({ clave: 'horario', texto: `Sueles practicar en ${a.horario.franja}, unos ${a.horario.minutos} min.` });
+  return p.filter((x) => !ocultos.has(x.clave));
+}
+
+export function olvidar(clave) {
+  const a = db().aprendizaje;
+  a.ocultos = [...new Set([...(a.ocultos || []), clave])];
+  if (clave.startsWith('error:')) a.errores = a.errores.filter((e) => `error:${e.clave}` !== clave);
+  guardar();
+}
+
+/** Bloque en inglés para el prompt de sistema (vacío si aún no sabe nada). Máx. ~500 tokens. */
+export function bloquePrompt() {
+  const a = db().aprendizaje || aprendizajeVacio();
+  const ocultos = new Set(a.ocultos || []);
+  const ver = (k) => !ocultos.has(k);
+  const l = [];
+  const errores = (a.errores || []).filter((e) => ver(`error:${e.clave}`));
+  if (errores.length) {
+    const foco = errores[0];
+    l.push(`- FOCUS of this session: "${foco.categoria}" (${foco.tendencia === 'se estanca' ? 'still repeating it' : foco.tendencia === 'mejora' ? 'improving, consolidate it' : 'new'}; e.g. "${foco.ejemplo.dijiste}" -> "${foco.ejemplo.mejor}"). Create chances for the student to use the correct form, without quizzing.`);
+    const otros = errores.slice(1, 4).map((e) => `${e.categoria} (${e.tendencia})`);
+    if (otros.length) l.push(`- Other recurring mistakes: ${otros.join('; ')}.`);
+  }
+  const me = mejorExplicacion(a);
+  if (me && ver('explicacion')) {
+    const C = { ejemplo: 'a short example sentence', regla: 'a one-line rule', repetir: 'simply asking to repeat the correct sentence' };
+    l.push(
+      me.exito
+        ? `- Corrections that work best for this student: ${C[me.tipo]} (${me.exito}/${me.total} fixed afterwards). Prefer that style in "por_que" and set "tipo_explicacion" accordingly.`
+        : `- No correction style has worked yet (tried: ${C[me.tipo]}, 0/${me.total} fixed afterwards). Try a DIFFERENT style this time and set "tipo_explicacion" accordingly.`
+    );
+  }
+  if (a.temas && a.temas.length && ver('temas')) l.push(`- Topics that engage them (they talk more): ${a.temas.map((t) => t.tema).join(', ')}.`);
+  if (a.largo && ver('largo')) {
+    const L = { corto: '1-2 VERY short sentences, simple words', medio: '2 short sentences', largo: '2-3 short sentences' };
+    l.push(`- Reply length: ${L[a.largo.ideal]} (student averages ${Math.round(a.largo.promedio)} words per turn).`);
+  }
+  if (a.vocab && a.vocab.pendiente.length && ver('vocab-pendiente')) l.push(`- Recycle these saved words they have not used yet: ${a.vocab.pendiente.slice(-6).join(', ')}.`);
+  if (a.vocab && a.vocab.bien.length && ver('vocab-bien')) l.push(`- Words they already use well (no need to teach): ${a.vocab.bien.slice(-6).join(', ')}.`);
+  if (!l.length) return '';
+  let txt = `LEARNER PROFILE (learned over ${a.sesiones || 0} past session(s); adapt your teaching to it):\n${l.join('\n')}`;
+  if (txt.length > MAX_CARACTERES_BLOQUE) txt = txt.slice(0, MAX_CARACTERES_BLOQUE);
+  return txt;
+}

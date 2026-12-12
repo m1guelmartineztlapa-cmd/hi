@@ -1,5 +1,10 @@
-// Pantalla de conversación: Mía arriba, burbujas abajo, micrófono/teclear/Inspírame.
+// Pantalla de conversación: Eva arriba, burbujas abajo, micrófono/teclear/Inspírame.
 // Cada acción (apertura, turno, resumen) hace UNA sola petición a Gemini.
+// Fase 1.2:
+// - Nunca se queda pegada: toda petición tiene límite de 20 s; al fallar, la burbuja queda
+//   «No enviada», sale el motivo con «Reintentar» (reenvía el mismo audio) y el micrófono se libera.
+// - Streaming: Eva empieza a hablar con la primera frase, antes de que llegue el resto.
+// - Eva muestra emociones y «escucha» (asiente con el nivel del micrófono) mientras hablas.
 import { h, aviso } from '../util.js';
 import { escenario } from '../datos.js';
 import { db, guardar, registrarError, registrarVocabulario, registrarPronunciacion, guardarSesion, registrarNivelSesion, NIVELES } from '../store.js';
@@ -8,6 +13,9 @@ import * as grab from '../grabadora.js';
 import * as voz from '../voz.js';
 import * as diag from '../diag.js';
 import { Avatar } from '../avatar.js';
+import { actualizarAprendizaje } from '../aprendizaje.js';
+import { guardarAnecdotas } from '../eva.js';
+import * as reco from '../reconocimiento.js';
 import { ir } from '../app.js';
 
 let s = null; // sesión en curso
@@ -17,11 +25,15 @@ export let ultimoResumen = null;
 const ICONO_MIC = '<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const ICONO_STOP = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>';
 
+/** Medidas de cada turno (para Diagnóstico y para las pruebas de latencia). */
+export const medidas = (window.__hiMedidas = window.__hiMedidas || []);
+
 export function charla(id) {
   salirDeCharla();
   const esc = escenario(id);
-  s = { escenario: esc.id, inicio: Date.now(), turnos: [], correcciones: [], vocabulario: [], ocupado: false, grabando: false, arrancando: false, viva: true, hablados: 0 };
+  s = { escenario: esc.id, inicio: Date.now(), turnos: [], correcciones: [], vocabulario: [], audios: [], ocupado: false, grabando: false, arrancando: false, viva: true, hablados: 0, ctrl: null };
   const avatar = new Avatar('grande');
+  avatar.emocion('feliz');
   ui = { avatar };
 
   ui.lista = h('div', { class: 'chat', 'aria-live': 'polite' });
@@ -69,7 +81,7 @@ export function charla(id) {
   if (!db().ajustes.avisoSilencio) {
     db().ajustes.avisoSilencio = true;
     guardar();
-    setTimeout(() => aviso('Si no oyes a Mía, quita el modo silencio del iPhone y sube el volumen.', 6000), 400);
+    setTimeout(() => aviso('Si no oyes a Eva, quita el modo silencio del iPhone y sube el volumen.', 6000), 400);
   }
   setTimeout(abrir, 0);
   return vista;
@@ -77,8 +89,6 @@ export function charla(id) {
 
 /** Un solo disparo por toque: pointerup (rápido en iPhone) o click (teclado), nunca los dos. */
 function escucharToque(boton, fn) {
-  // Tras un pointerup, el click que lo sigue es el mismo toque: se ignora una vez.
-  // (No por tiempo: si la página va lenta, el click puede llegar tarde.)
   let clickPendiente = false;
   let limpiar = null;
   boton.addEventListener('pointerup', (e) => {
@@ -103,26 +113,86 @@ function escucharToque(boton, fn) {
 export function salirDeCharla() {
   if (!s) return;
   s.viva = false;
+  if (s.ctrl) s.ctrl.abort(); // corta la petición en curso (volver atrás a mitad del turno)
   if (s.grabando || s.arrancando) grab.cancelar();
+  if (s.reco) s.reco.cancelar();
   voz.callar();
   ui && ui.avatar.destruir();
   s = null;
 }
 
+// ---------- Respuesta de Eva (en streaming) ----------
+/**
+ * Prepara lo necesario para recibir una respuesta: cola de voz y burbuja que se llena al llegar
+ * las frases. Devuelve los callbacks para gemini y funciones para cerrar o deshacer.
+ */
+function respuestaEnCurso(medida) {
+  let burbuja = null;
+  let escuchar = null;
+  const dichas = [];
+  const cola = new voz.Cola({
+    onInicio: () => {
+      if (medida && medida.vozMs === undefined) medida.vozMs = Math.round(performance.now() - medida.t0);
+      ui && ui.avatar.estado('hablando');
+    },
+    onFin: () => ui && s && !s.grabando && ui.avatar.estado('reposo'),
+    onBloqueada: () => {
+      if (escuchar) escuchar.hidden = false;
+      bajar();
+    },
+  });
+  const onFrase = (f) => {
+    if (medida && medida.colaMs === undefined) medida.colaMs = Math.round(performance.now() - medida.t0);
+    dichas.push(f);
+    if (!burbuja) {
+      ({ burbuja, escuchar } = burbujaEva());
+      ui.lista.append(burbuja);
+    }
+    burbuja.querySelector('.texto').textContent = dichas.join(' ');
+    bajar();
+    cola.agregar(f);
+  };
+  const onEmocion = (e) => ui && ui.avatar.emocion(e);
+  return {
+    opc: { onFrase, onEmocion },
+    terminar(r) {
+      if (!burbuja) ({ burbuja, escuchar } = burbujaEva()), ui.lista.append(burbuja);
+      completarBurbujaEva(burbuja, escuchar, r, cola);
+      if (!dichas.length) cola.agregar(r.respuesta_en); // la respuesta llegó sin frases sueltas
+      cola.cerrar();
+    },
+    deshacer() {
+      cola.callar();
+      if (burbuja) burbuja.remove();
+    },
+  };
+}
+
 // ---------- Flujo ----------
 async function abrir() {
   const yo = s;
+  if (!yo || yo.ocupado) return;
   ocupado(true);
   ui.avatar.estado('pensando');
+  const ctrl = (yo.ctrl = new AbortController());
+  const medida = { tipo: 'apertura', t0: performance.now() };
+  const resp = respuestaEnCurso(medida);
   try {
-    const r = await gemini.abrirSesion(yo, { onEspera: mostrarEspera });
+    const r = await gemini.abrirSesion(yo, { onEspera: mostrarEspera, senal: ctrl.signal, ...resp.opc });
     if (!yo.viva) return;
-    agregarMia(r);
+    registrarMedida(medida, r);
+    yo.turnos.push({ quien: 'eva', texto: r.respuesta_en, es: r.respuesta_es, sugerencias: r.sugerencias });
+    resp.terminar(r);
+    pintarSugerencias(r.sugerencias);
   } catch (e) {
-    if (!yo.viva) return;
+    resp.deshacer();
+    if (!yo.viva || (e && e.tipo === 'cancelado')) return;
     fallo(e, abrir);
   } finally {
-    if (yo.viva) ocupado(false);
+    if (yo.viva) {
+      yo.ctrl = null;
+      ocupado(false);
+    }
   }
 }
 
@@ -131,18 +201,29 @@ async function enviar(entrada, burbuja) {
   const yo = s;
   ocultarEstado();
   ui.sugerencias.hidden = true;
-  burbuja = burbuja || agregarMiBurbuja(entrada.audio ? '🎙 …' : entrada.texto);
-  burbuja.classList.remove('fallida');
+  burbuja = burbuja || agregarMiBurbuja(entrada.audio ? '🎙 …' : entrada.dicho ? `🎙 ${entrada.texto}` : entrada.texto);
+  marcarNoEnviada(burbuja, false);
+  if (entrada.dicho) {
+    burbuja._foto = burbuja._foto || fotoTurno(yo);
+    accionesDicho(burbuja, entrada);
+  } else quitarAccionesDicho();
   ocupado(true);
   voz.callar();
   ui.avatar.estado('pensando');
+  const ctrl = (yo.ctrl = new AbortController());
+  const medida = { tipo: entrada.audio ? 'voz' : entrada.dicho ? 'voz-reconocida' : 'texto', t0: entrada.tFin || performance.now(), segundosAudio: entrada.segundos };
+  const resp = respuestaEnCurso(medida);
   try {
-    const r = await gemini.turno(yo, entrada, { onEspera: mostrarEspera });
+    const r = await gemini.turno(yo, entrada, { onEspera: mostrarEspera, senal: ctrl.signal, ...resp.opc });
     if (!yo.viva) return;
-    const texto = r.transcripcion || (entrada.audio ? '(no se entendió el audio)' : entrada.texto);
-    burbuja.querySelector('.texto').textContent = texto;
-    yo.turnos.push({ quien: 'yo', texto, audio: !!entrada.audio, nivel: r.nivel_turno });
-    if (entrada.audio) yo.hablados++;
+    registrarMedida(medida, r);
+    const texto = entrada.dicho ? entrada.texto : r.transcripcion || (entrada.audio ? '(no se entendió el audio)' : entrada.texto);
+    burbuja.querySelector('.texto').textContent = entrada.dicho ? `🎙 ${texto}` : texto;
+    yo.turnos.push({ quien: 'yo', texto, audio: !!(entrada.audio || entrada.dicho), nivel: r.nivel_turno });
+    if (entrada.audio || entrada.dicho) {
+      yo.hablados++;
+      yo.audios = [...yo.audios, entrada.audio || entrada.audioResumen].filter(Boolean).slice(-3); // para la pronunciación en el resumen
+    }
     if (r.correccion) {
       yo.correcciones.push(r.correccion);
       registrarError(r.correccion);
@@ -153,14 +234,34 @@ async function enviar(entrada, burbuja) {
     }
     registrarVocabulario(r.vocabulario);
     for (const v of r.vocabulario) if (!yo.vocabulario.some((x) => x.en.toLowerCase() === v.en.toLowerCase())) yo.vocabulario.push(v);
-    registrarPronunciacion(r.pronunciacion);
-    agregarMia(r);
+    yo.turnos.push({ quien: 'eva', texto: r.respuesta_en, es: r.respuesta_es, sugerencias: r.sugerencias });
+    resp.terminar(r);
+    pintarSugerencias(r.sugerencias);
   } catch (e) {
-    if (!yo.viva) return;
-    burbuja.classList.add('fallida');
+    resp.deshacer();
+    if (!yo.viva || (e && e.tipo === 'cancelado')) return;
+    medida.error = e && e.tipo;
+    medidas.push(medida);
+    marcarNoEnviada(burbuja, true);
     fallo(e, () => enviar(entrada, burbuja));
   } finally {
-    if (yo.viva) ocupado(false);
+    if (yo.viva) {
+      yo.ctrl = null;
+      ocupado(false);
+    }
+  }
+}
+
+function registrarMedida(medida, r) {
+  Object.assign(medida, r._medidas || {});
+  medida.transcripcion = r.transcripcion;
+  medida.respuesta = r.respuesta_en;
+  medida.correccion = r.correccion;
+  medida.emocion = r.emocion;
+  medidas.push(medida);
+  if (medida.tipo !== 'texto' && medida.tipo !== 'apertura') {
+    const hasta = medida.colaMs;
+    diag.registrar(`turno: Eva empezó a los ${hasta == null ? '?' : (hasta / 1000).toFixed(1)} s`, { detalle: `${medida.tipo === 'voz' ? 'por audio' : 'por texto reconocido'}, ${medida.modelo}, total ${(medida.totalMs / 1000).toFixed(1)} s${medida.parcial ? ', recuperado' : ''}` });
   }
 }
 
@@ -168,19 +269,88 @@ function enviarTexto(t) {
   t = String(t || '').trim();
   if (!t) return;
   ui.textoEntrada.value = '';
-  enviar({ texto: t });
+  const corrigiendo = s && s.corrigiendo;
+  if (s) s.corrigiendo = false;
+  ui.textoEntrada.placeholder = 'Escribe en inglés…';
+  // Una transcripción corregida a mano sigue contando como algo que dijiste (hablado).
+  enviar(corrigiendo ? { texto: t, dicho: true, corregido: true } : { texto: t });
+}
+
+// ---------- Corregir o repetir lo que entendió el teléfono ----------
+/** Guarda lo necesario para poder deshacer el turno entero (si el teléfono entendió mal). */
+function fotoTurno(yo) {
+  const d = db();
+  return { turnos: yo.turnos.length, correcciones: yo.correcciones.length, vocabulario: yo.vocabulario.length, hablados: yo.hablados, audios: yo.audios.slice(), errores: JSON.stringify(d.errores), vocab: JSON.stringify(d.vocabulario) };
+}
+
+function accionesDicho(burbuja, entrada) {
+  quitarAccionesDicho();
+  const caja = h(
+    'div',
+    { class: 'acciones-dicho' },
+    h('button', { type: 'button', class: 'btn-mini', id: 'corregir-dicho', onclick: () => deshacerDicho(burbuja, 'corregir', entrada) }, '✏️ Corregir'),
+    h('button', { type: 'button', class: 'btn-mini', id: 'repetir-dicho', onclick: () => deshacerDicho(burbuja, 'repetir', entrada) }, '🔁 Repetir')
+  );
+  burbuja.append(caja);
+}
+
+function quitarAccionesDicho() {
+  if (ui) for (const c of ui.lista.querySelectorAll('.acciones-dicho')) c.remove();
+}
+
+/** Borra el último turno (tuyo y la respuesta de Eva) como si no hubiera pasado, y deja corregir o repetir. */
+function deshacerDicho(burbuja, modo, entrada) {
+  const yo = s;
+  if (!yo || !burbuja.isConnected || yo.grabando || yo.arrancando) return;
+  const foto = burbuja._foto;
+  if (yo.ctrl) {
+    yo.ctrl.abort(); // si Eva aún pensaba, se corta la petición
+    yo.ctrl = null;
+    ocupado(false);
+  }
+  voz.callar();
+  ocultarEstado();
+  if (foto) {
+    yo.turnos.length = Math.min(yo.turnos.length, foto.turnos);
+    yo.correcciones.length = Math.min(yo.correcciones.length, foto.correcciones);
+    yo.vocabulario.length = Math.min(yo.vocabulario.length, foto.vocabulario);
+    yo.hablados = foto.hablados;
+    yo.audios = foto.audios;
+    const d = db();
+    d.errores = JSON.parse(foto.errores);
+    d.vocabulario = JSON.parse(foto.vocab);
+    guardar();
+  }
+  // quita tu burbuja y todo lo que vino después (corrección y respuesta de Eva)
+  let n = burbuja;
+  while (n) {
+    const sig = n.nextSibling;
+    n.remove();
+    n = sig;
+  }
+  ui.avatar.estado('reposo');
+  diag.registrar(`turno: ${modo === 'corregir' ? 'corregido a mano' : 'repetido'}`);
+  if (modo === 'corregir') {
+    yo.corrigiendo = true;
+    alternarTeclado(true);
+    ui.textoEntrada.value = entrada.texto;
+    ui.textoEntrada.placeholder = 'Corrige lo que dijiste y toca Enviar';
+    ui.textoEntrada.focus();
+  } else {
+    tocarMic(); // en el mismo toque: iPhone solo abre el micrófono así
+  }
 }
 
 // ---------- Micrófono ----------
 function ponerMic(estado) {
   ui.mic.dataset.estado = estado;
-  const grab = estado === 'grabando';
-  ui.mic.classList.toggle('grabando', grab);
-  ui.mic.innerHTML = grab ? ICONO_STOP : ICONO_MIC;
+  const grabando = estado === 'grabando';
+  ui.mic.classList.toggle('grabando', grabando);
+  ui.mic.innerHTML = grabando ? ICONO_STOP : ICONO_MIC;
   ui.mic.prepend(ui.nivel);
   ui.nivel.style.setProperty('--nivel', 0);
-  ui.mic.setAttribute('aria-label', grab ? 'Terminar de hablar' : 'Micrófono: toca para hablar');
-  ui.micTxt.textContent = grab ? 'Te escucho… toca para terminar' : estado === 'abriendo' ? 'Abriendo el micrófono…' : 'Toca para hablar';
+  ui.mic.setAttribute('aria-label', grabando ? 'Terminar de hablar' : 'Micrófono: toca para hablar');
+  ui.micTxt.textContent = grabando ? 'Te escucho… toca para terminar' : estado === 'abriendo' ? 'Abriendo el micrófono…' : 'Toca para hablar';
 }
 
 function tocarMic() {
@@ -192,16 +362,28 @@ function tocarMic() {
     aviso('Este navegador no deja usar el micrófono. Usa «Teclear».');
     return alternarTeclado(true);
   }
-  voz.desbloquear(); // también desbloquea la voz en este mismo toque
-  voz.callar();
-  ui.avatar.estado('reposo');
+  voz.desbloquear(false); // respaldo: si la voz aún no estaba desbloqueada, se hace en este toque
+  voz.callar(); // si Eva estaba hablando, se calla para escucharte
+  ocultarEstado();
   s.arrancando = true;
   ponerMic('abriendo');
   const yo = s;
-  // empezar() crea el AudioContext de forma síncrona, todavía dentro del toque.
+  // Reconocimiento del aparato (texto → Eva responde en ~1 s). Si no hay o falla, se usa el audio.
+  yo.reco = null;
+  if (db().ajustes.entradaVoz !== 'audio' && !yo.sinReco && reco.disponible()) {
+    try {
+      yo.reco = reco.escuchar({ onParcial: (t) => ui && (ui.micTxt.textContent = t ? `«${t.slice(-40)}»` : 'Te escucho… toca para terminar') });
+    } catch {
+      yo.reco = null;
+    }
+  }
   grab
     .empezar({
-      onNivel: (n) => ui && ui.nivel.style.setProperty('--nivel', n.toFixed(2)),
+      onNivel: (n) => {
+        if (!ui) return;
+        ui.nivel.style.setProperty('--nivel', n.toFixed(2));
+        ui.avatar.nivel(n);
+      },
       onSilencio: () => pararMic('silencio'),
       onTope: () => pararMic('tope'),
     })
@@ -210,9 +392,11 @@ function tocarMic() {
       yo.arrancando = false;
       yo.grabando = true;
       ponerMic('grabando');
+      ui.avatar.estado('escuchando');
     })
     .catch((e) => {
       yo.arrancando = false;
+      if (yo.reco) (yo.reco.cancelar(), (yo.reco = null));
       if (!yo.viva) return;
       ponerMic('listo');
       diag.registrar('micro: no se pudo abrir', { error: e });
@@ -230,19 +414,48 @@ function tocarMic() {
 async function pararMic(motivo) {
   if (!s || !s.grabando) return;
   const yo = s;
+  const tFin = performance.now(); // desde aquí se mide la latencia
   yo.grabando = false;
   ponerMic('listo');
+  ui.avatar.estado('reposo');
+  const r = yo.reco;
+  yo.reco = null;
   let res;
+  let oido = null;
   try {
-    res = await grab.terminar();
+    [res, oido] = await Promise.all([grab.terminar(), r ? r.terminar() : Promise.resolve(null)]);
   } catch (e) {
     diag.registrar('micro: fallo al terminar', { error: e });
     return aviso(`No pude leer la grabación (${e.name}). Intenta otra vez.`);
   }
   if (!yo.viva) return;
+  const pwa = window.matchMedia && matchMedia('(display-mode: standalone)').matches ? ' (app de inicio)' : '';
+  if (oido && oido.texto) {
+    yo.recoVacios = 0;
+    diag.registrar(`turno: ruta = reconocimiento del teléfono${pwa}`, { detalle: `${oido.texto.split(/\s+/).length} palabras` });
+  } else {
+    const motivo = !r ? (yo.sinReco ? 'reconocimiento apagado en esta charla' : db().ajustes.entradaVoz === 'audio' ? 'Respuesta rápida apagada' : 'el navegador no tiene reconocimiento') : `el reconocimiento no entendió nada (${(oido && oido.error) || 'sin error'})`;
+    diag.registrar(`turno: ruta = audio${pwa}`, { detalle: motivo });
+    // En la app de inicio de iPhone el reconocimiento puede existir pero no funcionar: tras 2 fallos seguidos
+    // (o un «no permitido») se apaga para esta charla y se evita esperarlo en cada turno.
+    if (r && res.conVoz) {
+      yo.recoVacios = (yo.recoVacios || 0) + 1;
+      if (yo.recoVacios >= 2 || /not-allowed|service-not-allowed|audio-capture/.test((oido && oido.error) || '')) {
+        yo.sinReco = true;
+        diag.registrar('reconocimiento: apagado para esta charla', { detalle: `${yo.recoVacios} turno(s) sin texto${pwa}` });
+      }
+    }
+  }
   diag.registrar(`micro: parado por ${motivo}`, { detalle: `${res.segundos.toFixed(1)} s, voz=${res.conVoz}` });
-  if (res.segundos < 0.5 || !res.conVoz) return aviso('No te escuché, intenta otra vez.');
-  enviar({ audio: res.base64 });
+  if (!(oido && oido.texto) && (res.segundos < 0.5 || !res.conVoz)) {
+    ui.avatar.emocion('duda');
+    return aviso('No te escuché, intenta otra vez.');
+  }
+  if (oido && oido.texto) {
+    // Texto reconocido en el aparato: la respuesta llega mucho antes. El audio se guarda para la pronunciación del resumen.
+    return enviar({ texto: oido.texto, dicho: true, audioResumen: res.base64, tFin, segundos: res.segundos });
+  }
+  enviar({ audio: res.base64, tFin, segundos: res.segundos });
 }
 
 // ---------- Terminar ----------
@@ -270,9 +483,11 @@ async function terminar() {
   ui.avatar.estado('pensando');
   mostrarEstado('Preparando tu resumen…');
   let res;
+  const ctrl = (yo.ctrl = new AbortController());
   try {
-    res = await gemini.resumir(yo, { onEspera: mostrarEspera });
+    res = await gemini.resumir(yo, { onEspera: mostrarEspera, senal: ctrl.signal });
   } catch (e) {
+    if (!yo.viva) return;
     diag.registrar('resumen: falló, se usa el local', { error: e });
     // Sin resumen de la IA: se arma con lo que ya tenemos, sin otra petición.
     res = {
@@ -282,22 +497,31 @@ async function terminar() {
       temas: [],
       nivel_sesion: nivelDeTurnos(yo.turnos),
       motivo: 'Calculado con el nivel de cada turno.',
-      animo: 'No se pudo pedir el resumen a Mía; este es el resumen guardado en tu dispositivo.',
+      animo: 'No se pudo pedir el resumen a Eva; este es el resumen guardado en tu dispositivo.',
     };
   }
+  if (!yo.viva) return;
+  const mios = yo.turnos.filter((t) => t.quien === 'yo');
   const segundos = Math.round((Date.now() - yo.inicio) / 1000);
+  const categorias = {};
+  for (const c of yo.correcciones) categorias[c.categoria] = (categorias[c.categoria] || 0) + 1;
   const registro = {
     inicio: new Date(yo.inicio).toISOString(),
     segundos,
     minutos: Math.round(segundos / 60),
     tipo: yo.escenario === 'libre' ? 'libre' : 'roleplay',
     escenario: yo.escenario,
-    turnos: yo.turnos.filter((t) => t.quien === 'yo').length,
+    turnos: mios.length,
     hablados: yo.hablados,
     nivel_sesion: res.nivel_sesion || null,
+    categorias,
+    palabrasPromedio: +(mios.reduce((t, x) => t + String(x.texto).split(/\s+/).filter(Boolean).length, 0) / Math.max(1, mios.length)).toFixed(1),
     resumen: res,
   };
   guardarSesion(registro);
+  registrarPronunciacion(res.pronunciacion || []);
+  guardarAnecdotas(res.anecdotas_eva || []);
+  actualizarAprendizaje(yo, res);
   const nivel = registrarNivelSesion(res.nivel_sesion, yo.hablados);
   ultimoResumen = { ...registro, correcciones: yo.correcciones, subida: nivel.subio ? { ...nivel, motivo: res.motivo } : null };
   salirDeCharla();
@@ -305,44 +529,41 @@ async function terminar() {
 }
 
 // ---------- Pintar ----------
-function agregarMia(r) {
-  s.turnos.push({ quien: 'mia', texto: r.respuesta_en, es: r.respuesta_es, sugerencias: r.sugerencias });
+function burbujaEva() {
+  const escuchar = h('button', { class: 'btn btn-principal btn-escuchar', hidden: true }, '🔊 Toca para escuchar a Eva');
+  const burbuja = h('div', { class: 'burbuja eva-dice' }, h('div', { class: 'texto' }, ''), escuchar);
+  return { burbuja, escuchar };
+}
+
+function completarBurbujaEva(burbuja, escuchar, r, cola) {
+  burbuja.querySelector('.texto').textContent = r.respuesta_en;
   const trad = h('div', { class: 'traduccion' }, r.respuesta_es);
   const verTrad = db().ajustes.traduccion !== false;
-  trad.hidden = !verTrad;
+  trad.hidden = !verTrad || !r.respuesta_es;
   const btnTrad = h('button', { class: 'btn-mini', 'aria-label': 'Mostrar u ocultar traducción' }, verTrad ? 'Ocultar traducción' : 'Traducir');
   btnTrad.addEventListener('click', () => {
     trad.hidden = !trad.hidden;
     btnTrad.textContent = trad.hidden ? 'Traducir' : 'Ocultar traducción';
   });
-  const escuchar = h('button', { class: 'btn btn-principal btn-escuchar', hidden: true }, '🔊 Toca para escuchar a Mía');
   const decir = () => {
     escuchar.hidden = true;
     voz.hablar(r.respuesta_en, {
       onInicio: () => ui && ui.avatar.estado('hablando'),
-      onFin: () => ui && ui.avatar.estado('reposo'),
+      onFin: () => ui && s && !s.grabando && ui.avatar.estado('reposo'),
       onBloqueada: () => {
         escuchar.hidden = false;
         bajar();
       },
     });
   };
-  escuchar.addEventListener('click', () => {
-    voz.desbloquear();
+  escuchar.onclick = () => {
+    voz.desbloquear(false);
     decir(); // dentro del toque: iPhone deja hablar
-  });
-  const burbuja = h(
-    'div',
-    { class: 'burbuja mia-dice' },
-    h('div', { class: 'texto' }, r.respuesta_en),
-    trad,
-    escuchar,
-    h('div', { class: 'acciones' }, h('button', { class: 'btn-mini', 'aria-label': 'Escuchar otra vez', onclick: decir }, '🔊'), btnTrad)
-  );
-  ui.lista.append(burbuja);
-  pintarSugerencias(r.sugerencias);
+  };
+  burbuja.querySelector('.texto').after(trad);
+  burbuja.append(h('div', { class: 'acciones' }, h('button', { class: 'btn-mini', 'aria-label': 'Escuchar otra vez', onclick: decir }, '🔊'), btnTrad));
+  if (ui) ui.avatar.emocion(r.emocion);
   bajar();
-  decir();
 }
 
 function agregarMiBurbuja(texto) {
@@ -350,6 +571,13 @@ function agregarMiBurbuja(texto) {
   ui.lista.append(b);
   bajar();
   return b;
+}
+
+function marcarNoEnviada(burbuja, si) {
+  burbuja.classList.toggle('fallida', si);
+  const ya = burbuja.querySelector('.no-enviada');
+  if (si && !ya) burbuja.append(h('small', { class: 'no-enviada' }, '⚠ No enviada'));
+  if (!si && ya) ya.remove();
 }
 
 function tarjetaQuickFix(c) {
@@ -370,7 +598,7 @@ function pintarSugerencias(lista) {
 }
 
 function alternarSugerencias() {
-  const ultima = [...s.turnos].reverse().find((t) => t.quien === 'mia');
+  const ultima = [...s.turnos].reverse().find((t) => t.quien === 'eva');
   if (!ultima || !ultima.sugerencias || !ultima.sugerencias.length) return aviso('Todavía no hay sugerencias.');
   ui.sugerencias.hidden = !ui.sugerencias.hidden;
   bajar();
@@ -401,6 +629,7 @@ function mostrarEspera(txt) {
 }
 
 function ocultarEstado() {
+  if (!ui) return;
   ui.estado.hidden = true;
   ui.estado.dataset.tipo = '';
   ui.estado.replaceChildren();
@@ -408,6 +637,7 @@ function ocultarEstado() {
 
 function fallo(e, reintentar) {
   ui.avatar.estado('reposo');
+  ui.avatar.emocion('duda');
   diag.registrar('charla: error', { error: e });
   if (e && e.tipo === 'clave') {
     aviso(e.message, 6000);
@@ -419,7 +649,8 @@ function fallo(e, reintentar) {
     ocultarEstado();
     reintentar();
   });
-  mostrarEstado(`${(e && e.message) || 'Algo falló.'} [${(e && e.name) || 'Error'}]`, 'error', btn);
+  const mensaje = (e && e.message) || 'Algo falló.';
+  mostrarEstado(e instanceof gemini.ErrorGemini ? mensaje : `${mensaje} [${(e && e.name) || 'Error'}]`, 'error', btn);
 }
 
 function bajar() {

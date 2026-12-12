@@ -2,7 +2,8 @@
 import { h, aviso, hoyLocal } from '../util.js';
 import { PREGUNTAS, etiqueta } from '../datos.js';
 import { db, guardar, guardarPerfil, leerClave, borrarClave, exportar, validarRespaldo, importar, borrarTodo, rachaActual, modoDemo } from '../store.js';
-import { vocesIngles, mejorVoz, hablar } from '../voz.js';
+import { vocesIngles, mejorVoz, hablar, desbloquear } from '../voz.js';
+import { puntos, olvidar } from '../aprendizaje.js';
 import { bloqueClave } from './onboarding.js';
 import { ir } from '../app.js';
 import * as diag from '../diag.js';
@@ -13,6 +14,15 @@ export function perfil(sub) {
 
   // --- Respuestas del cuestionario (editables) ---
   const campos = PREGUNTAS.filter((q) => q.id !== 'correccion').map((q) => {
+    if (q.texto) {
+      const campo = h('input', { class: 'campo', type: 'text', id: 'perfil-' + q.id, maxlength: '30', placeholder: q.placeholder || '', value: p[q.id] || '' });
+      campo.addEventListener('change', () => {
+        p[q.id] = campo.value.trim();
+        guardarPerfil(p);
+        aviso(p[q.id] ? `Eva te llamará «${p[q.id]}».` : 'Eva no usará ningún nombre.');
+      });
+      return h('label', { class: 'etiqueta-campo' }, q.titulo, campo);
+    }
     if (q.multiple) {
       return h(
         'fieldset',
@@ -51,14 +61,23 @@ export function perfil(sub) {
   }
   const actual = mejorVoz();
   const selVoz = selector(
-    'Voz de Mía',
+    'Voz de Eva',
     voces.length ? voces.map((v) => [v.name, `${v.name} · ${v.lang}${v.localService ? '' : ' · en línea'}`]) : [['', 'Voz del sistema (en-US)']],
     actual ? actual.name : '',
     (v) => {
       d.ajustes.voz = v;
       guardar();
+      probarVoz();
     }
   );
+  selVoz.querySelector('select').id = 'voz';
+  const vozActual = h('p', { class: 'suave pequeno', id: 'voz-actual' }, actual ? `Ahora suena: «${actual.name}» (${actual.lang})` : 'No hay voces en inglés en este dispositivo.');
+  const probarVoz = () => {
+    desbloquear(false);
+    const v = mejorVoz();
+    vozActual.textContent = v ? `Ahora suena: «${v.name}» (${v.lang})` : 'No hay voces en inglés en este dispositivo.';
+    hablar("Hi! I'm Eva. Let's practice English together. How was your day?");
+  };
   const vel = h('input', { type: 'range', min: '0.7', max: '1.2', step: '0.05', value: String(d.ajustes.velocidad), class: 'deslizador', id: 'velocidad' });
   const velTxt = h('span', {}, `${Number(d.ajustes.velocidad).toFixed(2)}×`);
   vel.addEventListener('input', () => {
@@ -66,6 +85,7 @@ export function perfil(sub) {
     velTxt.textContent = `${Number(vel.value).toFixed(2)}×`;
     guardar();
   });
+  vel.addEventListener('change', probarVoz);
 
   const archivo = entradaImportar();
 
@@ -106,11 +126,27 @@ export function perfil(sub) {
         }),
         ' Mostrar la traducción al español por defecto'
       ),
+      h(
+        'label',
+        { class: 'interruptor' },
+        h('input', {
+          type: 'checkbox',
+          id: 'entrada-voz',
+          checked: d.ajustes.entradaVoz !== 'audio',
+          onchange: (e) => {
+            d.ajustes.entradaVoz = e.target.checked ? 'telefono' : 'audio';
+            guardar();
+          },
+        }),
+        ' Respuesta rápida: el teléfono escribe lo que dices y Eva contesta en ~1 s (si lo apagas, Eva escucha el audio: más lento)'
+      ),
       selVoz,
       h('label', { class: 'etiqueta-campo' }, 'Velocidad de la voz ', velTxt),
       vel,
-      h('button', { class: 'btn btn-secundario', onclick: () => hablar('Hi! I am Mía. Let\'s practice English together.') }, '🔊 Probar voz'),
-      h('div', { class: 'nota pequeno', id: 'voz-mejorada' }, h('strong', {}, 'Voz más natural gratis (iPhone): '), 'Ajustes › Accesibilidad › Contenido leído › Voces › Inglés › elige «Ava (Premium)» o «Ava (Mejorada)» y descárgala. hi la usa sola si la encuentra; si no, elígela aquí en «Voz de Mía».')
+      vozActual,
+      h('button', { class: 'btn btn-secundario', id: 'probar-voz', onclick: probarVoz }, '🔊 Probar voz'),
+      h('p', { class: 'suave pequeno' }, 'Elige una voz de la lista: Eva dice una frase con ella para que la compares con el oído.'),
+      h('div', { class: 'nota pequeno', id: 'voz-mejorada' }, h('strong', {}, 'Voz más natural gratis (iPhone): '), 'Ajustes › Accesibilidad › Contenido leído › Voces › Inglés › elige «Ava (Premium)» o «Ava (Mejorada)» y descárgala. hi la usa sola si la encuentra; si no, elígela aquí en «Voz de Eva».')
     ),
 
     h(
@@ -144,6 +180,8 @@ export function perfil(sub) {
       h('p', { class: 'nota pequeno' }, 'En el nivel gratuito, Google puede usar tus audios y textos para mejorar sus productos.')
     ),
 
+    tarjetaLoQueSabe(),
+
     tarjetaDiagnostico(),
 
     h(
@@ -170,7 +208,7 @@ export function perfil(sub) {
         },
       }, 'Borrar todo')
     ),
-    h('p', { class: 'suave pequeno centrado' }, 'hi · fase 1')
+    h('p', { class: 'suave pequeno centrado' }, 'hi · fase 1.2')
   );
   if (sub === 'ajustes') setTimeout(() => document.getElementById('clave')?.scrollIntoView(), 50);
   return vista;
@@ -210,6 +248,42 @@ export function entradaImportar() {
     }
   });
   return archivo;
+}
+
+/** «Lo que Eva sabe de ti»: el perfil de aprendizaje en español; cada punto se puede borrar. */
+function tarjetaLoQueSabe() {
+  const lista = h('ul', { class: 'lista-sabe', id: 'lo-que-sabe' });
+  const pintar = () => {
+    const ps = puntos();
+    lista.replaceChildren(
+      ...(ps.length
+        ? ps.map((x) =>
+            h(
+              'li',
+              { dataset: { clave: x.clave } },
+              h('span', {}, x.texto),
+              h('button', {
+                class: 'btn-mini',
+                'aria-label': 'Olvidar este punto',
+                onclick: () => {
+                  olvidar(x.clave);
+                  pintar();
+                  aviso('Eva lo olvidó.');
+                },
+              }, 'Olvidar')
+            )
+          )
+        : [h('li', { class: 'suave' }, 'Todavía nada: Eva aprende cómo aprendes al terminar cada sesión.')])
+    );
+  };
+  pintar();
+  return h(
+    'div',
+    { class: 'tarjeta', id: 'sabe' },
+    h('h3', {}, 'Lo que Eva sabe de ti'),
+    h('p', { class: 'suave pequeno' }, 'Eva usa esto para elegir qué practicar contigo, cómo explicarte y qué tan largo responder. Se actualiza al terminar cada sesión.'),
+    lista
+  );
 }
 
 function tarjetaDiagnostico() {

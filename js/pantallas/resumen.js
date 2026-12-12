@@ -48,16 +48,17 @@ export function lineaProgreso() {
 export function nivelSubido() {
   const r = ultimoResumen;
   if (!r || !r.subida) return ir('#/inicio');
-  const mia = new Avatar('grande');
-  setTimeout(() => mia.estado('hablando'), 300);
-  setTimeout(() => mia.estado('reposo'), 1800);
+  const eva = new Avatar('grande');
+  eva.emocion('celebrando');
+  setTimeout(() => eva.estado('hablando'), 300);
+  setTimeout(() => eva.estado('reposo'), 1800);
   return h(
     'section',
     { class: 'pantalla centrada celebracion', id: 'celebracion' },
     h('div', { class: 'confeti', 'aria-hidden': 'true' }, '🎉'),
-    mia.el,
+    eva.el,
     h('h1', {}, `¡Subiste a ${r.subida.a}!`),
-    h('p', { class: 'suave' }, `Tres sesiones seguidas hablando a nivel ${r.subida.a}. Desde ahora Mía te hablará un poco más avanzado.`),
+    h('p', { class: 'suave' }, `Tres sesiones seguidas hablando a nivel ${r.subida.a}. Desde ahora Eva te hablará un poco más avanzado.`),
     r.subida.motivo && h('p', { class: 'nota' }, r.subida.motivo),
     h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/resumen') }, 'Ver el resumen')
   );

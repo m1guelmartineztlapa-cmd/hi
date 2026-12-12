@@ -1,6 +1,6 @@
 # hi
 
-App web personal para practicar inglés hablando con Mía, una tutora IA (Gemini).
+App web personal para practicar inglés hablando con Eva, una tutora IA (Gemini).
 PWA sin compilación: HTML, CSS y JavaScript. Los datos se guardan solo en el dispositivo.
 
 - Abrir: https://m1guelmartineztlapa-cmd.github.io/hi/

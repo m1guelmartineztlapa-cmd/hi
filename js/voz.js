@@ -1,27 +1,29 @@
 // Voz de salida con la voz en inglés del propio sistema (speechSynthesis).
-// En iPhone: la primera vez hay que hablar algo NO vacío dentro de un toque (si no, queda bloqueada).
-import { db } from './store.js';
+// Fase 1.2:
+// - La respuesta se divide en frases y se encola: Eva empieza antes y iOS no se traba con textos largos.
+//   Cada frase se dice cuando termina la anterior (no se usa cancel()+speak() seguidos, que en iOS
+//   puede cortar o repetir).
+// - Desbloqueo en iPhone: en vez de un «Hi» casi mudo (iOS puede ignorar el volumen y sonaba raro y
+//   encimado), Eva saluda de verdad dentro del toque: «Hi, <nombre>!». Así suena intencional.
+// - Velocidad por defecto 1.0.
+import { db, apodo } from './store.js';
 import * as diag from './diag.js';
 
 const ss = () => window.speechSynthesis;
-// Voces de mejor calidad: las «mejoradas/premium» de Apple y las «natural/neural» de otros sistemas.
 const PREFERIDAS = /(enhanced|mejorada|premium|natural|neural)/i;
 const BUENAS_APPLE = /^(ava|zoe|samantha|allison|susan|evan|nathan|tom)\b/i;
 let desbloqueada = false;
 
+/** Voces en inglés: primero en-US, luego el resto de inglés (en-GB, en-AU…). */
 export function vocesIngles() {
   if (!ss()) return [];
-  return ss()
-    .getVoices()
-    .filter((v) => /^en[-_]US/i.test(v.lang));
+  const todas = ss().getVoices().filter((v) => /^en[-_]/i.test(v.lang));
+  const us = todas.filter((v) => /^en[-_]US/i.test(v.lang));
+  return [...us, ...todas.filter((v) => !us.includes(v))];
 }
 
 let ultimaElegida = null;
 
-/**
- * La voz guardada en Ajustes o, si no hay: 1) «Ava» Premium/Enhanced/Mejorada, 2) cualquier «Ava»,
- * 3) otra mejorada de Apple, otra mejorada, una buena de Apple, una local o la primera en-US.
- */
 export function mejorVoz() {
   const v = elegirVoz();
   const nombre = v ? `${v.name} (${v.lang})` : 'ninguna';
@@ -34,93 +36,199 @@ export function mejorVoz() {
 
 function elegirVoz() {
   const voces = vocesIngles();
+  const us = voces.filter((v) => /^en[-_]US/i.test(v.lang));
   const elegida = db().ajustes.voz;
   return (
     voces.find((v) => v.name === elegida) ||
-    voces.find((v) => /\bava\b/i.test(v.name) && PREFERIDAS.test(v.name)) ||
-    voces.find((v) => /\bava\b/i.test(v.name)) ||
-    voces.find((v) => PREFERIDAS.test(v.name) && BUENAS_APPLE.test(v.name)) ||
-    voces.find((v) => PREFERIDAS.test(v.name)) ||
-    voces.find((v) => BUENAS_APPLE.test(v.name)) ||
-    voces.find((v) => v.localService) ||
+    us.find((v) => /\bava\b/i.test(v.name) && PREFERIDAS.test(v.name)) ||
+    us.find((v) => /\bava\b/i.test(v.name)) ||
+    us.find((v) => PREFERIDAS.test(v.name) && BUENAS_APPLE.test(v.name)) ||
+    us.find((v) => PREFERIDAS.test(v.name)) ||
+    us.find((v) => BUENAS_APPLE.test(v.name)) ||
+    us.find((v) => v.localService) ||
+    us[0] ||
     voces[0] ||
     null
   );
 }
 
-/** Llamar DENTRO de un toque: habla «Hi» casi en silencio para desbloquear la voz en iOS. */
-export function desbloquear() {
+const velocidad = () => Number(db().ajustes.velocidad) || 1;
+
+function enunciado(texto, volumen = 1) {
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang = 'en-US';
+  const v = mejorVoz();
+  if (v) {
+    u.voice = v;
+    u.lang = v.lang;
+  }
+  u.rate = velocidad();
+  u.pitch = 1;
+  u.volume = volumen;
+  return u;
+}
+
+/**
+ * Llamar DENTRO de un toque. Desbloquea la voz en iOS.
+ * conSaludo=true: Eva dice «Hi, <nombre>!» en voz normal (al entrar a una charla).
+ * conSaludo=false: enunciado mínimo y sin volumen (respaldo, p. ej. desde el micrófono).
+ */
+export function desbloquear(conSaludo = false) {
   if (!ss() || desbloqueada) return;
   try {
-    const u = new SpeechSynthesisUtterance('Hi');
-    u.lang = 'en-US';
-    u.volume = 0.01;
-    u.rate = 1.2;
-    const v = mejorVoz();
-    if (v) u.voice = v;
+    const nombre = apodo();
+    const u = conSaludo ? enunciado(nombre ? `Hi, ${nombre}!` : 'Hi!') : enunciado('.', 0);
     ss().speak(u);
     desbloqueada = true;
-    diag.registrar('voz: desbloqueo dentro del toque');
+    diag.registrar(`voz: desbloqueo dentro del toque (${conSaludo ? 'saludo' : 'mudo'})`);
   } catch (e) {
     diag.registrar('voz: falló el desbloqueo', { error: e });
   }
 }
 
+/** Divide un texto en frases («Hi! How are you?» → ['Hi!', 'How are you?']). */
+export function frases(texto) {
+  return (String(texto || '').match(/[^.!?…]+(?:[.!?…]+["')\]]*|$)/g) || []).map((f) => f.trim()).filter(Boolean);
+}
+
+let colaActual = null;
+
 /**
- * Habla el texto. onInicio/onFin animan a Mía.
- * onBloqueada: si a los 1.5 s el navegador no empezó a hablar (iPhone bloqueado),
- * para que la pantalla muestre «Toca para escuchar a Mía».
+ * Cola de frases de una respuesta de Eva. Se le van agregando frases (streaming) y se cierra.
+ * onInicio: empezó la primera frase · onFin: terminó la última (o se calló)
+ * onBloqueada: la primera frase no empezó en 1.5 s (iPhone bloqueado).
  */
-export function hablar(texto, { onInicio, onFin, onBloqueada } = {}) {
-  if (ss() && (ss().speaking || ss().pending)) ss().cancel();
-  let terminado = false;
-  let empezo = false;
-  const fin = () => {
-    if (terminado) return;
-    terminado = true;
-    clearTimeout(vigia);
-    clearTimeout(espera);
-    onFin && onFin();
-  };
-  const estimado = Math.max(2000, (texto.split(/\s+/).length * 450) / (db().ajustes.velocidad || 1));
-  const vigia = setTimeout(fin, estimado + 4000);
-  let espera = null;
-  if (!ss() || !texto) {
-    diag.registrar('voz: este navegador no tiene speechSynthesis');
-    onBloqueada && onBloqueada();
-    fin();
-    return;
+export class Cola {
+  constructor({ onInicio, onFin, onBloqueada } = {}) {
+    if (colaActual) colaActual.callar();
+    colaActual = this;
+    this.pendientes = [];
+    this.todas = [];
+    this.cerrada = false;
+    this.hablando = false;
+    this.empezo = false;
+    this.terminada = false;
+    this.cb = { onInicio, onFin, onBloqueada };
   }
-  const u = new SpeechSynthesisUtterance(texto);
-  u.lang = 'en-US';
-  const v = mejorVoz();
-  if (v) u.voice = v;
-  u.rate = db().ajustes.velocidad || 0.9;
-  u.volume = 1;
-  u.onstart = () => {
-    empezo = true;
-    diag.estado.vozOnstart = true;
-    onInicio && onInicio();
-  };
-  u.onend = fin;
-  u.onerror = (e) => {
-    diag.registrar('voz: onerror', { error: { name: 'SpeechSynthesisError', message: e && e.error } });
-    fin();
-  };
-  espera = setTimeout(() => {
-    if (empezo || terminado) return;
-    diag.estado.vozOnstart = false;
-    diag.registrar('voz: no llegó onstart en 1.5 s', { detalle: `voz=${v ? v.name : 'ninguna'}` });
-    ss().cancel();
-    fin();
-    onBloqueada && onBloqueada();
-  }, 1500);
-  ss().speak(u);
+
+  agregar(frase) {
+    if (this.terminada || !frase) return;
+    this.todas.push(frase);
+    this.pendientes.push(frase);
+    if (!this.hablando) this._siguiente();
+  }
+
+  cerrar() {
+    this.cerrada = true;
+    if (!this.hablando && !this.pendientes.length) this._fin();
+  }
+
+  texto() {
+    return this.todas.join(' ');
+  }
+
+  _siguiente() {
+    if (this.terminada) return;
+    const f = this.pendientes.shift();
+    if (!f) {
+      this.hablando = false;
+      if (this.cerrada) this._fin();
+      return;
+    }
+    if (!ss()) {
+      diag.registrar('voz: este navegador no tiene speechSynthesis');
+      this.terminada = true;
+      this.cb.onBloqueada && this.cb.onBloqueada();
+      return this.cb.onFin && this.cb.onFin();
+    }
+    this.hablando = true;
+    let u;
+    try {
+      u = enunciado(f);
+    } catch (e) {
+      // Un fallo de la voz nunca debe tumbar el turno: se registra y se sigue sin voz.
+      diag.registrar('voz: no se pudo preparar la frase', { error: e });
+      this.hablando = false;
+      return this._siguiente();
+    }
+    let listo = false;
+    const pasar = () => {
+      if (listo) return;
+      listo = true;
+      clearTimeout(vigia);
+      clearTimeout(espera);
+      this._siguiente();
+    };
+    // Si iOS no avisa el final, se pasa a la siguiente frase tras el tiempo estimado.
+    const estimado = Math.max(1500, (f.split(/\s+/).length * 420) / velocidad());
+    const vigia = setTimeout(pasar, estimado + 3500);
+    let espera = null;
+    u.onstart = () => {
+      diag.estado.vozOnstart = true;
+      if (!this.empezo) {
+        this.empezo = true;
+        this.cb.onInicio && this.cb.onInicio();
+      }
+    };
+    u.onend = pasar;
+    u.onerror = (e) => {
+      const err = e && e.error;
+      if (err !== 'interrupted' && err !== 'canceled') diag.registrar('voz: onerror', { error: { name: 'SpeechSynthesisError', message: err } });
+      pasar();
+    };
+    if (!this.empezo) {
+      // Si algo ya está sonando (el saludo), se le da más margen antes de declararla bloqueada.
+      const margen = ss().speaking ? 4000 : 1500;
+      espera = setTimeout(() => {
+        if (this.empezo || this.terminada) return;
+        diag.estado.vozOnstart = false;
+        diag.registrar(`voz: no llegó onstart en ${margen / 1000} s`, { detalle: `voz=${u.voice ? u.voice.name : 'ninguna'}` });
+        const cb = this.cb.onBloqueada;
+        this.callar();
+        cb && cb();
+      }, margen);
+    }
+    try {
+      ss().speak(u);
+    } catch (e) {
+      diag.registrar('voz: speak() falló', { error: e });
+      pasar();
+    }
+  }
+
+  _fin() {
+    if (this.terminada) return;
+    this.terminada = true;
+    this.hablando = false;
+    if (colaActual === this) colaActual = null;
+    this.cb.onFin && this.cb.onFin();
+  }
+
+  callar() {
+    if (this.terminada) return;
+    this.pendientes = [];
+    this.cerrada = true;
+    this.terminada = true;
+    if (colaActual === this) colaActual = null;
+    if (ss() && (ss().speaking || ss().pending)) ss().cancel();
+    this.cb.onFin && this.cb.onFin();
+  }
+}
+
+/** Dice un texto entero (dividido en frases). */
+export function hablar(texto, cb = {}) {
+  const c = new Cola(cb);
+  for (const f of frases(texto)) c.agregar(f);
+  c.cerrar();
+  return c;
 }
 
 export function callar() {
-  if (ss() && (ss().speaking || ss().pending)) ss().cancel();
+  if (colaActual) colaActual.callar();
+  else if (ss() && (ss().speaking || ss().pending)) ss().cancel();
 }
+
+export const estaHablando = () => !!colaActual || !!(ss() && ss().speaking);
 
 if (window.speechSynthesis) {
   // iOS carga las voces tarde (y a veces sin el sufijo «Premium»): se vuelve a elegir al llegar.

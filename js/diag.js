@@ -45,7 +45,7 @@ function vocesEnUs() {
 
 export function textoParaCopiar() {
   const cab = {
-    app: 'hi fase 1.1',
+    app: 'hi fase 1.2',
     userAgent: navigator.userAgent,
     instalada: window.matchMedia && window.matchMedia('(display-mode: standalone)').matches,
     voces_en_us: (window.speechSynthesis ? window.speechSynthesis.getVoices() : []).filter((v) => /^en[-_]US/i.test(v.lang)).map((v) => v.name),

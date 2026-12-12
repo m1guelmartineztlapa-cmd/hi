@@ -1,7 +1,8 @@
 // Grabación del micrófono → WAV mono 16 kHz (en base64) con Web Audio.
 // Se capturan las muestras crudas (no MediaRecorder): el resultado es igual en Safari, Chrome y PC.
 // Cada grabación crea su propio AudioContext y lo CIERRA al terminar: así iOS devuelve
-// el audio al altavoz y la voz de Mía vuelve a sonar.
+// el audio al altavoz y la voz de Eva vuelve a sonar.
+// Fase 1.2: se recorta el silencio del principio y del final antes de mandar (menos audio = respuesta antes).
 import * as diag from './diag.js';
 
 const TASA = 16000;
@@ -105,10 +106,12 @@ export async function terminar() {
     todo.set(t, o);
     o += t.length;
   }
-  const muestras = remuestrear(todo, tasaOrigen, TASA);
+  const completo = remuestrear(todo, tasaOrigen, TASA);
+  const muestras = recortarSilencio(completo, TASA);
   const segundos = muestras.length / TASA;
-  diag.registrar('micro: terminado', { detalle: `${segundos.toFixed(1)} s, voz=${hayVoz}, contexto=${diag.estado.audioContext}` });
-  return { base64: aBase64(wav(muestras, TASA)), segundos, conVoz: hayVoz };
+  const original = completo.length / TASA;
+  diag.registrar('micro: terminado', { detalle: `${original.toFixed(1)} s → ${segundos.toFixed(1)} s sin silencios, voz=${hayVoz}, contexto=${diag.estado.audioContext}` });
+  return { base64: aBase64(wav(muestras, TASA)), segundos, original, conVoz: hayVoz };
 }
 
 export async function cancelar() {
@@ -117,6 +120,25 @@ export async function cancelar() {
 }
 
 export const contextoActual = () => ctx;
+
+/** Quita el silencio del principio y del final (deja 0.25 s de margen). */
+export function recortarSilencio(m, tasa) {
+  const ventana = Math.round(tasa * 0.02); // 20 ms
+  const margen = Math.round(tasa * 0.25);
+  const umbral = UMBRAL_VOZ * 0.6;
+  const rms = (ini) => {
+    let s = 0;
+    const fin = Math.min(m.length, ini + ventana);
+    for (let i = ini; i < fin; i++) s += m[i] * m[i];
+    return Math.sqrt(s / Math.max(1, fin - ini));
+  };
+  let a = 0;
+  while (a < m.length && rms(a) < umbral) a += ventana;
+  let b = m.length - ventana;
+  while (b > a && rms(b) < umbral) b -= ventana;
+  if (a >= m.length) return m; // todo silencio: se deja igual (la app no lo manda)
+  return m.subarray(Math.max(0, a - margen), Math.min(m.length, b + ventana + margen));
+}
 
 function remuestrear(datos, de, a) {
   if (de === a) return datos;

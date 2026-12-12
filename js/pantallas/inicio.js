@@ -1,6 +1,6 @@
-// Inicio: saludo de Mía, racha, minutos de hoy, botón Hablar y «Repaso de hoy».
-import { h } from '../util.js';
-import { db, rachaActual, minutosHoy, erroresTop, modoDemo } from '../store.js';
+// Inicio: saludo de Eva, racha, minutos de hoy, botón Hablar y «Repaso de hoy».
+import { h, aviso } from '../util.js';
+import { db, rachaActual, minutosHoy, erroresTop, modoDemo, guardarPerfil } from '../store.js';
 import { Avatar } from '../avatar.js';
 import { ir } from '../app.js';
 import { desbloquear } from '../voz.js';
@@ -16,13 +16,13 @@ export function inicio() {
   const min = minutosHoy();
   const racha = rachaActual();
   const repaso = erroresTop(3);
-  const mia = new Avatar('chico');
+  const eva = new Avatar('chico');
 
   return h(
     'section',
     { class: 'pantalla inicio' },
     h('header', { class: 'cabecera' }, h('div', { class: 'marca' }, 'hi'), modoDemo() && h('span', { class: 'etiqueta-demo' }, 'Modo demo')),
-    h('div', { class: 'saludo' }, mia.el, h('div', { class: 'globo' }, h('strong', {}, saludo()), h('br'), h('span', { class: 'suave' }, '¿Practicamos un poco hoy?'))),
+    h('div', { class: 'saludo' }, eva.el, h('div', { class: 'globo' }, h('strong', {}, saludo()), h('br'), h('span', { class: 'suave' }, '¿Practicamos un poco hoy?'))),
     h(
       'div',
       { class: 'fila-tarjetas' },
@@ -35,15 +35,16 @@ export function inicio() {
         h('div', { class: 'progreso' }, h('div', { class: 'progreso-lleno', style: `width:${Math.min(100, (min / meta) * 100)}%` }))
       )
     ),
+    tarjetaApodo(),
     h('div', { class: 'tarjeta nivel-inicio', id: 'nivel' }, lineaProgreso()),
-    h('button', { class: 'btn btn-principal btn-hablar', id: 'hablar-mia', onclick: () => { desbloquear(); ir('#/charla/libre'); } }, 'Hablar con Mía'),
+    h('button', { class: 'btn btn-principal btn-hablar', id: 'hablar-eva', onclick: () => { desbloquear(true); ir('#/charla/libre'); } }, 'Hablar con Eva'),
     h('button', { class: 'tarjeta escenario situacion', id: 'situacion', onclick: () => ir('#/hablar') }, h('span', { class: 'emoji' }, '🎭'), h('span', {}, h('strong', {}, 'Practicar una situación'), h('br'), h('small', { class: 'suave' }, 'Restaurante, aeropuerto, entrevista y 5 más'))),
     repaso.length > 0 &&
       h(
         'div',
         { class: 'tarjeta repaso', id: 'repaso' },
         h('h3', {}, 'Repaso de hoy'),
-        h('p', { class: 'suave pequeno' }, 'Tus errores más repetidos. Mía te los hará practicar.'),
+        h('p', { class: 'suave pequeno' }, 'Tus errores más repetidos. Eva te los hará practicar.'),
         h(
           'ul',
           {},
@@ -59,4 +60,29 @@ export function inicio() {
         )
       )
   );
+}
+
+/** Para quien hizo el cuestionario antes de la fase 1.2: pregunta cómo quiere que lo llame Eva. */
+function tarjetaApodo() {
+  const p = db().perfil;
+  if (p.apodo || p.apodoPreguntado) return null;
+  const campo = h('input', { class: 'campo', type: 'text', id: 'apodo-inicio', maxlength: '30', placeholder: 'Tu nombre o apodo', autocomplete: 'given-name' });
+  const tarjeta = h(
+    'form',
+    {
+      class: 'tarjeta',
+      id: 'tarjeta-apodo',
+      onsubmit: (e) => {
+        e.preventDefault();
+        p.apodo = campo.value.trim();
+        p.apodoPreguntado = true;
+        guardarPerfil(p);
+        tarjeta.remove();
+        aviso(p.apodo ? `¡Listo! Eva te llamará «${p.apodo}».` : 'Puedes ponerlo después en Perfil.');
+      },
+    },
+    h('h3', {}, '¿Cómo quieres que te llame Eva?'),
+    h('div', { class: 'apodo-inicio' }, campo, h('button', { class: 'btn btn-principal btn-chico', type: 'submit' }, 'Guardar'))
+  );
+  return tarjeta;
 }

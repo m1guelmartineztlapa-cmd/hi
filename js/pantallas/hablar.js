@@ -6,7 +6,7 @@ import { ir } from '../app.js';
 
 export function hablar() {
   const abrir = (id) => {
-    desbloquear(); // iPhone: la voz se habilita dentro de un toque
+    desbloquear(true); // iPhone: Eva saluda dentro del toque y así se habilita la voz
     ir(`#/charla/${id}`);
   };
   return h(
@@ -35,7 +35,7 @@ export function hablar() {
             h('br'),
             h('small', { class: 'suave' }, e.objetivo),
             h('br'),
-            h('small', { class: 'roles' }, `Mía: ${e.mia} · Tú: ${e.tu}`)
+            h('small', { class: 'roles' }, `Eva: ${e.eva} · Tú: ${e.tu}`)
           )
         )
       )

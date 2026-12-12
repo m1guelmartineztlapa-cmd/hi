@@ -51,7 +51,7 @@ const pulir = (t) => t.replace(/(^|[^a-z])i(?=$|[^a-z'])/g, '$1I').replace(/^./,
 function corregir(texto) {
   for (const r of REGLAS) {
     if (r.re.test(texto)) {
-      return { dijiste: texto, mejor: pulir(r.mejor(texto)), por_que: r.por, categoria: r.cat, importancia: r.imp };
+      return { dijiste: texto, mejor: pulir(r.mejor(texto)), por_que: r.por, categoria: r.cat, importancia: r.imp, tipo_explicacion: 'regla' };
     }
   }
   return null;
@@ -62,8 +62,8 @@ export async function apertura(sesion) {
   const esc = escenario(sesion.escenario);
   const err = erroresTop(1)[0];
   const tema = temasRecientes(1)[0];
-  let en = esc.id === 'libre' ? "Hi, I'm Mía! Today we just talk, nice and easy." : `Hi, I'm Mía! Today I am ${esc.rolMia} and you are ${esc.rolTu}.`;
-  let es = esc.id === 'libre' ? '¡Hola, soy Mía! Hoy solo platicamos, tranquilo.' : `¡Hola, soy Mía! Hoy yo soy ${esc.mia} y tú eres ${esc.tu}.`;
+  let en = esc.id === 'libre' ? "I'm Eva! Today we just talk, nice and easy." : `I'm Eva! Today I am ${esc.rolEva} and you are ${esc.rolTu}.`;
+  let es = esc.id === 'libre' ? '¡Soy Eva! Hoy solo platicamos, tranquilo.' : `¡Soy Eva! Hoy yo soy ${esc.eva} y tú eres ${esc.tu}.`;
   if (esc.id === 'libre' && tema) {
     en += ` Last time you told me about ${tema}. How is it going?`;
     es += ` La última vez me contaste sobre ${tema}. ¿Cómo va?`;
@@ -77,7 +77,7 @@ export async function apertura(sesion) {
     en += ' How are you today?';
     es += ' ¿Cómo estás hoy?';
   }
-  return { transcripcion: '', respuesta_en: en, respuesta_es: es, correccion: null, vocabulario: [], sugerencias: SUGERENCIAS[0], pronunciacion: [], nivel_turno: null };
+  return { transcripcion: '', respuesta_en: en, respuesta_es: es, emocion: 'feliz', correccion: null, vocabulario: [], sugerencias: SUGERENCIAS[0], nivel_turno: null };
 }
 
 
@@ -93,10 +93,10 @@ export async function turno(sesion, entrada) {
     transcripcion: texto,
     respuesta_en: correccion ? `Almost! Can you say: "${correccion.mejor}"?` : repitioBien ? `Great job! ${en}` : en,
     respuesta_es: correccion ? `¡Casi! ¿Puedes decir: "${correccion.mejor}"?` : repitioBien ? `¡Muy bien! ${es}` : es,
+    emocion: correccion ? 'animo' : repitioBien ? 'celebrando' : ['feliz', 'sorprendida', 'risa', 'duda'][n % 4],
     correccion,
     vocabulario: [VOCAB[n % VOCAB.length]],
     sugerencias: SUGERENCIAS[(n + 1) % SUGERENCIAS.length],
-    pronunciacion: entrada.audio ? [{ palabra: 'yesterday', consejo: 'Marca la primera sílaba: YES-ter-day.' }] : [],
     nivel_turno: (db().perfil && db().perfil.nivel) || 'A1',
   };
 }
@@ -110,7 +110,12 @@ export async function resumen(sesion) {
     palabras: sesion.vocabulario.slice(0, 6).map((v) => ({ en: v.en, es: v.es })),
     temas: ['your weekend plans'],
     nivel_sesion: (db().perfil && db().perfil.nivel) || 'A1',
-    motivo: '(Modo demo) El nivel real lo calcula Mía con tu clave.',
-    animo: '(Modo demo) Así se ve el resumen. Con tu clave, Mía lo escribe sobre tu conversación real.',
+    motivo: '(Modo demo) El nivel real lo calcula Eva con tu clave.',
+    animo: '(Modo demo) Así se ve el resumen. Con tu clave, Eva lo escribe sobre tu conversación real.',
+    pronunciacion: [{ palabra: 'yesterday', consejo: 'Marca la primera sílaba: YES-ter-day.' }],
+    quickfix_bien: sesion.correcciones.map((_, i) => i % 2 === 0),
+    temas_enganche: ['your weekend plans'],
+    largo_ideal: 'corto',
+    anecdotas_eva: ['Eva has an orange cat called Mango.'],
   };
 }
