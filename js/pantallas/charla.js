@@ -372,7 +372,7 @@ function tocarMic() {
   yo.reco = null;
   if (db().ajustes.entradaVoz !== 'audio' && !yo.sinReco && reco.disponible()) {
     try {
-      yo.reco = reco.escuchar({ onParcial: (t) => ui && (ui.micTxt.textContent = t ? `«${t.slice(-40)}»` : 'Te escucho… toca para terminar') });
+      yo.reco = reco.escuchar({ onParcial: (t) => ui && yo.grabando && (ui.micTxt.textContent = t ? `«${t.slice(-40)}»` : 'Te escucho… toca para terminar') });
     } catch {
       yo.reco = null;
     }
