@@ -20,6 +20,21 @@ let tope = null;
 let hayVoz = false;
 let silencio = 0;
 
+// Sesión de audio de Safari (iOS 16.4+): la app la deja en «playback» para que Eva suene en silencio,
+// pero con «playback» iOS NO deja abrir el micrófono (InvalidStateError: AudioSession category is not
+// compatible with audio capture). Por eso se pasa a «play-and-record» mientras se graba y se vuelve a
+// «playback» al cerrar.
+export function sesionGrabar() {
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== 'play-and-record') navigator.audioSession.type = 'play-and-record';
+  } catch {}
+}
+function sesionOir() {
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+  } catch {}
+}
+
 export const soportado = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext));
 
 /**
@@ -27,6 +42,7 @@ export const soportado = () => !!(navigator.mediaDevices && navigator.mediaDevic
  * onNivel(0..1) mueve el medidor; onSilencio() se llama tras ~1.5 s de silencio después de hablar.
  */
 export async function empezar({ onNivel, onSilencio, onTope } = {}) {
+  sesionGrabar();
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC(); // se crea dentro del toque
   diag.estado.audioContext = ctx.state;
@@ -71,6 +87,7 @@ export async function empezar({ onNivel, onSilencio, onTope } = {}) {
 }
 
 async function cerrarContexto() {
+  sesionOir();
   if (!ctx) return;
   const c = ctx;
   ctx = null;

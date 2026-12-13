@@ -479,6 +479,7 @@ function tocarMic() {
   const yo = s;
   // Reconocimiento del aparato (texto → Eva responde en ~1 s). Si no hay o falla, se usa el audio.
   yo.reco = null;
+  grab.sesionGrabar(); // antes del reconocimiento: con «playback» iOS no deja usar el micrófono
   if (db().ajustes.entradaVoz !== 'audio' && !yo.sinReco && reco.disponible()) {
     try {
       yo.reco = reco.escuchar({ onParcial: (t) => ui && yo.grabando && (ui.micTxt.textContent = t ? `«${t.slice(-40)}»` : 'Te escucho… toca para terminar') });
