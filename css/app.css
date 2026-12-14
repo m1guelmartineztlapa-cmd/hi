@@ -447,3 +447,12 @@ details.tarjeta summary { min-height: 44px; display: flex; align-items: center; 
 .frase-dia.usada .fd-etq::after { content: ' · ¡la usaste! ✓'; color: var(--bien); }
 .lista-frases { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 6px; }
 .lista-frases li { border-top: 1px solid var(--borde); padding-top: 6px; }
+
+/* Fase 1.4: charla como historial. Eva pequeña arriba (crece al tocarla); la lista ocupa el resto y se desplaza. */
+.charla .chat { min-height: 0; overscroll-behavior: contain; }
+.charla .escena { cursor: pointer; padding: 2px 0 4px; transition: padding 0.2s; -webkit-tap-highlight-color: transparent; }
+.charla .escena .eva-grande { transition: width 0.25s, height 0.25s; }
+.charla .escena.compacta .eva-grande { width: 76px; height: 76px; }
+.charla .acciones-dicho { align-self: flex-end; margin-top: -4px; }
+.charla .eva-dice .acciones .btn-mini { min-width: 40px; }
+.aclaracion-local { align-self: flex-end; max-width: 84%; background: #eef6ff; border: 1px solid #cfe3fa; border-radius: 12px; padding: 6px 10px; font-size: 0.85rem; color: var(--tinta); }

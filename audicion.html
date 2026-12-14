@@ -56,6 +56,12 @@
     <p class="suave" id="estado-sesion"></p>
   </div>
 
+  <h2>0 · Voces de Microsoft Edge (nuevas · fase 1.4)</h2>
+  <p class="suave">Gratis, suenan aunque el iPhone esté en silencio y tardan menos de un segundo. Toca <b>Escuchar</b> en cada una (dicen la misma frase) y luego <b>Elegir esta</b> en la que más te guste. Tu elección queda guardada y se vuelve la voz de Eva.</p>
+  <div class="fila" style="margin:6px 0 10px"><label class="suave" for="frase-edge">Frase:</label> <select id="frase-edge"></select></div>
+  <div id="voces-edge"></div>
+  <p class="medida" id="edge-estado"></p>
+
   <h2>1 · Kokoro (gratis, funciona dentro del teléfono)</h2>
   <p class="suave">Voz abierta (licencia Apache‑2.0). No usa internet ni cuota después de descargarla, pero el teléfono tiene que «fabricar» cada frase. Las grabaciones de abajo se hicieron en una PC; el botón «Generar aquí» mide tu iPhone.</p>
   <div id="kokoro"></div>
@@ -120,6 +126,54 @@ try { if (tieneSesion) navigator.audioSession.type = 'playback'; } catch {}
 document.getElementById('estado-sesion').textContent = tieneSesion
   ? 'Este navegador permite pedir «sonar aunque esté en silencio» (audioSession = playback).'
   : 'Este navegador no tiene audioSession: el modo silencio puede callar el audio.';
+
+// ---------- Voces de Edge (fase 1.4): se piden al Worker «hi-voz» en el momento ----------
+const edgeTts = await import('./js/tts-edge.js');
+const store = await import('./js/store.js');
+const R_EDGE = { medidas: {}, eleccion: store.db().ajustes.vozEdge || null };
+function pintarEdge() {
+  const sel = document.getElementById('frase-edge');
+  sel.innerHTML = FRASES.map((f, i) => `<option value="${i}">${i + 1}. ${f.slice(0, 38)}…</option>`).join('');
+  const caja = document.getElementById('voces-edge');
+  caja.innerHTML = '';
+  const elegida = edgeTts.vozElegida();
+  for (const [id, nombre] of edgeTts.VOCES) {
+    const t = document.createElement('div');
+    t.className = 'tarjeta';
+    t.dataset.voz = id;
+    t.innerHTML = `<h3>${nombre} <span class="etiqueta">${id === elegida ? '✅ la voz de Eva' : ''}</span></h3><div class="fila"><button class="escuchar">▶ Escuchar</button><button class="principal elegir-edge">Elegir esta</button></div><div class="medida"></div>`;
+    const med = t.querySelector('.medida');
+    t.querySelector('.escuchar').onclick = async (ev) => {
+      const b = ev.currentTarget;
+      const frase = FRASES[Number(sel.value) || 0];
+      med.textContent = 'Pidiendo la voz…';
+      const t0 = performance.now();
+      try {
+        const blob = await edgeTts.sintetizar(frase, { voz: id, forzar: true });
+        const ms = Math.round(performance.now() - t0);
+        (R_EDGE.medidas[id] = R_EDGE.medidas[id] || []).push(ms);
+        med.textContent = `Llegó en ${(ms / 1000).toFixed(2)} s`;
+        tocar(URL.createObjectURL(blob), b);
+      } catch (e) {
+        med.textContent = `No se pudo: ${e.message}`;
+      }
+      actualizar();
+    };
+    t.querySelector('.elegir-edge').onclick = () => {
+      const d = store.db();
+      d.ajustes.vozEdge = id;
+      d.ajustes.motorVoz = 'edge';
+      store.guardar();
+      R_EDGE.eleccion = id;
+      document.getElementById('edge-estado').textContent = `Elegiste ${nombre.split(' ·')[0]}. Ya es la voz de Eva en este navegador. Toca «Copiar resultados» y pégalo en el chat para dejarla por defecto en todos lados.`;
+      pintarEdge();
+      actualizar();
+    };
+    caja.append(t);
+  }
+  if (!edgeTts.urlWorker()) document.getElementById('edge-estado').textContent = 'El servicio de voz de Edge todavía no está configurado.';
+}
+pintarEdge();
 
 const R = { aparato: navigator.userAgent, audioSession: tieneSesion ? navigator.audioSession.type : 'no existe', medidas: {}, silencio: {}, eleccion: null, kokoroCarga: null };
 const medidasPC = await fetch('audicion/medidas.json').then((r) => (r.ok ? r.json() : { voces: [] })).catch(() => ({ voces: [] }));
@@ -305,7 +359,9 @@ function actualizar() {
   pintarTabla();
   const txt = [
     `AUDICIÓN hi · ${new Date().toLocaleString()}`,
-    `Elección: ${R.eleccion || '(sin elegir)'}`,
+    `Voz de Edge elegida: ${R_EDGE.eleccion || '(sin elegir)'}`,
+    `Edge, ms por frase: ${JSON.stringify(R_EDGE.medidas)}`,
+    `Elección (audición anterior): ${R.eleccion || '(sin elegir)'}`,
     `Aparato: ${R.aparato}`,
     `audioSession: ${R.audioSession}`,
     `Kokoro carga: ${R.kokoroCarga || 'no se cargó'}${R.kokoroPaso ? ` · paso: ${R.kokoroPaso}` : ''}${R.kokoroPrevio ? ` · ${R.kokoroPrevio}` : ''}`,

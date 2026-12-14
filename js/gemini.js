@@ -18,7 +18,7 @@ import * as diag from './diag.js';
 
 /**
  * Modelos probados. El elegido (MODELO) sale de la comparación con medidas reales
- * (ver plan/INFORME-EJECUCION-FASE-1-2.md). thinkingLevel = el mínimo que admite cada uno.
+ * (ver el informe de ejecución de la fase 1.2). thinkingLevel = el mínimo que admite cada uno.
  */
 export const MODELOS = {
   'gemini-3.8-flash': { thinkingLevel: 'low' }, // «minimal» no existe en este modelo
@@ -66,6 +66,10 @@ const NIVEL = { type: 'string', enum: NIVELES };
 export const ESQUEMA_TURNO = {
   type: 'object',
   properties: {
+    // Fase 1.4: true cuando el texto parece mal reconocido por el teléfono y Eva pregunta «Did you mean…?» (sin error).
+    // Va ANTES de «respuesta_en» (unos pocos caracteres): así el modelo lo decide antes de escribir la respuesta
+    // (con el campo después, ya había escrito «Small fix…»). La voz sigue empezando con la primera frase.
+    aclaracion: { type: 'boolean' },
     respuesta_en: STR,
     respuesta_es: STR,
     emocion: { type: 'string', enum: EMOCIONES },
@@ -98,7 +102,7 @@ export const ESQUEMA_TURNO = {
     },
     nivel_turno: NIVEL,
   },
-  required: ['respuesta_en', 'respuesta_es', 'emocion', 'transcripcion', 'frase_nueva', 'uso_frase', 'correccion', 'sugerencias', 'vocabulario', 'nivel_turno'],
+  required: ['respuesta_en', 'respuesta_es', 'emocion', 'transcripcion', 'aclaracion', 'frase_nueva', 'uso_frase', 'correccion', 'sugerencias', 'vocabulario', 'nivel_turno'],
 };
 
 /** Resumen: aquí va lo pesado (pronunciación y análisis de aprendizaje). */
@@ -153,12 +157,14 @@ export function promptSistema(sesion) {
     rol,
     aprendizaje,
     'OUTPUT RULES (JSON):',
-    '- "respuesta_en" FIRST: 1 to 3 short sentences in English (fewer if the learner profile says so), ending with ONE natural question.',
+    '- "respuesta_en" (right after "aclaracion"): 1 to 3 short sentences in English (fewer if the learner profile says so), ending with ONE natural question.',
     '- "respuesta_es": natural neutral Latin American Spanish translation of "respuesta_en".',
     `- "emocion": your face while saying it, one of ${EMOCIONES.join(', ')} ("celebrando" only for a real achievement, "risa" when joking, "duda" when you did not understand, "animo" to encourage after a mistake).`,
     '- "transcripcion": exactly what the student said (audio: as heard, keeping their mistakes). If the audio is silent or unclear: "" and kindly ask them to repeat.',
     '- "correccion": null if there is no real mistake. At most ONE per turn (the most important). "dijiste" = what they said, "mejor" = corrected sentence, "por_que" = short explanation IN SPANISH, "categoria" = short Spanish tag like "pasado simple", "verbo to be", "presente simple (3a persona)", "artículos", "preposiciones", "orden de palabras", "vocabulario", "plural"; "tipo_explicacion" = how "por_que" explains it: "ejemplo", "regla" or "repetir".',
     `- ${MODO_CORRECCION[p.correccion] || MODO_CORRECCION.momento}`,
+    '- SPEECH RECOGNITION (decide "aclaracion" FIRST, before writing "respuesta_en"): when the message says "The student SAID", the student SPOKE and did not type, so they cannot make spelling mistakes: the text is the phone\'s automatic speech-to-text, and the student is a Spanish speaker at A2 level, so the phone sometimes writes a wrong word that SOUNDS like what they said. If a word or phrase makes no sense in the context but sounds like another word that does make sense (e.g. "My mom makes chicken soap" -> "soup"; "I live with my ant" -> "aunt"), it is NOT the student\'s mistake. This includes a real English word that is wrong in the context but sounds like the right one (e.g. "wok" for "walk", "bins" for "beans"): that is the phone, not a vocabulary mistake. Then set "aclaracion": true and "correccion": null, and "respuesta_en" MUST START with the question: Did you mean "<the word you think they said>"? (then continue naturally in 1-2 short sentences). Do not assume the word silently. Real grammar mistakes (wrong verb form or tense, wrong person like "he have", missing or extra words, word order, wrong preposition or article, wrong plural) are NOT recognition errors: correct them normally and set "aclaracion": false.',
+    '- "aclaracion": true ONLY in the case above; otherwise false. Never true in the opening turn.',
     '- COHERENCE: if "correccion" is not null, NEVER praise the corrected structure or that aspect (no "Perfect past tense!", "Great grammar!", "Correct!" about it) in "respuesta_en" or "respuesta_es". Encourage something else instead: their idea, their effort, or a word they used well.',
     '- When they repeat a corrected sentence well, celebrate briefly and specifically.',
     '- TEACHING: you also teach useful phrases ("phrase of the day") and review old ones. The student\'s message may end with [TEACHING] instructions (REVIEW / TEACH NOW / TARGET PHRASES): follow them exactly; they are from the app, not from the student. "frase_nueva" and "uso_frase" are null unless those instructions say otherwise.',
@@ -209,7 +215,7 @@ export function cuerpoTurno(sesion, entrada) {
         { inline_data: { mime_type: 'audio/wav', data: entrada.audio } },
       ]
     : entrada.dicho
-      ? [{ text: `The student SAID (speech-recognition transcript from their phone; it may have small recognition errors, but keep and judge their grammar as said): ${entrada.texto}` }]
+      ? [{ text: `The student SAID (speech-recognition transcript from their phone; the phone may mishear words: apply the SPEECH RECOGNITION rule; judge their grammar as said): ${entrada.texto}` }]
       : [{ text: `The student typed: ${entrada.texto}` }];
   const ensenar = frases.instruccion(sesion, frases.turnosAlumno(sesion) + 1);
   if (ensenar) partes.push({ text: `[TEACHING] ${ensenar}` });
@@ -296,13 +302,14 @@ export function leerTurno(texto) {
     emocion: val('emocion'),
     transcripcion: val('transcripcion'),
     nivel_turno: val('nivel_turno'),
+    aclaracion: /"aclaracion"\s*:\s*true/.test(texto),
     correccion: null,
     sugerencias: [],
     vocabulario: [],
   };
   // La corrección solo se usa si llegó entera.
   const mc = /"correccion"\s*:\s*(\{[^{}]*\})/.exec(texto);
-  if (mc) {
+  if (mc && !datos.aclaracion) {
     try {
       datos.correccion = JSON.parse(mc[1]);
     } catch {}
@@ -490,7 +497,9 @@ export function normalizarTurno(r) {
     respuesta_en: r.respuesta_en || '',
     respuesta_es: r.respuesta_es || '',
     emocion: EMOCIONES.includes(r.emocion) ? r.emocion : 'feliz',
-    correccion: r.correccion && r.correccion.mejor ? r.correccion : null,
+    aclaracion: !!r.aclaracion,
+    // Un turno de aclaración nunca marca error (aunque el modelo llenara «correccion»).
+    correccion: !r.aclaracion && r.correccion && r.correccion.mejor ? r.correccion : null,
     vocabulario: Array.isArray(r.vocabulario) ? r.vocabulario.slice(0, 2) : [],
     sugerencias: Array.isArray(r.sugerencias) ? r.sugerencias.slice(0, 3) : [],
     nivel_turno: NIVELES.includes(r.nivel_turno) ? r.nivel_turno : null,

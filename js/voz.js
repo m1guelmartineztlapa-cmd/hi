@@ -9,6 +9,7 @@
 import { db, apodo } from './store.js';
 import * as diag from './diag.js';
 import * as google from './tts-google.js';
+import * as edge from './tts-edge.js';
 
 const ss = () => window.speechSynthesis;
 
@@ -41,9 +42,9 @@ const motores = {};
 export function registrarMotor(nombre, motor) {
   motores[nombre] = motor;
 }
-// Motor elegido en Perfil (por defecto, la voz de Google). Si no está disponible (p. ej. sin clave), la del sistema.
+// Motor elegido en Perfil (por defecto, la voz de Edge desde la fase 1.4). Si no está disponible, la del sistema.
 export const motorActivo = () => {
-  const m = db().ajustes.motorVoz || 'google';
+  const m = db().ajustes.motorVoz || 'edge';
   const mot = motores[m];
   return m !== 'sistema' && mot && (!mot.disponible || mot.disponible()) ? m : 'sistema';
 };
@@ -53,6 +54,13 @@ let avisador = null;
 export function alUsarRespaldo(fn) {
   avisador = fn;
 }
+
+registrarMotor('edge', {
+  sintetizar: (frase) => edge.sintetizar(frase, { velocidad: velocidad() }),
+  disponible: () => !!edge.urlWorker(),
+  aviso: (e) => edge.avisoRespaldo(e),
+  velocidadPropia: true, // la velocidad la pone Edge (suena más natural que acelerar el audio)
+});
 
 registrarMotor('google', {
   sintetizar: (frase) => google.sintetizar(frase),
@@ -358,7 +366,7 @@ export class Cola {
     reproductor.onended = pasar;
     reproductor.onerror = pasar;
     reproductor.src = url;
-    reproductor.playbackRate = velocidad();
+    reproductor.playbackRate = motores[this.motor] && motores[this.motor].velocidadPropia ? 1 : velocidad();
     try {
       await reproductor.play();
     } catch (e) {
@@ -372,7 +380,7 @@ export class Cola {
         if (!this.avisada) {
           this.avisada = true;
           try {
-            avisador && avisador('Este navegador no pudo reproducir la voz de Google. Eva usa por ahora la voz del teléfono.', e);
+            avisador && avisador('Este navegador no pudo reproducir la voz elegida. Eva usa por ahora la voz del teléfono.', e);
           } catch {}
         }
         return this._sistema(f);

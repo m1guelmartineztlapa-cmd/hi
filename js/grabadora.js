@@ -4,11 +4,50 @@
 // el audio al altavoz y la voz de Eva vuelve a sonar.
 // Fase 1.2: se recorta el silencio del principio y del final antes de mandar (menos audio = respuesta antes).
 import * as diag from './diag.js';
+import { db } from './store.js';
 
 const TASA = 16000;
 const MAX_SEGUNDOS = 60;
 const UMBRAL_VOZ = 0.02; // nivel (RMS) a partir del cual consideramos que hay voz
-const SILENCIO_PARA_PARAR = 1.5; // segundos de silencio tras hablar
+// Segundos de silencio tras hablar para cortar (fase 1.4: ajustable en Perfil, 2 / 3 / 4 s; 3 s por defecto).
+export const OPCIONES_SILENCIO = [2, 3, 4];
+export const silencioParaParar = () => {
+  const v = Number(db().ajustes.silencio);
+  return OPCIONES_SILENCIO.includes(v) ? v : 3;
+};
+
+/**
+ * Detector de «terminó de hablar»: recibe trozos de audio crudo y llama a onSilencio UNA vez cuando,
+ * después de haber oído voz, lleva `segundos` seguidos por debajo del umbral. Separado para poder probarlo
+ * con audio simulado.
+ */
+export function crearDetectorSilencio({ segundos, tasa, onSilencio, umbral = UMBRAL_VOZ }) {
+  let hayVoz = false;
+  let silencio = 0;
+  let avisado = false;
+  return {
+    /** Procesa un trozo; devuelve su nivel (RMS). */
+    procesar(d) {
+      let suma = 0;
+      for (let i = 0; i < d.length; i++) suma += d[i] * d[i];
+      const rms = Math.sqrt(suma / d.length);
+      if (rms > umbral) {
+        hayVoz = true;
+        silencio = 0;
+      } else if (hayVoz) {
+        silencio += d.length / tasa;
+        if (silencio >= segundos && !avisado) {
+          avisado = true;
+          onSilencio && onSilencio();
+        }
+      }
+      return rms;
+    },
+    get hayVoz() {
+      return hayVoz;
+    },
+  };
+}
 
 let ctx = null;
 let flujo = null;
@@ -18,7 +57,6 @@ let trozos = [];
 let tasaOrigen = 44100;
 let tope = null;
 let hayVoz = false;
-let silencio = 0;
 
 // Sesión de audio de Safari (iOS 16.4+): la app la deja en «playback» para que Eva suene en silencio,
 // pero con «playback» iOS NO deja abrir el micrófono (InvalidStateError: AudioSession category is not
@@ -39,7 +77,7 @@ export const soportado = () => !!(navigator.mediaDevices && navigator.mediaDevic
 
 /**
  * Debe llamarse dentro del toque del usuario (requisito de iPhone).
- * onNivel(0..1) mueve el medidor; onSilencio() se llama tras ~1.5 s de silencio después de hablar.
+ * onNivel(0..1) mueve el medidor; onSilencio() se llama tras el silencio elegido en Perfil (3 s por defecto) después de hablar.
  */
 export async function empezar({ onNivel, onSilencio, onTope } = {}) {
   sesionGrabar();
@@ -60,30 +98,19 @@ export async function empezar({ onNivel, onSilencio, onTope } = {}) {
   nodo = ctx.createScriptProcessor(4096, 1, 1);
   trozos = [];
   hayVoz = false;
-  silencio = 0;
+  const segundos = silencioParaParar();
+  const detector = crearDetectorSilencio({ segundos, tasa: tasaOrigen, onSilencio });
   nodo.onaudioprocess = (e) => {
     const d = e.inputBuffer.getChannelData(0);
     trozos.push(new Float32Array(d));
-    let suma = 0;
-    for (let i = 0; i < d.length; i++) suma += d[i] * d[i];
-    const rms = Math.sqrt(suma / d.length);
+    const rms = detector.procesar(d);
+    hayVoz = detector.hayVoz;
     onNivel && onNivel(Math.min(1, rms * 8));
-    if (rms > UMBRAL_VOZ) {
-      hayVoz = true;
-      silencio = 0;
-    } else if (hayVoz) {
-      silencio += d.length / tasaOrigen;
-      if (silencio >= SILENCIO_PARA_PARAR && onSilencio) {
-        const f = onSilencio;
-        onSilencio = null; // una sola vez
-        f();
-      }
-    }
   };
   fuente.connect(nodo);
   nodo.connect(ctx.destination);
   tope = setTimeout(() => onTope && onTope(), MAX_SEGUNDOS * 1000);
-  diag.registrar('micro: grabando', { detalle: `tasa ${tasaOrigen} Hz` });
+  diag.registrar('micro: grabando', { detalle: `tasa ${tasaOrigen} Hz, corta tras ${segundos} s de silencio` });
 }
 
 async function cerrarContexto() {

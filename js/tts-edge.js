@@ -1,0 +1,110 @@
+// Voz de Eva con las voces neuronales de Microsoft Edge (fase 1.4), a través del Worker «hi-voz» de Cloudflare.
+// - 1 petición al Worker por frase (no es Gemini: no gasta el límite de Gemini).
+// - El Worker solo acepta peticiones de la app publicada y de localhost, y tiene tope diario.
+// - Audio MP3: sale por el <audio> único de voz.js, así suena con el iPhone en silencio.
+// - Si el Worker tarda más de 4 s o falla, voz.js usa la voz del teléfono para esa frase y el turno sigue.
+//   Tras un fallo el motor «descansa» un rato para no hacer esperar cada frase.
+import { db } from './store.js';
+
+// Dirección del Worker publicado (no es secreta: solo responde al sitio de la app).
+export const URL_WORKER = 'https://hi-voz.hi-voz.workers.dev/';
+// Para pruebas locales (wrangler dev) se puede cambiar sin tocar el código: localStorage «hi.urlVozEdge».
+export const urlWorker = () => localStorage.getItem('hi.urlVozEdge') || (URL_WORKER.includes('PENDIENTE') ? '' : URL_WORKER);
+
+const ESPERA_MAX = 4000;
+
+export const VOZ_POR_DEFECTO = 'en-US-AvaMultilingualNeural';
+// 6 voces femeninas en inglés (EE. UU.) para la audición.
+export const VOCES = [
+  ['en-US-AvaMultilingualNeural', 'Ava (multilingüe) · cálida'],
+  ['en-US-AvaNeural', 'Ava · clara'],
+  ['en-US-EmmaMultilingualNeural', 'Emma (multilingüe) · alegre'],
+  ['en-US-JennyNeural', 'Jenny · amable'],
+  ['en-US-AriaNeural', 'Aria · segura'],
+  ['en-US-MichelleNeural', 'Michelle · tranquila'],
+];
+
+export const vozElegida = () => {
+  const v = db().ajustes.vozEdge;
+  return VOCES.some(([id]) => id === v) ? v : VOZ_POR_DEFECTO;
+};
+
+export class ErrorTts extends Error {
+  constructor(tipo, mensaje) {
+    super(mensaje);
+    this.name = 'ErrorTts';
+    this.tipo = tipo; // 'sin-url' | 'limite' | 'red' | 'tiempo' | 'servicio' | 'origen' | 'descanso'
+  }
+}
+
+const MENSAJES = {
+  'sin-url': 'La voz de Edge no está configurada.',
+  origen: 'El servicio de voz no acepta este sitio.',
+  limite: 'La voz de Edge llegó a su tope de hoy.',
+  red: 'Sin conexión con la voz de Edge.',
+  tiempo: 'La voz de Edge tardó más de 4 s.',
+  servicio: 'La voz de Edge respondió con un error.',
+};
+
+let caido = null;
+const DESCANSO = { limite: 3600000, origen: Infinity, red: 20000, tiempo: 20000, servicio: 30000 };
+export const estadoMotor = () => (caido && caido.hasta > Date.now() ? caido.tipo : 'ok');
+export const reiniciar = () => (caido = null);
+
+const recientes = new Map();
+export const vaciarRecientes = () => recientes.clear();
+
+/** Convierte una frase en MP3 con la voz elegida. Lanza ErrorTts si no se puede. */
+export async function sintetizar(texto, { voz = vozElegida(), velocidad = 1, forzar = false } = {}) {
+  const url = urlWorker();
+  if (!url) throw new ErrorTts('sin-url', MENSAJES['sin-url']);
+  if (!forzar && estadoMotor() !== 'ok') throw new ErrorTts('descanso', `${MENSAJES[caido.tipo] || 'La voz de Edge falló hace poco.'} (en pausa)`);
+  const frase = String(texto || '').slice(0, 300);
+  const k = `${voz}|${velocidad}|${frase}`;
+  if (recientes.has(k)) return recientes.get(k);
+
+  const ctrl = new AbortController();
+  const reloj = setTimeout(() => ctrl.abort(), ESPERA_MAX);
+  let blob;
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texto: frase, voz, velocidad }),
+      signal: ctrl.signal,
+    });
+    if (!resp.ok) {
+      clearTimeout(reloj);
+      if (resp.status === 429) throw fallo('limite');
+      if (resp.status === 403) throw fallo('origen');
+      let msg = '';
+      try {
+        msg = (await resp.json()).error || '';
+      } catch {}
+      throw fallo('servicio', `${resp.status} ${msg}`.trim());
+    }
+    blob = await resp.blob();
+  } catch (e) {
+    clearTimeout(reloj);
+    if (e instanceof ErrorTts) throw e;
+    throw fallo(e && e.name === 'AbortError' ? 'tiempo' : 'red');
+  }
+  clearTimeout(reloj);
+  if (!blob || !blob.size) throw fallo('servicio', 'respuesta sin audio');
+  if (blob.type !== 'audio/mpeg') blob = new Blob([blob], { type: 'audio/mpeg' });
+  caido = null;
+  recientes.set(k, blob);
+  if (recientes.size > 20) recientes.delete(recientes.keys().next().value);
+  return blob;
+}
+
+function fallo(tipo, detalle = '') {
+  caido = { tipo, hasta: Date.now() + (DESCANSO[tipo] || 20000) };
+  return new ErrorTts(tipo, detalle ? `${MENSAJES[tipo]} (${String(detalle).slice(0, 120)})` : MENSAJES[tipo]);
+}
+
+/** Mensaje para el aviso cuando Eva tiene que usar la voz del teléfono. */
+export function avisoRespaldo(e) {
+  const motivo = ((e && e.message) || 'La voz de Edge falló.').replace(/ \(en pausa\)$/, '');
+  return `${motivo} Eva usa por ahora la voz del teléfono (con el iPhone en silencio no se oye).`;
+}

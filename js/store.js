@@ -40,6 +40,18 @@ function renombrar(v) {
   return v;
 }
 
+// Fase 1.4: la voz por defecto pasa a Edge. Quien tenía «Google» guardado sin clave de Google pasa a Edge.
+function ajustesMigrados(base, guardados) {
+  const a = { ...base, ...(guardados || {}) };
+  let hayClaveTts = false;
+  try {
+    hayClaveTts = !!localStorage.getItem('hi.claveTts');
+  } catch {}
+  if (a.motorVoz === 'google' && !hayClaveTts) delete a.motorVoz;
+  if (![2, 3, 4].includes(Number(a.silencio))) a.silencio = 3;
+  return a;
+}
+
 /** Lleva cualquier versión anterior a la actual, sin perder nada. */
 export function migrar(d) {
   if (!d || typeof d !== 'object') return vacio();
@@ -56,7 +68,7 @@ export function migrar(d) {
   return {
     ...base,
     ...d,
-    ajustes: { ...base.ajustes, ...d.ajustes },
+    ajustes: ajustesMigrados(base.ajustes, d.ajustes),
     aprendizaje: { ...base.aprendizaje, ...(d.aprendizaje || {}) },
     eva: { ...base.eva, ...(d.eva || {}) },
   };

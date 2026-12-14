@@ -1,4 +1,6 @@
 // Pantalla de conversación: Eva arriba, burbujas abajo, micrófono/teclear/Inspírame.
+// Fase 1.4: la charla es un historial de burbujas que se desplaza; Eva queda pequeña arriba (crece al tocarla)
+// y «Repetir» / «Corregir» van debajo del último turno hablado.
 // Cada acción (apertura, turno, resumen) hace UNA sola petición a Gemini.
 // Fase 1.2:
 // - Nunca se queda pegada: toda petición tiene límite de 20 s; al fallar, la burbuja queda
@@ -17,11 +19,14 @@ import { actualizarAprendizaje } from '../aprendizaje.js';
 import { guardarAnecdotas } from '../eva.js';
 import * as reco from '../reconocimiento.js';
 import * as frases from '../frases.js';
+import { cambioPorSonido } from '../homofonos.js';
 import { ir } from '../app.js';
 
 let s = null; // sesión en curso
 let ui = null;
 export let ultimoResumen = null;
+/** Sesión en curso (solo lectura; la usan las pruebas automáticas para revisar el historial). */
+export const sesionActual = () => s;
 
 const ICONO_MIC = '<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const ICONO_STOP = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>';
@@ -78,7 +83,7 @@ export function charla(id) {
       h('div', {}, h('strong', {}, `${esc.icono} ${esc.nombre}`), h('small', { class: 'suave objetivo' }, esc.objetivo)),
       h('div', { class: 'barra-acciones' }, h('button', { class: 'btn-mini', id: 'no-oigo', onclick: panelNoOigo, 'aria-label': 'No oigo a Eva' }, '🔇?'), h('button', { class: 'btn btn-secundario btn-chico', onclick: terminar, id: 'terminar' }, 'Terminar'))
     ),
-    h('div', { class: 'escena' }, avatar.el),
+    escenaCompacta(avatar),
     ui.lista,
     h(
       'div',
@@ -104,6 +109,18 @@ export function charla(id) {
   setTimeout(abrir, 0);
   setTimeout(() => ui && ui.avatar.gesto('saludar'), 250);
   return vista;
+}
+
+/** Eva pequeña arriba para dejar sitio al historial; al tocarla crece (y vuelve a encogerse con otro toque). */
+function escenaCompacta(avatar) {
+  const escena = h('div', { class: 'escena compacta', role: 'button', tabindex: '0', 'aria-label': 'Agrandar o achicar a Eva' }, avatar.el);
+  const alternar = () => {
+    escena.classList.toggle('compacta');
+    bajar();
+  };
+  escena.addEventListener('click', alternar);
+  escena.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), alternar()));
+  return escena;
 }
 
 /** Tarjeta discreta al empezar la primera charla del día. */
@@ -194,6 +211,7 @@ export function salirDeCharla() {
  * las frases. Devuelve los callbacks para gemini y funciones para cerrar o deshacer.
  */
 function respuestaEnCurso(medida) {
+  const yo = s; // si sales de la charla a mitad de respuesta, lo que llegue tarde no se pinta en la siguiente
   let burbuja = null;
   let escuchar = null;
   const dichas = [];
@@ -210,6 +228,7 @@ function respuestaEnCurso(medida) {
     },
   });
   const onFrase = (f) => {
+    if (!yo || !yo.viva || !ui) return;
     if (medida && medida.colaMs === undefined) medida.colaMs = Math.round(performance.now() - medida.t0);
     dichas.push(f);
     if (!burbuja) {
@@ -225,6 +244,7 @@ function respuestaEnCurso(medida) {
     opc: { onFrase, onEmocion },
     /** ensenanza: frase del día que Eva dice justo después de su respuesta (solo si el turno no trae corrección). */
     terminar(r, ensenanza) {
+      if (!yo || !yo.viva || !ui) return;
       if (!burbuja) ({ burbuja, escuchar } = burbujaEva()), ui.lista.append(burbuja);
       const completa = ensenanza ? { ...r, respuesta_en: `${r.respuesta_en} ${ensenanza.ensenanza_en}`, respuesta_es: `${r.respuesta_es} ${ensenanza.ensenanza_es || ''}`.trim() } : r;
       completarBurbujaEva(burbuja, escuchar, completa, cola);
@@ -275,7 +295,8 @@ async function enviar(entrada, burbuja) {
   ui.sugerencias.hidden = true;
   burbuja = burbuja || agregarMiBurbuja(entrada.audio ? '🎙 …' : entrada.dicho ? `🎙 ${entrada.texto}` : entrada.texto);
   marcarNoEnviada(burbuja, false);
-  if (entrada.dicho) {
+  const hablado = !!(entrada.dicho || entrada.audio);
+  if (hablado) {
     burbuja._foto = burbuja._foto || fotoTurno(yo);
     accionesDicho(burbuja, entrada);
   } else quitarAccionesDicho();
@@ -286,8 +307,17 @@ async function enviar(entrada, burbuja) {
   const medida = { tipo: entrada.audio ? 'voz' : entrada.dicho ? 'voz-reconocida' : 'texto', t0: entrada.tFin || performance.now(), segundosAudio: entrada.segundos };
   const resp = respuestaEnCurso(medida);
   try {
-    const r = await gemini.turno(yo, entrada, { onEspera: mostrarEspera, senal: ctrl.signal, ...resp.opc });
+    let r = await gemini.turno(yo, entrada, { onEspera: mostrarEspera, senal: ctrl.signal, ...resp.opc });
     if (!yo.viva) return;
+    // Red de seguridad (fase 1.4): si hablaste y la «corrección» solo cambia una palabra por otra que suena igual,
+    // fue el teléfono el que oyó mal: no cuenta como error tuyo.
+    if (hablado && !entrada.corregido && r.correccion && !r.aclaracion) {
+      const son = cambioPorSonido(r.correccion.dijiste, r.correccion.mejor);
+      if (son) {
+        diag.registrar(`aclaración: «${son.de}» → «${son.a}» suena igual; no cuenta como error`);
+        r = { ...r, aclaracion: true, aclaracionLocal: son, correccion: null };
+      }
+    }
     registrarMedida(medida, r);
     const texto = entrada.dicho ? entrada.texto : r.transcripcion || (entrada.audio ? '(no se entendió el audio)' : entrada.texto);
     burbuja.querySelector('.texto').textContent = entrada.dicho ? `🎙 ${texto}` : texto;
@@ -296,6 +326,7 @@ async function enviar(entrada, burbuja) {
       yo.hablados++;
       yo.audios = [...yo.audios, entrada.audio || entrada.audioResumen].filter(Boolean).slice(-3); // para la pronunciación en el resumen
     }
+    if (r.aclaracionLocal) burbuja.after(h('div', { class: 'aclaracion-local' }, `¿Quisiste decir «${r.aclaracionLocal.a}»? Puede que el teléfono oyera «${r.aclaracionLocal.de}»: no cuenta como error.`));
     if (r.correccion) {
       yo.correcciones.push(r.correccion);
       registrarError(r.correccion);
@@ -320,9 +351,9 @@ async function enviar(entrada, burbuja) {
     // Si hay corrección, se aplaza y se vuelve a pedir en el turno siguiente.
     let ensenanza = null;
     if (r.frase_nueva) {
-      if (r.correccion) {
+      if (r.correccion || r.aclaracion) {
         yo.frasesAplazadas = (yo.frasesAplazadas || 0) + 1;
-        diag.registrar(`frase: «${r.frase_nueva.en}» aplazada (el turno trae corrección)`);
+        diag.registrar(`frase: «${r.frase_nueva.en}» aplazada (el turno trae ${r.aclaracion ? 'aclaración' : 'corrección'})`);
       } else if (r.frase_nueva.ensenanza_en) ensenanza = r.frase_nueva;
     }
     yo.turnos.push({ quien: 'eva', texto: ensenanza ? `${r.respuesta_en} ${ensenanza.ensenanza_en}` : r.respuesta_en, es: r.respuesta_es, sugerencias: r.sugerencias });
@@ -336,6 +367,8 @@ async function enviar(entrada, burbuja) {
         bajar();
       }
     }
+    // «Repetir» / «Corregir» bajan debajo de la respuesta de Eva: quedan bajo el último turno.
+    if (hablado) accionesDicho(burbuja, { ...entrada, texto });
     reaccionar(r, celebrar);
   } catch (e) {
     resp.deshacer();
@@ -357,6 +390,7 @@ function registrarMedida(medida, r) {
   medida.transcripcion = r.transcripcion;
   medida.respuesta = r.respuesta_en;
   medida.correccion = r.correccion;
+  medida.aclaracion = !!r.aclaracion;
   medida.emocion = r.emocion;
   medidas.push(medida);
   if (medida.tipo !== 'texto' && medida.tipo !== 'apertura') {
@@ -392,7 +426,8 @@ function accionesDicho(burbuja, entrada) {
     h('button', { type: 'button', class: 'btn-mini', id: 'corregir-dicho', onclick: () => deshacerDicho(burbuja, 'corregir', entrada) }, '✏️ Corregir'),
     h('button', { type: 'button', class: 'btn-mini', id: 'repetir-dicho', onclick: () => deshacerDicho(burbuja, 'repetir', entrada) }, '🔁 Repetir')
   );
-  burbuja.append(caja);
+  ui.lista.append(caja); // al final de la lista: debajo del último turno
+  bajar();
 }
 
 function quitarAccionesDicho() {
@@ -436,7 +471,7 @@ function deshacerDicho(burbuja, modo, entrada) {
   if (modo === 'corregir') {
     yo.corrigiendo = true;
     alternarTeclado(true);
-    ui.textoEntrada.value = entrada.texto;
+    ui.textoEntrada.value = entrada.texto || '';
     ui.textoEntrada.placeholder = 'Corrige lo que dijiste y toca Enviar';
     crecer(ui.textoEntrada);
     ui.textoEntrada.focus();
@@ -683,7 +718,7 @@ function reaccionar(r, celebrar) {
   if (!ui) return;
   const a = ui.avatar;
   if (celebrar) return a.gesto('celebrar');
-  if (r.correccion) return a.gesto('duda');
+  if (r.correccion || r.aclaracion) return a.gesto('duda');
   if (r.emocion === 'risa') return a.gesto('reir');
   if (r.emocion === 'sorprendida') return a.gesto('sorpresa');
   if (r.emocion === 'celebrando') return a.gesto('pulgar');

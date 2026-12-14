@@ -4,6 +4,8 @@ import { PREGUNTAS, etiqueta } from '../datos.js';
 import { db, guardar, guardarPerfil, leerClave, borrarClave, exportar, validarRespaldo, importar, borrarTodo, rachaActual, modoDemo } from '../store.js';
 import { vocesIngles, mejorVoz, hablar, desbloquear, motorActivo, alUsarRespaldo } from '../voz.js';
 import * as google from '../tts-google.js';
+import * as edge from '../tts-edge.js';
+import { OPCIONES_SILENCIO, silencioParaParar } from '../grabadora.js';
 import { puntos, olvidar } from '../aprendizaje.js';
 import { bloqueClave } from './onboarding.js';
 import { ir } from '../app.js';
@@ -61,13 +63,17 @@ export function perfil(sub) {
     window.speechSynthesis.addEventListener('voiceschanged', repintar);
   }
   const actual = mejorVoz();
+  // Fase 1.4: Edge por defecto; Google solo aparece si hay clave de Google; el teléfono siempre.
+  const hayGoogle = !!google.leerClaveTts();
+  const motorGuardado = d.ajustes.motorVoz === 'google' && !hayGoogle ? 'edge' : d.ajustes.motorVoz || 'edge';
   const selMotor = selector(
     'Voz de Eva',
-    [['google', 'Voz de Google (natural, suena en silencio)'], ['sistema', 'Voz del teléfono']],
-    d.ajustes.motorVoz || 'google',
+    [['edge', 'Voz de Edge (natural, suena en silencio)'], ...(hayGoogle ? [['google', 'Voz de Google (con tu clave)']] : []), ['sistema', 'Voz del teléfono']],
+    motorGuardado,
     (v) => {
       d.ajustes.motorVoz = v;
       guardar();
+      mostrarSelectores();
       probarVoz();
     }
   );
@@ -78,6 +84,28 @@ export function perfil(sub) {
     probarVoz();
   });
   selGoogle.querySelector('select').id = 'voz-google';
+  const selEdge = selector('Voz de Edge', edge.VOCES, edge.vozElegida(), (v) => {
+    d.ajustes.vozEdge = v;
+    guardar();
+    probarVoz();
+  });
+  selEdge.querySelector('select').id = 'voz-edge';
+  const mostrarSelectores = () => {
+    const m = d.ajustes.motorVoz || 'edge';
+    selEdge.hidden = m !== 'edge';
+    selGoogle.hidden = m !== 'google';
+  };
+  mostrarSelectores();
+  const selSilencio = selector(
+    'Eva espera antes de contestar',
+    OPCIONES_SILENCIO.map((n) => [String(n), `${n} s de silencio${n === 3 ? ' (recomendado)' : n === 2 ? ' (más rápido)' : ' (más tiempo para pensar)'}`]),
+    String(silencioParaParar()),
+    (v) => {
+      d.ajustes.silencio = Number(v);
+      guardar();
+    }
+  );
+  selSilencio.querySelector('select').id = 'silencio';
   const selVoz = selector(
     'Voz del teléfono (respaldo)',
     voces.length ? voces.map((v) => [v.name, `${v.name} · ${v.lang}${v.localService ? '' : ' · en línea'}`]) : [['', 'Voz del sistema (en-US)']],
@@ -91,6 +119,8 @@ export function perfil(sub) {
   selVoz.querySelector('select').id = 'voz';
   const vozActual = h('p', { class: 'suave pequeno', id: 'voz-actual' }, actual ? `Ahora suena: «${actual.name}» (${actual.lang})` : 'No hay voces en inglés en este dispositivo.');
   const textoVozActual = () => {
+    if (motorActivo() === 'edge') return `Ahora suena: voz de Edge «${(edge.VOCES.find(([id]) => id === edge.vozElegida()) || [, ''])[1].split(' ·')[0]}». Si falla, la del teléfono.`;
+    if ((d.ajustes.motorVoz || 'edge') === 'edge') return 'La voz de Edge no está configurada todavía: Eva usa la voz del teléfono.';
     if (motorActivo() === 'google') return `Ahora suena: voz de Google «${google.vozElegida().replace('en-US-Chirp3-HD-', '')}». Si falla, la del teléfono.`;
     const v = mejorVoz();
     const pre = (d.ajustes.motorVoz || 'google') === 'google' ? 'Falta la clave de la voz de Google. ' : '';
@@ -167,18 +197,27 @@ export function perfil(sub) {
         }),
         ' Respuesta rápida: el teléfono escribe lo que dices y Eva contesta en ~1 s (si lo apagas, Eva escucha el audio: más lento)'
       ),
+      selSilencio,
       selMotor,
+      selEdge,
       selGoogle,
       selVoz,
       h('label', { class: 'etiqueta-campo' }, 'Velocidad de la voz ', velTxt),
       vel,
       vozActual,
       h('button', { class: 'btn btn-secundario', id: 'probar-voz', onclick: probarVoz }, '🔊 Probar voz'),
-      h('p', { class: 'suave pequeno' }, 'Elige una voz de la lista: Eva dice una frase con ella para que la compares con el oído. La voz del teléfono solo se usa si la de Google falla o no hay clave (y con el iPhone en silencio no se oye).'),
+      h('p', { class: 'suave pequeno' }, 'Elige una voz de la lista: Eva dice una frase con ella para que la compares con el oído. La voz del teléfono solo se usa si la elegida falla (y con el iPhone en silencio no se oye).'),
       h('div', { class: 'nota pequeno', id: 'voz-mejorada' }, h('strong', {}, 'Voz más natural gratis (iPhone): '), 'Ajustes › Accesibilidad › Contenido leído › Voces › Inglés › elige «Ava (Premium)» o «Ava (Mejorada)» y descárgala. hi la usa sola si la encuentra; si no, elígela aquí en «Voz de Eva».')
     ),
 
-    tarjetaClaveTts(probarVoz),
+    // Al guardar una clave de Google que funciona, aparece «Voz de Google» en el selector (el flujo de Google sigue igual).
+    tarjetaClaveTts(() => {
+      const sm = selMotor.querySelector('select');
+      if (!sm.querySelector('option[value="google"]')) sm.querySelector('option[value="sistema"]').before(h('option', { value: 'google' }, 'Voz de Google (con tu clave)'));
+      sm.value = d.ajustes.motorVoz || 'edge';
+      mostrarSelectores();
+      probarVoz();
+    }),
 
     h(
       'div',
