@@ -106,7 +106,7 @@ export const etiqueta = (preguntaId, valor) => {
 
 export const ESCENARIOS = [
   {
-    id: 'restaurante', icono: '🍽️', nombre: 'Restaurante',
+    id: 'restaurante', minutos: 6, categoria: 'Comida', icono: '🍽️', nombre: 'Restaurante',
     objetivo: 'Pedir comida y bebida, preguntar por un plato y pedir la cuenta.',
     eva: 'mesera de un restaurante',
     tu: 'cliente que quiere cenar',
@@ -114,7 +114,7 @@ export const ESCENARIOS = [
     rolTu: 'a customer who wants to have dinner',
   },
   {
-    id: 'aeropuerto', icono: '✈️', nombre: 'Aeropuerto',
+    id: 'aeropuerto', minutos: 5, categoria: 'Viajes', icono: '✈️', nombre: 'Aeropuerto',
     objetivo: 'Documentar tu maleta, pedir tu asiento y preguntar por la puerta de embarque.',
     eva: 'empleada del mostrador de la aerolínea',
     tu: 'pasajero que va a documentar',
@@ -122,7 +122,7 @@ export const ESCENARIOS = [
     rolTu: 'a passenger checking in for a flight',
   },
   {
-    id: 'hotel', icono: '🏨', nombre: 'Hotel',
+    id: 'hotel', minutos: 5, categoria: 'Viajes', icono: '🏨', nombre: 'Hotel',
     objetivo: 'Registrarte, preguntar por el desayuno y resolver un problema en tu cuarto.',
     eva: 'recepcionista del hotel',
     tu: 'huésped que llega',
@@ -130,7 +130,7 @@ export const ESCENARIOS = [
     rolTu: 'a guest arriving at the hotel',
   },
   {
-    id: 'entrevista', icono: '💼', nombre: 'Entrevista de trabajo',
+    id: 'entrevista', minutos: 8, categoria: 'Trabajo', icono: '💼', nombre: 'Entrevista de trabajo',
     objetivo: 'Presentarte, hablar de tu experiencia y de tus fortalezas.',
     eva: 'entrevistadora',
     tu: 'candidato al puesto',
@@ -138,7 +138,7 @@ export const ESCENARIOS = [
     rolTu: 'a job candidate',
   },
   {
-    id: 'medico', icono: '🩺', nombre: 'Médico',
+    id: 'medico', minutos: 6, categoria: 'Salud', icono: '🩺', nombre: 'Médico',
     objetivo: 'Explicar qué te duele, desde cuándo, y entender las indicaciones.',
     eva: 'doctora',
     tu: 'paciente',
@@ -146,7 +146,7 @@ export const ESCENARIOS = [
     rolTu: 'a patient who feels sick',
   },
   {
-    id: 'compras', icono: '🛍️', nombre: 'Compras',
+    id: 'compras', minutos: 5, categoria: 'Compras', icono: '🛍️', nombre: 'Compras',
     objetivo: 'Preguntar precios y tallas, y pagar en una tienda de ropa.',
     eva: 'vendedora de una tienda de ropa',
     tu: 'cliente',
@@ -154,7 +154,7 @@ export const ESCENARIOS = [
     rolTu: 'a customer looking for clothes',
   },
   {
-    id: 'llamada', icono: '📞', nombre: 'Llamada telefónica',
+    id: 'llamada', minutos: 6, categoria: 'Trabajo', icono: '📞', nombre: 'Llamada telefónica',
     objetivo: 'Hacer una cita por teléfono: decir tu nombre, deletrearlo y elegir día y hora.',
     eva: 'recepcionista que contesta el teléfono',
     tu: 'persona que llama para hacer una cita',
@@ -162,7 +162,7 @@ export const ESCENARIOS = [
     rolTu: 'a caller who wants to book an appointment',
   },
   {
-    id: 'smalltalk', icono: '☕', nombre: 'Small talk',
+    id: 'smalltalk', minutos: 4, categoria: 'Social', icono: '☕', nombre: 'Small talk',
     objetivo: 'Charlar con alguien que acabas de conocer: de dónde eres, a qué te dedicas, tus gustos.',
     eva: 'persona que conoces en una fiesta',
     tu: 'tú mismo',

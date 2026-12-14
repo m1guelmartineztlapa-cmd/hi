@@ -1,10 +1,11 @@
 // Service worker: guarda la interfaz para que abra rápido y sin conexión.
 // Nunca guarda ni intercepta las llamadas a Gemini ni a la voz de Edge (son de otro dominio).
-const VERSION = 'hi-v1-5-0';
+const VERSION = 'hi-v1-6-0';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/diag.js', 'js/util.js', 'js/store.js', 'js/datos.js', 'js/gemini.js', 'js/demo.js',
-  'js/grabadora.js', 'js/voz.js', 'js/tts-google.js', 'js/tts-edge.js', 'js/frases.js', 'js/avatar.js', 'js/eva.js', 'js/aprendizaje.js', 'js/reconocimiento.js', 'js/homofonos.js', 'js/sabrina.js', 'js/tutoras.js', 'js/repeticion.js',
+  'js/grabadora.js', 'js/voz.js', 'js/tts-google.js', 'js/tts-edge.js', 'js/frases.js', 'js/avatar.js', 'js/eva.js', 'js/aprendizaje.js', 'js/reconocimiento.js', 'js/homofonos.js', 'js/sabrina.js', 'js/tutoras.js',
+  'js/iconos.js', 'js/repeticion.js',
   'js/pantallas/onboarding.js', 'js/pantallas/inicio.js', 'js/pantallas/hablar.js',
   'js/pantallas/charla.js', 'js/pantallas/resumen.js', 'js/pantallas/perfil.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',

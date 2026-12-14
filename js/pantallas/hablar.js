@@ -5,6 +5,7 @@ import { desbloquear } from '../voz.js';
 import { ir } from '../app.js';
 import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js';
 import { Avatar } from '../avatar.js';
+import { icono } from '../iconos.js';
 
 /** Fase 1.5: chip con la tutora elegida; al tocarlo se cambia (Eva ⇄ Sabrina) y se guarda. */
 function chipTutora(alCambiar) {
@@ -27,7 +28,7 @@ function chipTutora(alCambiar) {
     },
     mini.el,
     h('span', {}, h('small', { class: 'suave' }, 'Tu tutora'), h('br'), h('strong', {}, t.NOMBRE), h('small', { class: 'suave' }, ` · ${t.DESCRIPCION}`)),
-    h('span', { class: 'chip-cambiar' }, 'Cambiar ⇄')
+    h('span', { class: 'chip-cambiar' }, 'Cambiar', icono('cambiar'))
   );
 }
 
@@ -37,43 +38,44 @@ export function hablar() {
 }
 
 function pantallaHablar() {
-  const nombre = tutora().NOMBRE;
+  const t = tutora();
   const abrir = (id) => {
     desbloquear(true); // iPhone: Eva saluda dentro del toque y así se habilita la voz
     ir(`#/charla/${id}`);
   };
+  const av = new Avatar('chico', t.ID);
+  if (t.ID === 'sabrina') av.antifaz(true);
+  av.destruir();
   return h(
     'section',
     { class: 'pantalla hablar' },
-    h('header', { class: 'cabecera' }, h('h1', {}, 'Hablar')),
+    h('header', { class: 'cabecera' }, h('h1', { class: 'titulo-grande' }, 'Hablar')),
     chipTutora(() => {
       const nueva = pantallaHablar();
       document.querySelector('.pantalla.hablar').replaceWith(nueva);
     }),
+    // Fase 1.6: la charla libre como cartel grande, a un toque (el micrófono dice «empieza ya»).
     h(
       'button',
-      { class: 'tarjeta escenario libre', onclick: () => abrir('libre'), dataset: { escenario: 'libre' } },
-      h('span', { class: 'emoji' }, LIBRE.icono),
-      h('span', {}, h('strong', {}, LIBRE.nombre), h('br'), h('small', { class: 'suave' }, LIBRE.objetivo))
+      { class: `tarjeta escenario libre heroe-libre tutora-${t.ID}`, onclick: () => abrir('libre'), dataset: { escenario: 'libre' } },
+      h('span', { class: 'heroe-libre-texto' }, h('strong', {}, LIBRE.nombre), h('small', {}, `Habla de lo que quieras con ${t.NOMBRE}: tu día, tus gustos, tus planes.`)),
+      av.el,
+      h('span', { class: 'mic-redondo' }, icono('mic'))
     ),
-    h('h2', {}, 'Practicar una situación'),
+    h('h2', { class: 'titulo-seccion-solo' }, 'Practicar una situación'),
     h(
       'div',
-      { class: 'lista' },
+      { class: 'rejilla-escenarios' },
       ESCENARIOS.map((e) =>
         h(
           'button',
-          { class: 'tarjeta escenario', onclick: () => abrir(e.id), dataset: { escenario: e.id } },
-          h('span', { class: 'emoji' }, e.icono),
-          h(
-            'span',
-            {},
-            h('strong', {}, e.nombre),
-            h('br'),
-            h('small', { class: 'suave' }, e.objetivo),
-            h('br'),
-            h('small', { class: 'roles' }, `${nombre}: ${e.eva} · Tú: ${e.tu}`)
-          )
+          { class: 'tarjeta escenario celda', onclick: () => abrir(e.id), dataset: { escenario: e.id }, title: `${t.NOMBRE}: ${e.eva} · Tú: ${e.tu}` },
+          h('span', { class: 'emoji-circulo' }, e.icono),
+          h('small', { class: 'categoria' }, e.categoria),
+          h('strong', {}, e.nombre),
+          h('small', { class: 'objetivo-corto' }, e.objetivo),
+          h('small', { class: 'roles' }, `Tú: ${e.tu}`),
+          h('span', { class: 'pie-celda' }, h('small', { class: 'duracion' }, icono('reloj'), `${e.minutos} min`), icono('flecha', 'ico-flecha'))
         )
       )
     )

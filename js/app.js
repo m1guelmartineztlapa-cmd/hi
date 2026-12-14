@@ -1,5 +1,6 @@
 // Arranque y navegación (rutas con #). Cada pantalla es una función que devuelve su HTML.
 import { h } from './util.js';
+import { icono } from './iconos.js';
 import { db } from './store.js';
 import * as onb from './pantallas/onboarding.js';
 import { inicio } from './pantallas/inicio.js';
@@ -51,10 +52,10 @@ function pintar() {
 
 pestanas.append(
   ...[
-    ['inicio', 'Inicio', '⌂'],
-    ['hablar', 'Hablar', '🎙'],
-    ['perfil', 'Perfil', '☺'],
-  ].map(([id, txt, ic]) => h('a', { href: `#/${id}`, dataset: { pestana: id } }, h('span', { class: 'pestana-icono', 'aria-hidden': 'true' }, ic), h('span', {}, txt)))
+    ['inicio', 'Inicio'],
+    ['hablar', 'Hablar'],
+    ['perfil', 'Perfil'],
+  ].map(([id, txt]) => h('a', { href: `#/${id}`, dataset: { pestana: id } }, icono(id, 'pestana-icono'), h('span', {}, txt)))
 );
 
 window.addEventListener('hashchange', pintar);

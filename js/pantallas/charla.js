@@ -23,6 +23,7 @@ import * as reco from '../reconocimiento.js';
 import * as frases from '../frases.js';
 import { cambioPorSonido } from '../homofonos.js';
 import { ir } from '../app.js';
+import { icono } from '../iconos.js';
 
 let s = null; // sesión en curso
 let ui = null;
@@ -86,8 +87,10 @@ export function charla(id) {
     h(
       'header',
       { class: 'barra-charla' },
-      h('div', {}, h('strong', {}, `${esc.icono} ${esc.nombre}`), h('small', { class: 'suave objetivo' }, esc.objetivo)),
-      h('div', { class: 'barra-acciones' }, h('button', { class: 'btn-mini', id: 'no-oigo', onclick: panelNoOigo, 'aria-label': 'No oigo a Eva' }, '🔇?'), h('button', { class: 'btn btn-secundario btn-chico', onclick: terminar, id: 'terminar' }, 'Terminar'))
+      // Fase 1.6: como una videollamada de iPhone: cerrar a la izquierda, título al centro, sonido a la derecha.
+      h('button', { class: 'btn-redondo', onclick: terminar, id: 'terminar', 'aria-label': 'Terminar la charla y ver el resumen' }, icono('cerrar')),
+      h('div', { class: 'titulo-charla' }, h('strong', {}, `${esc.icono} ${esc.nombre}`), h('small', { class: 'objetivo' }, esc.objetivo)),
+      h('div', { class: 'barra-acciones' }, h('button', { class: 'btn-redondo', id: 'no-oigo', onclick: panelNoOigo, 'aria-label': 'No oigo a la tutora' }, icono('sonido')))
     ),
     escenaCompacta(avatar),
     ui.lista,
@@ -100,9 +103,9 @@ export function charla(id) {
       h(
         'div',
         { class: 'fila-controles' },
-        h('button', { class: 'btn-lateral', id: 'inspirame', onclick: alternarSugerencias }, h('span', { 'aria-hidden': 'true' }, '💡'), h('small', {}, 'Inspírame')),
+        h('button', { class: 'btn-lateral', id: 'teclear', onclick: alternarTeclado }, icono('teclado'), h('small', {}, 'Teclear')),
         h('div', { class: 'mic-caja' }, ui.mic, ui.micTxt),
-        h('button', { class: 'btn-lateral', id: 'teclear', onclick: alternarTeclado }, h('span', { 'aria-hidden': 'true' }, '⌨'), h('small', {}, 'Teclear'))
+        h('button', { class: 'btn-lateral', id: 'inspirame', onclick: alternarSugerencias }, icono('idea'), h('small', {}, 'Inspírame'))
       )
     )
   );
@@ -516,7 +519,8 @@ async function enviar(entrada, burbuja) {
       yo.correcciones.push(r.correccion);
       registrarError(r.correccion);
       const modo = db().perfil.correccion;
-      if (modo === 'momento' || !modo || (modo === 'importantes' && r.correccion.importancia === 'alta')) {
+      // Fase 1.6: con la fórmula «dilo» en pantalla, la tarjeta Dijiste/Mejor sobra (dice lo mismo).
+      if (!resp.bucle && (modo === 'momento' || !modo || (modo === 'importantes' && r.correccion.importancia === 'alta'))) {
         burbuja.after(tarjetaQuickFix(r.correccion));
       }
     }

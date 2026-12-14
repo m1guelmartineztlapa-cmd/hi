@@ -518,3 +518,191 @@ details.tarjeta summary { min-height: 44px; display: flex; align-items: center; 
 .chip-tutora > span:nth-child(2) { flex: 1; }
 .chip-cambiar { font-size: 0.85rem; font-weight: 700; color: var(--principal); white-space: nowrap; }
 .en-vivo strong { font-size: 1.05rem; }
+
+/* ======================================================================
+   Fase 1.6: aspecto de app de iPhone (estructura tipo app de tutores, arte y marca propios).
+   Fondo agrupado gris de iOS, tarjetas blancas sin borde, títulos grandes, barra de pestañas translúcida,
+   iconos de línea y la charla como videollamada (tutora arriba sobre fondo oscuro, hoja blanca abajo).
+   ====================================================================== */
+:root {
+  --fondo: #f2f2f7;
+  --tarjeta: #ffffff;
+  --borde: rgba(60, 60, 67, 0.13);
+  --separador: rgba(60, 60, 67, 0.18);
+  --tinta: #1c1c1e;
+  --suave: #6c6c70;
+  --relleno: #f2f2f7;
+  --radio: 20px;
+  --sombra: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.04);
+  --noche-1: #1e1733;
+  --noche-2: #3a2557;
+  --noche-3: #6b3a5e;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+}
+.tarjeta { border: 0; box-shadow: var(--sombra); }
+.btn-secundario { background: var(--tarjeta); border-color: transparent; box-shadow: var(--sombra); }
+.campo { border: 0; background: var(--tarjeta); box-shadow: inset 0 0 0 1px var(--borde); border-radius: 12px; }
+.campo:focus { box-shadow: inset 0 0 0 2px var(--principal); }
+.opcion { border: 2px solid transparent; box-shadow: var(--sombra); }
+.chip { border-color: transparent; box-shadow: inset 0 0 0 1px var(--borde); }
+.ico { display: inline-flex; width: 24px; height: 24px; flex: none; }
+.ico svg { width: 100%; height: 100%; }
+
+/* Títulos grandes de iOS */
+.titulo-grande { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin: 6px 0 2px; }
+.subtitulo { margin: 0 0 16px; color: var(--suave); font-size: 1.02rem; }
+.titulo-seccion { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 2px 10px; }
+.titulo-seccion h2, .titulo-seccion-solo { font-size: 1.3rem; font-weight: 750; letter-spacing: -0.01em; margin: 0; }
+.titulo-seccion-solo { margin: 24px 2px 10px; }
+.enlace { border: 0; background: none; color: var(--principal); font-weight: 600; font-size: 1rem; min-height: 44px; padding: 0 2px; }
+
+/* Barra de pestañas translúcida */
+.pestanas {
+  background: rgba(249, 249, 249, 0.82); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid rgba(0, 0, 0, 0.22); padding: 4px 8px calc(var(--inf) + 2px);
+}
+.pestanas a { min-height: 49px; font-size: 0.66rem; font-weight: 600; gap: 2px; color: #8e8e93; letter-spacing: 0; }
+.pestanas a.activa { color: var(--principal); }
+.pestana-icono { width: 27px; height: 27px; }
+.pestanas a.activa .pestana-icono svg * { stroke-width: 2.4; }
+
+/* Inicio */
+.barra-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 6px; }
+.pildora {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 12px; border-radius: 999px;
+  background: var(--tarjeta); box-shadow: var(--sombra); font-weight: 700; font-size: 0.92rem;
+}
+.fila-pildoras { display: inline-flex; align-items: center; gap: 6px; }
+.marca-chica { font-size: 1.35rem; }
+.heroe-tutora {
+  position: relative; border-radius: 28px; padding: 18px 18px 14px; margin: 4px 0 14px; color: #fff; text-align: center;
+  background: radial-gradient(120% 80% at 50% 0%, var(--noche-3) 0%, var(--noche-2) 45%, var(--noche-1) 100%);
+  box-shadow: 0 12px 30px rgba(30, 23, 51, 0.28); touch-action: pan-y; overflow: hidden;
+}
+.heroe-tutora.tutora-sabrina { background: radial-gradient(120% 80% at 50% 0%, #8a4a2a 0%, #4a2a52 50%, #1e1733 100%); }
+.heroe-escena { display: flex; justify-content: center; }
+.heroe-escena .eva-grande { width: 178px; height: 178px; }
+.heroe-nombre { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 14px; }
+.heroe-nombre strong { font-size: 1.45rem; letter-spacing: -0.01em; }
+.heroe-nombre span { color: rgba(255, 255, 255, 0.72); font-size: 0.92rem; }
+.btn-heroe {
+  width: 100%; min-height: 56px; border-radius: 16px; background: #fff; color: var(--tinta); font-size: 1.08rem; font-weight: 700;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+.btn-heroe .ico { color: var(--principal); }
+.puntos { display: flex; justify-content: center; gap: 4px; margin-top: 8px; }
+.punto { width: 28px; height: 28px; border: 0; background: none; padding: 0; position: relative; }
+.punto::after { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: rgba(255, 255, 255, 0.4); transition: width 0.2s; }
+.punto.activo::after { background: #fff; width: 18px; margin-left: -9px; border-radius: 4px; }
+.meta-hoy { display: flex; align-items: center; gap: 14px; }
+.anillo {
+  --lleno: 0; width: 58px; height: 58px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: conic-gradient(var(--principal) calc(var(--lleno) * 1%), #e5e5ea 0);
+}
+.anillo span { width: 44px; height: 44px; border-radius: 50%; background: var(--tarjeta); display: grid; place-items: center; font-weight: 800; }
+.meta-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.meta-texto .progreso-nivel { font-weight: 500; color: var(--suave); font-size: 0.9rem; }
+.carrusel {
+  display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 10px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.carrusel::-webkit-scrollbar { display: none; }
+.mini-escenario {
+  flex: 0 0 146px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  margin: 0; padding: 14px; min-height: 150px; border: 0;
+}
+.mini-escenario strong { font-size: 0.98rem; line-height: 1.25; }
+.emoji-circulo { width: 44px; height: 44px; border-radius: 14px; background: var(--relleno); display: grid; place-items: center; font-size: 1.4rem; margin-bottom: 6px; flex: none; }
+.categoria { text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.66rem; font-weight: 700; color: var(--suave); }
+.duracion { display: inline-flex; align-items: center; gap: 3px; color: var(--suave); font-size: 0.78rem; margin-top: auto; padding-top: 6px; }
+.duracion .ico { width: 14px; height: 14px; }
+
+/* Hablar */
+.chip-tutora { border: 0; box-shadow: var(--sombra); border-radius: 16px; min-height: 64px; }
+.chip-cambiar { display: inline-flex; align-items: center; gap: 4px; }
+.chip-cambiar .ico { width: 18px; height: 18px; }
+.escenario.libre.heroe-libre {
+  position: relative; display: flex; align-items: center; gap: 10px; color: #fff; border: 0; min-height: 132px; padding: 18px 16px;
+  border-radius: 24px; background: radial-gradient(130% 120% at 100% 0%, var(--noche-3) 0%, var(--noche-2) 45%, var(--noche-1) 100%);
+  box-shadow: 0 10px 26px rgba(30, 23, 51, 0.25);
+}
+.escenario.libre.heroe-libre.tutora-sabrina { background: radial-gradient(130% 120% at 100% 0%, #8a4a2a 0%, #4a2a52 50%, #1e1733 100%); }
+.heroe-libre-texto { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.heroe-libre-texto strong { font-size: 1.3rem; }
+.heroe-libre-texto small { color: rgba(255, 255, 255, 0.75); font-size: 0.88rem; line-height: 1.35; }
+.heroe-libre .eva-chico { width: 74px; height: 74px; }
+.mic-redondo {
+  position: absolute; right: 14px; bottom: 12px; width: 40px; height: 40px; border-radius: 50%; background: #fff; color: var(--principal);
+  display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+.mic-redondo .ico { width: 22px; height: 22px; }
+.rejilla-escenarios { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.escenario.celda { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0; padding: 14px; min-height: 0; border: 0; }
+.celda strong { font-size: 1rem; line-height: 1.25; }
+.objetivo-corto, .celda .roles {
+  display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.78rem; line-height: 1.3; color: var(--suave);
+}
+.objetivo-corto { -webkit-line-clamp: 2; margin-top: 2px; }
+.celda .roles { -webkit-line-clamp: 1; color: var(--acento); font-weight: 600; margin-top: 2px; }
+.pie-celda { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: auto; }
+.ico-flecha { width: 18px; height: 18px; color: #c7c7cc; }
+
+/* Charla: videollamada */
+#app[data-ruta='charla'] { max-width: 640px; }
+.charla { background: linear-gradient(180deg, var(--noche-1) 0%, var(--noche-2) 100%); }
+.barra-charla { background: transparent; color: #fff; padding: calc(var(--sup) + 6px) 12px 4px; gap: 8px; }
+.titulo-charla { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; }
+.titulo-charla strong { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.titulo-charla .objetivo { color: rgba(255, 255, 255, 0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.76rem; }
+.btn-redondo {
+  width: 40px; height: 40px; border-radius: 50%; border: 0; flex: none; display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.16); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.btn-redondo .ico { width: 20px; height: 20px; }
+.charla .escena { background: none; padding: 0 0 22px; }
+.charla .escena .eva-grande { width: 170px; height: 170px; }
+.charla .escena.compacta .eva-grande { width: 104px; height: 104px; }
+.charla .chat {
+  background: var(--tarjeta); border-radius: 26px 26px 0 0; margin-top: -16px; padding: 16px 14px 10px; position: relative; z-index: 1;
+}
+.burbuja { box-shadow: none; }
+.eva-dice { background: var(--relleno); border: 0; border-radius: 20px 20px 20px 6px; }
+.yo-digo { border-radius: 20px 20px 6px 20px; }
+.charla .controles { background: var(--tarjeta); border-top: 0.5px solid var(--separador); position: relative; z-index: 1; }
+.btn-lateral { color: var(--tinta); gap: 4px; }
+.btn-lateral .ico { width: 26px; height: 26px; }
+.btn-mic { width: 74px; height: 74px; box-shadow: 0 8px 20px rgba(228, 87, 46, 0.38); }
+.sugerencia { border: 0; background: var(--relleno); }
+.charla .eva-dice .acciones .btn-mini, .btn-mini { border-color: transparent; }
+.charla .eva-dice .btn-mini { background: #fff; color: var(--tinta); }
+.frase-dia { border: 0; background: #e9f7f4; }
+.quickfix, .aclaracion-local, .aviso-sonido { border: 0; }
+.panel-no-oigo { border: 0; color: var(--tinta); }
+
+/* Perfil y resumen: grupos de iOS */
+.pantalla.perfil h1, .pantalla.resumen h1 { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.02em; }
+.pantalla.perfil .tarjeta, .pantalla.resumen .tarjeta { border-radius: 14px; }
+.pantalla.perfil select.campo { -webkit-appearance: none; appearance: none; background: var(--relleno) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='18' height='18'%3E%3Cpath fill='none' stroke='%238e8e93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='m7 10 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center; box-shadow: none; padding-right: 38px; }
+.interruptor input[type='checkbox'] {
+  -webkit-appearance: none; appearance: none; width: 51px; height: 31px; border-radius: 999px; background: #e9e9eb; position: relative;
+  transition: background 0.2s; flex: none; margin: 0; cursor: pointer;
+}
+.interruptor input[type='checkbox']::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16); transition: transform 0.2s;
+}
+.interruptor input[type='checkbox']:checked { background: #34c759; }
+.interruptor input[type='checkbox']:checked::after { transform: translateX(20px); }
+.interruptor { justify-content: space-between; flex-direction: row-reverse; }
+
+@media (max-height: 740px) {
+  .heroe-escena .eva-grande { width: 140px; height: 140px; }
+  .charla .escena.compacta .eva-grande { width: 84px; height: 84px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .punto::after, .interruptor input::after { transition: none; }
+}
