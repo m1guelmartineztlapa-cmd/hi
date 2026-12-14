@@ -13,12 +13,13 @@ export const urlWorker = () => localStorage.getItem('hi.urlVozEdge') || (URL_WOR
 
 const ESPERA_MAX = 4000;
 
-export const VOZ_POR_DEFECTO = 'en-US-AvaMultilingualNeural';
+// Elegida por Miguel en la audición (13-dic-2026).
+export const VOZ_POR_DEFECTO = 'en-US-EmmaMultilingualNeural';
 // 6 voces femeninas en inglés (EE. UU.) para la audición.
 export const VOCES = [
+  ['en-US-EmmaMultilingualNeural', 'Emma (multilingüe) · alegre (elegida)'],
   ['en-US-AvaMultilingualNeural', 'Ava (multilingüe) · cálida'],
   ['en-US-AvaNeural', 'Ava · clara'],
-  ['en-US-EmmaMultilingualNeural', 'Emma (multilingüe) · alegre'],
   ['en-US-JennyNeural', 'Jenny · amable'],
   ['en-US-AriaNeural', 'Aria · segura'],
   ['en-US-MichelleNeural', 'Michelle · tranquila'],
