@@ -69,7 +69,7 @@ export function sesionGrabar() {
 }
 function sesionOir() {
   try {
-    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
   } catch {}
 }
 

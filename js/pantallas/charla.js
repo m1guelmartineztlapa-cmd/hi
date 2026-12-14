@@ -823,6 +823,9 @@ async function pararMic(motivo) {
     diag.registrar('micro: fallo al terminar', { error: e });
     return aviso(`No pude leer la grabación (${e.name}). Intenta otra vez.`);
   }
+  // Micrófono y reconocimiento ya cerrados: ahora sí se devuelve el audio a «playback» (si no, la voz sale bajita).
+  const sesion = voz.prepararSesionAudio(true);
+  diag.registrar(`sonido: sesión de audio tras el micrófono = ${sesion}`);
   if (!yo.viva) return;
   const pwa = window.matchMedia && matchMedia('(display-mode: standalone)').matches ? ' (app de inicio)' : '';
   if (oido && oido.texto) {

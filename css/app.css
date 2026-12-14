@@ -666,9 +666,14 @@ body {
 .charla .escena { background: none; padding: 0 0 22px; }
 .charla .escena .eva-grande { width: 170px; height: 170px; }
 .charla .escena.compacta .eva-grande { width: 104px; height: 104px; }
-.charla .chat {
-  background: var(--tarjeta); border-radius: 26px 26px 0 0; margin-top: -16px; padding: 16px 14px 10px; position: relative; z-index: 1;
+/* Las esquinas redondeadas van en la escena, no en la lista que se desplaza: en Safari de iPhone
+   una zona con scroll y esquinas redondeadas deja manchas negras en los bordes. */
+.charla .escena { position: relative; }
+.charla .escena::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 18px; background: var(--tarjeta);
+  border-radius: 22px 22px 0 0; pointer-events: none;
 }
+.charla .chat { background: var(--tarjeta); padding: 6px 14px 10px; position: relative; z-index: 1; }
 .burbuja { box-shadow: none; }
 .eva-dice { background: var(--relleno); border: 0; border-radius: 20px 20px 20px 6px; }
 .yo-digo { border-radius: 20px 20px 6px 20px; }

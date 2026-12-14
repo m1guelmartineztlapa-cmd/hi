@@ -16,9 +16,15 @@ const ss = () => window.speechSynthesis;
 // ---------- Sesión de audio (fase 1.3) ----------
 // «playback» pide a Safari (16.4+) que el audio de la página suene aunque el iPhone esté en silencio.
 // Funciona con <audio>; si también afecta a la voz del sistema (speechSynthesis) solo se sabe en el aparato.
-export function prepararSesionAudio() {
+// forzar=true (al soltar el micrófono): iOS puede seguir en «grabar y reproducir» aunque el tipo ya diga «playback»,
+// y en ese modo la voz suena muy bajito; se pasa por «auto» y se vuelve a poner «playback» para que lo aplique de nuevo.
+export function prepararSesionAudio(forzar = false) {
   try {
-    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+    const as = navigator.audioSession;
+    if (as) {
+      if (forzar && as.type === 'playback') as.type = 'auto';
+      as.type = 'playback';
+    }
   } catch {}
   return navigator.audioSession ? navigator.audioSession.type : 'no existe';
 }
@@ -317,6 +323,7 @@ export class Cola {
         cb && cb();
       }, margen);
     }
+    prepararSesionAudio();
     try {
       ss().speak(u);
     } catch (e) {
@@ -391,6 +398,7 @@ export class Cola {
     };
     reproductor.onended = pasar;
     reproductor.onerror = pasar;
+    prepararSesionAudio(); // por si el micrófono la dejó en «grabar y reproducir» (voz bajita en iPhone)
     reproductor.src = url;
     reproductor.playbackRate = motores[this.motor] && motores[this.motor].velocidadPropia ? 1 : velocidad();
     try {
