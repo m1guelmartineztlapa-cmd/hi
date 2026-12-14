@@ -16,7 +16,9 @@ import * as voz from '../voz.js';
 import * as diag from '../diag.js';
 import { Avatar } from '../avatar.js';
 import { actualizarAprendizaje } from '../aprendizaje.js';
-import { guardarAnecdotas } from '../eva.js';
+import { tutora, tutoraId, frase as fraseTutora } from '../tutoras.js';
+import * as repeticion from '../repeticion.js';
+import { asignarTiempos } from '../tts-edge.js';
 import * as reco from '../reconocimiento.js';
 import * as frases from '../frases.js';
 import { cambioPorSonido } from '../homofonos.js';
@@ -37,15 +39,19 @@ export const medidas = (window.__hiMedidas = window.__hiMedidas || []);
 export function charla(id) {
   salirDeCharla();
   const esc = escenario(id);
-  s = { escenario: esc.id, inicio: Date.now(), turnos: [], correcciones: [], vocabulario: [], audios: [], frases: frases.iniciarSesion(), ocupado: false, grabando: false, arrancando: false, viva: true, hablados: 0, ctrl: null };
+  // Fase 1.5: tutora de esta charla (Eva o Sabrina), repeticiones acertadas («corregiste N errores en vivo») y la frase
+  // que toca repetir («Say it: …»), que se revisa en el teléfono sin pedir nada a Gemini.
+  s = { escenario: esc.id, inicio: Date.now(), turnos: [], correcciones: [], vocabulario: [], audios: [], frases: frases.iniciarSesion(), ocupado: false, grabando: false, arrancando: false, viva: true, hablados: 0, ctrl: null, tutora: tutoraId(), corregidasVivo: 0, esperaRepetir: null };
   // Si la voz de Google falla, Eva sigue con la del teléfono y se avisa una vez por charla.
   voz.alUsarRespaldo((txt) => {
     if (!s || s.avisoRespaldo) return;
     s.avisoRespaldo = true;
     aviso(`🔈 ${txt}`, 8000);
   });
-  const avatar = new Avatar('grande');
+  const avatar = new Avatar('grande', s.tutora);
   avatar.emocion('feliz');
+  // Sabrina se pone el antifaz al empezar (animación de 0,3 s).
+  if (s.tutora === 'sabrina') setTimeout(() => avatar.antifaz(true), 350);
   ui = { avatar };
 
   ui.lista = h('div', { class: 'chat', 'aria-live': 'polite' });
@@ -210,46 +216,121 @@ export function salirDeCharla() {
  * Prepara lo necesario para recibir una respuesta: cola de voz y burbuja que se llena al llegar
  * las frases. Devuelve los callbacks para gemini y funciones para cerrar o deshacer.
  */
-function respuestaEnCurso(medida) {
+function respuestaEnCurso(medida, ctx = {}) {
   const yo = s; // si sales de la charla a mitad de respuesta, lo que llegue tarde no se pinta en la siguiente
   let burbuja = null;
   let escuchar = null;
-  const dichas = [];
+  const segs = []; // trozos de texto en el mismo orden que la cola de voz (fase 1.5: se revelan al ritmo de la voz)
+  // Con una voz de audio (Edge) el texto aparece palabra por palabra; con la voz del teléfono sale entero, como antes.
+  const sincronizar = voz.motorActivo() !== 'sistema';
+  let bucle = null; // corrección que se practica en este turno (fórmula «dilo»)
+  let aclaracionLocal = null;
+  let reto = null;
+  const revelarTodo = () => segs.forEach(mostrarSeg);
   const cola = new voz.Cola({
     onInicio: (info) => {
       if (medida && medida.vozMs === undefined) medida.vozMs = Math.round(performance.now() - medida.t0);
       ui && ui.avatar.estado('hablando', info);
     },
     onNivel: (n) => ui && ui.avatar.nivelVoz(n),
-    onFin: () => ui && s && !s.grabando && ui.avatar.estado('reposo'),
+    onFin: () => {
+      revelarTodo();
+      ui && s && !s.grabando && ui.avatar.estado('reposo');
+    },
     onBloqueada: () => {
+      revelarTodo();
       if (escuchar) escuchar.hidden = false;
       bajar();
     },
+    onFrase: (info) => revelarSeg(segs[info.indice], info),
+    onFraseFin: (i) => mostrarSeg(segs[i]),
   });
-  const onFrase = (f) => {
-    if (!yo || !yo.viva || !ui) return;
-    if (medida && medida.colaMs === undefined) medida.colaMs = Math.round(performance.now() - medida.t0);
-    dichas.push(f);
+  const asegurarBurbuja = () => {
     if (!burbuja) {
       ({ burbuja, escuchar } = burbujaEva());
       ui.lista.append(burbuja);
     }
-    burbuja.querySelector('.texto').textContent = dichas.join(' ');
+    return burbuja;
+  };
+  /** Pinta un trozo en la burbuja (o en «donde») y lo manda a la cola de voz. */
+  const decir = (texto, donde, opciones = {}) => {
+    texto = String(texto || '').trim();
+    if (!texto) return;
+    if (medida && medida.colaMs === undefined) medida.colaMs = Math.round(performance.now() - medida.t0);
+    asegurarBurbuja();
+    const seg = segmento(texto, { oculto: sincronizar, ...opciones });
+    const caja = donde || burbuja.querySelector('.texto');
+    if (caja.childNodes.length) caja.append(' ');
+    caja.append(seg);
+    segs.push(seg);
+    cola.agregar(texto);
     bajar();
-    cola.agregar(f);
+  };
+  const onCabecera = (c) => {
+    if (!yo || !yo.viva || !ui || !c || c.aclaracion) return;
+    if (c.correccion) {
+      // Arreglo de la 1.4: si la «corrección» solo cambia una palabra que suena igual, no se dice en voz alta.
+      const son = ctx.hablado && !ctx.corregido ? cambioPorSonido(c.correccion.dijiste, c.correccion.modelo) : null;
+      if (son) {
+        aclaracionLocal = son;
+        return;
+      }
+      if (!practicar(c.correccion)) return;
+      bucle = armarFormula(yo, c.correccion, c.broma);
+      destello('rojo');
+      ui.avatar.gesto(yo.tutora === 'sabrina' ? 'ceja' : 'duda');
+      const b = asegurarBurbuja();
+      b.classList.add('formula');
+      const t = b.querySelector('.texto');
+      const linea = (clase) => t.appendChild(h('p', { class: clase }));
+      const l1 = linea('f-reac');
+      decir(bucle.reaccion, l1);
+      if (bucle.broma) decir(bucle.broma, l1);
+      const l2 = linea('f-eco');
+      decir(bucle.dijiste, l2, { pista: bucle.pista });
+      if (bucle.ecoPista) decir(bucle.ecoPista, l2, { pista: bucle.pista });
+      decir(bucle.porque, linea('f-porque'));
+      decir(bucle.diloVoz, linea('f-dilo'));
+    } else if (c.reto) {
+      reto = c.reto.replace(/[.!?]*$/, '.');
+      const b = asegurarBurbuja();
+      const l = b.querySelector('.texto').appendChild(h('p', { class: 'f-reto' }, h('span', { 'aria-hidden': 'true' }, '🎯 ')));
+      decir(reto, l);
+    }
+  };
+  const onFrase = (f) => {
+    if (!yo || !yo.viva || !ui || bucle) return; // en el bucle, la respuesta se guarda para después de repetir
+    decir(f);
   };
   const onEmocion = (e) => ui && ui.avatar.emocion(e);
   return {
-    opc: { onFrase, onEmocion },
+    opc: { onFrase, onEmocion, onCabecera },
+    get bucle() {
+      return bucle;
+    },
+    get aclaracionLocal() {
+      return aclaracionLocal;
+    },
+    get reto() {
+      return reto;
+    },
     /** ensenanza: frase del día que Eva dice justo después de su respuesta (solo si el turno no trae corrección). */
     terminar(r, ensenanza) {
       if (!yo || !yo.viva || !ui) return;
-      if (!burbuja) ({ burbuja, escuchar } = burbujaEva()), ui.lista.append(burbuja);
-      const completa = ensenanza ? { ...r, respuesta_en: `${r.respuesta_en} ${ensenanza.ensenanza_en}`, respuesta_es: `${r.respuesta_es} ${ensenanza.ensenanza_es || ''}`.trim() } : r;
+      asegurarBurbuja();
+      if (bucle) {
+        completarBurbujaEva(burbuja, escuchar, { respuesta_en: bucle.vozTexto, respuesta_es: '', emocion: r.emocion }, cola);
+        cola.cerrar();
+        return;
+      }
+      if (!segs.length || (reto && segs.length === 1)) for (const f of voz.frases(r.respuesta_en)) decir(f); // llegó sin frases sueltas
+      if (ensenanza) for (const f of voz.frases(ensenanza.ensenanza_en)) decir(f);
+      const completa = {
+        ...r,
+        respuesta_en: [reto, r.respuesta_en, ensenanza && ensenanza.ensenanza_en].filter(Boolean).join(' '),
+        respuesta_es: [r.respuesta_es, ensenanza && ensenanza.ensenanza_es].filter(Boolean).join(' '),
+      };
       completarBurbujaEva(burbuja, escuchar, completa, cola);
-      if (!dichas.length) cola.agregar(r.respuesta_en); // la respuesta llegó sin frases sueltas
-      if (ensenanza) for (const f of voz.frases(ensenanza.ensenanza_en)) cola.agregar(f);
       cola.cerrar();
     },
     deshacer() {
@@ -257,6 +338,104 @@ function respuestaEnCurso(medida) {
       if (burbuja) burbuja.remove();
     },
   };
+}
+
+/** ¿Se practica esta corrección con el bucle «dilo»? Según cómo eligió que le corrijan. */
+/**
+ * Lo que la tutora pregunta después de que repitas bien. Gemini a veces deja en «siguiente» la frase
+ * corregida o mete la corrección en «respuesta_en»: entonces se usa la otra, o una pregunta del banco.
+ */
+function elegirSiguiente(r, idTutora) {
+  const c = r.correccion || {};
+  const n = (x) => repeticion.palabras(x).join(' ');
+  const limpia = (x) => {
+    if (!x || !/\?/.test(x) || /say it|not quite|so close/i.test(x)) return false;
+    const t = n(x);
+    return ![c.modelo, c.dijiste].some((y) => y && n(y).length > 6 && t.includes(n(y)));
+  };
+  if (limpia(r.siguiente)) return { siguiente: r.siguiente, siguienteEs: r.siguiente === r.respuesta_en ? r.respuesta_es : '' };
+  if (limpia(r.respuesta_en)) return { siguiente: r.respuesta_en, siguienteEs: r.respuesta_es };
+  return { siguiente: fraseTutora(idTutora, 'sigue'), siguienteEs: '' };
+}
+
+function practicar(c) {
+  const modo = db().perfil && db().perfil.correccion;
+  return !modo || modo === 'momento' || (modo === 'importantes' && c.importancia === 'alta');
+}
+
+const mayus = (t) => String(t || '').replace(/^./, (x) => x.toUpperCase());
+
+/**
+ * Fase 1.5: lo que la tutora dice en voz alta al corregir, en el orden de la fórmula:
+ * 1) reacción según el nivel (+ broma de Sabrina) → 2) eco de tu frase con la pista → 3) el porqué en español →
+ * 4) «Say it: <frase correcta>». Las frases de la reacción salen del banco local de la tutora.
+ */
+function armarFormula(yo, c, broma) {
+  const pistaEnFrase = c.pista && repeticion.palabras(c.dijiste).join(' ').includes(repeticion.palabras(c.pista).join(' '));
+  const f = {
+    reaccion: fraseTutora(yo.tutora, 'reaccion', c.nivel),
+    broma: tutora(yo.tutora).HUMOR_SECO ? broma : null,
+    dijiste: c.dijiste,
+    pista: pistaEnFrase ? c.pista : '',
+    ecoPista: pistaEnFrase ? `${mayus(c.pista.replace(/[.!?,]+$/, ''))}?` : '',
+    porque: c.porque_es,
+    diloVoz: `Say it: ${c.modelo}`,
+    modelo: c.modelo,
+  };
+  f.vozTexto = [f.reaccion, f.broma, f.dijiste, f.ecoPista, f.porque, f.diloVoz].filter(Boolean).join(' ');
+  return f;
+}
+
+/** Un trozo de texto como palabras sueltas (para revelarlas al ritmo de la voz y marcar la pista). */
+function segmento(texto, { oculto = false, pista = '' } = {}) {
+  const seg = h('span', { class: 'seg' });
+  const marcar = new Set(repeticion.palabras(pista));
+  for (const tok of String(texto).split(/(\s+)/)) {
+    if (!tok) continue;
+    if (/^\s+$/.test(tok)) {
+      seg.append(tok);
+      continue;
+    }
+    const pal = h('span', { class: `pal${oculto ? ' oculta' : ''}` }, tok);
+    if (marcar.size && repeticion.palabras(tok).some((w) => marcar.has(w))) pal.classList.add('pista');
+    seg.append(pal);
+  }
+  return seg;
+}
+
+/** Revela las palabras de un trozo al ritmo de los tiempos de Edge; sin tiempos, el trozo sale entero. */
+function revelarSeg(seg, info) {
+  if (!seg) return;
+  const pals = [...seg.querySelectorAll('.pal.oculta')];
+  if (!pals.length) return;
+  if (!info || !info.audio || !info.palabras || !info.palabras.length) return mostrarSeg(seg);
+  const tiempos = asignarTiempos(pals.map((p) => p.textContent), info.palabras);
+  const audio = info.audio;
+  let i = 0;
+  const paso = () => {
+    if (seg._listo) return;
+    const ms = audio.currentTime * 1000;
+    while (i < pals.length && tiempos[i] <= ms + 40) pals[i++].classList.remove('oculta');
+    if (i < pals.length) requestAnimationFrame(paso);
+  };
+  paso();
+}
+
+function mostrarSeg(seg) {
+  if (!seg) return;
+  seg._listo = true;
+  for (const p of seg.querySelectorAll('.pal.oculta')) p.classList.remove('oculta');
+}
+
+/** Fase 1.5: borde de color sobre la charla durante 0,4 s (rojo = error, verde = acierto). */
+function destello(color) {
+  const p = document.querySelector('.pantalla.charla');
+  if (!p) return;
+  p.classList.remove('destello-rojo', 'destello-verde');
+  void p.offsetWidth; // reinicia la animación si llegan dos seguidos
+  p.classList.add(`destello-${color}`);
+  clearTimeout(p._destello);
+  p._destello = setTimeout(() => p.classList.remove(`destello-${color}`), 400);
 }
 
 // ---------- Flujo ----------
@@ -291,6 +470,12 @@ async function abrir() {
 async function enviar(entrada, burbuja) {
   if (!s || s.ocupado) return;
   const yo = s;
+  // Fase 1.5: si la tutora pidió «Say it: …», tu respuesta se revisa en el teléfono (0 peticiones a Gemini).
+  if (yo.esperaRepetir && entrada.texto && !entrada.audio) return repetir(entrada, burbuja);
+  if (yo.esperaRepetir) {
+    diag.registrar('repetición: llegó audio sin texto; no se puede revisar en el teléfono, sigue la charla');
+    yo.esperaRepetir = null;
+  }
   ocultarEstado();
   ui.sugerencias.hidden = true;
   burbuja = burbuja || agregarMiBurbuja(entrada.audio ? '🎙 …' : entrada.dicho ? `🎙 ${entrada.texto}` : entrada.texto);
@@ -305,14 +490,14 @@ async function enviar(entrada, burbuja) {
   ui.avatar.estado('pensando');
   const ctrl = (yo.ctrl = new AbortController());
   const medida = { tipo: entrada.audio ? 'voz' : entrada.dicho ? 'voz-reconocida' : 'texto', t0: entrada.tFin || performance.now(), segundosAudio: entrada.segundos };
-  const resp = respuestaEnCurso(medida);
+  const resp = respuestaEnCurso(medida, { hablado, corregido: !!entrada.corregido });
   try {
     let r = await gemini.turno(yo, entrada, { onEspera: mostrarEspera, senal: ctrl.signal, ...resp.opc });
     if (!yo.viva) return;
     // Red de seguridad (fase 1.4): si hablaste y la «corrección» solo cambia una palabra por otra que suena igual,
     // fue el teléfono el que oyó mal: no cuenta como error tuyo.
     if (hablado && !entrada.corregido && r.correccion && !r.aclaracion) {
-      const son = cambioPorSonido(r.correccion.dijiste, r.correccion.mejor);
+      const son = resp.aclaracionLocal || cambioPorSonido(r.correccion.dijiste, r.correccion.mejor);
       if (son) {
         diag.registrar(`aclaración: «${son.de}» → «${son.a}» suena igual; no cuenta como error`);
         r = { ...r, aclaracion: true, aclaracionLocal: son, correccion: null };
@@ -356,9 +541,15 @@ async function enviar(entrada, burbuja) {
         diag.registrar(`frase: «${r.frase_nueva.en}» aplazada (el turno trae ${r.aclaracion ? 'aclaración' : 'corrección'})`);
       } else if (r.frase_nueva.ensenanza_en) ensenanza = r.frase_nueva;
     }
-    yo.turnos.push({ quien: 'eva', texto: ensenanza ? `${r.respuesta_en} ${ensenanza.ensenanza_en}` : r.respuesta_en, es: r.respuesta_es, sugerencias: r.sugerencias });
+    const bucle = r.correccion ? resp.bucle : null;
+    const dicho = bucle ? bucle.vozTexto : [resp.reto, r.respuesta_en, ensenanza && ensenanza.ensenanza_en].filter(Boolean).join(' ');
+    yo.turnos.push({ quien: 'eva', texto: dicho, es: bucle ? '' : r.respuesta_es, sugerencias: r.sugerencias });
     resp.terminar(r, ensenanza);
-    pintarSugerencias(r.sugerencias);
+    if (bucle) {
+      // La siguiente pregunta espera a que repitas bien (o a 2 intentos). Inspírame muestra la frase correcta.
+      yo.esperaRepetir = { dijiste: r.correccion.dijiste, modelo: r.correccion.modelo, pista: r.correccion.pista, ...elegirSiguiente(r, yo.tutora), sugerencias: r.sugerencias, intentos: 0 };
+      pintarSugerencias([r.correccion.modelo]);
+    } else pintarSugerencias(r.sugerencias);
     if (ensenanza) {
       const f = frases.agregar(ensenanza, yo);
       if (f) {
@@ -383,6 +574,59 @@ async function enviar(entrada, burbuja) {
       ocupado(false);
     }
   }
+}
+
+/**
+ * Fase 1.5: turno de repetición, revisado en el teléfono (sin Gemini).
+ * Bien → destello verde, frase de celebración del banco local y la tutora sigue con la pregunta que tenía guardada.
+ * Mal → «One more time: <frase>». Al segundo fallo dice la frase correcta y sigue, sin sumar otro error.
+ */
+function repetir(entrada, burbuja) {
+  const yo = s;
+  const er = yo.esperaRepetir;
+  ocultarEstado();
+  ui.sugerencias.hidden = true;
+  const hablado = !!entrada.dicho;
+  burbuja = burbuja || agregarMiBurbuja(hablado ? `🎙 ${entrada.texto}` : entrada.texto);
+  marcarNoEnviada(burbuja, false);
+  if (hablado) burbuja._foto = burbuja._foto || fotoTurno(yo);
+  voz.callar();
+  const rev = repeticion.revisar(entrada.texto, er);
+  diag.registrar(`repetición: ${rev.ok ? 'bien' : 'aún no'} (${Math.round(rev.parecido * 100)} %${rev.faltan.length ? `, falta «${rev.faltan.join(' ')}»` : ''}${rev.sobran.length ? `, sobra «${rev.sobran.join(' ')}»` : ''}), 0 peticiones a Gemini`);
+  yo.turnos.push({ quien: 'yo', texto: entrada.texto, audio: hablado, repeticion: true });
+  if (hablado) yo.hablados++;
+  let partes;
+  let es = '';
+  if (rev.ok) {
+    yo.corregidasVivo++;
+    yo.esperaRepetir = null;
+    burbuja.classList.add('repeticion-bien');
+    destello('verde');
+    ui.avatar.gesto('celebrar');
+    partes = [fraseTutora(yo.tutora, 'celebra'), er.siguiente];
+    es = er.siguienteEs || '';
+  } else {
+    er.intentos++;
+    destello('rojo');
+    if (er.intentos < 2) {
+      ui.avatar.gesto(yo.tutora === 'sabrina' ? 'ceja' : 'duda');
+      partes = [`${fraseTutora(yo.tutora, 'otraVez')} ${er.modelo}`];
+    } else {
+      yo.esperaRepetir = null; // sigue la charla; el error ya se contó una vez
+      ui.avatar.gesto('asentir');
+      partes = [`${fraseTutora(yo.tutora, 'rescate')} ${er.modelo}`, er.siguiente];
+      es = er.siguienteEs || '';
+    }
+  }
+  const medida = { tipo: 'repeticion', t0: performance.now(), geminiPeticiones: 0, repeticionBien: rev.ok, parecido: rev.parecido };
+  medidas.push(medida);
+  const resp = respuestaEnCurso(medida);
+  for (const p of partes) for (const f of voz.frases(p)) resp.opc.onFrase(f);
+  const texto = partes.join(' ');
+  yo.turnos.push({ quien: 'eva', texto, es, sugerencias: yo.esperaRepetir ? [er.modelo] : er.sugerencias });
+  resp.terminar({ respuesta_en: texto, respuesta_es: es, emocion: rev.ok ? 'celebrando' : 'animo' });
+  pintarSugerencias(yo.esperaRepetir ? [er.modelo] : er.sugerencias);
+  if (hablado) accionesDicho(burbuja, entrada);
 }
 
 function registrarMedida(medida, r) {
@@ -415,7 +659,7 @@ function enviarTexto(t) {
 /** Guarda lo necesario para poder deshacer el turno entero (si el teléfono entendió mal). */
 function fotoTurno(yo) {
   const d = db();
-  return { turnos: yo.turnos.length, correcciones: yo.correcciones.length, vocabulario: yo.vocabulario.length, hablados: yo.hablados, audios: yo.audios.slice(), errores: JSON.stringify(d.errores), vocab: JSON.stringify(d.vocabulario), frasesDb: JSON.stringify(d.frases || []), frasesSesion: JSON.stringify(yo.frases) };
+  return { turnos: yo.turnos.length, correcciones: yo.correcciones.length, vocabulario: yo.vocabulario.length, hablados: yo.hablados, audios: yo.audios.slice(), errores: JSON.stringify(d.errores), vocab: JSON.stringify(d.vocabulario), frasesDb: JSON.stringify(d.frases || []), frasesSesion: JSON.stringify(yo.frases), esperaRepetir: JSON.stringify(yo.esperaRepetir), corregidasVivo: yo.corregidasVivo };
 }
 
 function accionesDicho(burbuja, entrada) {
@@ -457,6 +701,8 @@ function deshacerDicho(burbuja, modo, entrada) {
     d.vocabulario = JSON.parse(foto.vocab);
     d.frases = JSON.parse(foto.frasesDb);
     yo.frases = JSON.parse(foto.frasesSesion);
+    yo.esperaRepetir = JSON.parse(foto.esperaRepetir || 'null');
+    yo.corregidasVivo = foto.corregidasVivo || 0;
     guardar();
   }
   // quita tu burbuja y todo lo que vino después (corrección y respuesta de Eva)
@@ -664,10 +910,12 @@ async function terminar() {
     palabrasPromedio: +(mios.reduce((t, x) => t + String(x.texto).split(/\s+/).filter(Boolean).length, 0) / Math.max(1, mios.length)).toFixed(1),
     resumen: res,
     frases: frases.resumenSesion(yo),
+    tutora: yo.tutora,
+    corregidasVivo: yo.corregidasVivo, // fase 1.5: repeticiones acertadas
   };
   guardarSesion(registro);
   registrarPronunciacion(res.pronunciacion || []);
-  guardarAnecdotas(res.anecdotas_eva || []);
+  tutora(yo.tutora).guardarAnecdotas(res.anecdotas_eva || []);
   actualizarAprendizaje(yo, res);
   const nivel = registrarNivelSesion(res.nivel_sesion, yo.hablados);
   ultimoResumen = { ...registro, correcciones: yo.correcciones, subida: nivel.subio ? { ...nivel, motivo: res.motivo } : null };
@@ -683,7 +931,8 @@ function burbujaEva() {
 }
 
 function completarBurbujaEva(burbuja, escuchar, r, cola) {
-  burbuja.querySelector('.texto').textContent = r.respuesta_en;
+  const caja = burbuja.querySelector('.texto');
+  if (!caja.textContent.trim()) caja.textContent = r.respuesta_en;
   const trad = h('div', { class: 'traduccion' }, r.respuesta_es);
   const verTrad = db().ajustes.traduccion !== false;
   trad.hidden = !verTrad || !r.respuesta_es;
@@ -708,7 +957,7 @@ function completarBurbujaEva(burbuja, escuchar, r, cola) {
     decir(); // dentro del toque: iPhone deja hablar
   };
   burbuja.querySelector('.texto').after(trad);
-  burbuja.append(h('div', { class: 'acciones' }, h('button', { class: 'btn-mini', 'aria-label': 'Escuchar otra vez', onclick: decir }, '🔊'), btnTrad));
+  burbuja.append(h('div', { class: 'acciones' }, h('button', { class: 'btn-mini', 'aria-label': 'Escuchar otra vez', onclick: decir }, '🔊'), r.respuesta_es ? btnTrad : null));
   if (ui) ui.avatar.emocion(r.emocion);
   bajar();
 }
@@ -718,7 +967,7 @@ function reaccionar(r, celebrar) {
   if (!ui) return;
   const a = ui.avatar;
   if (celebrar) return a.gesto('celebrar');
-  if (r.correccion || r.aclaracion) return a.gesto('duda');
+  if (r.correccion || r.aclaracion) return a.gesto(s && s.tutora === 'sabrina' && r.correccion ? 'ceja' : 'duda');
   if (r.emocion === 'risa') return a.gesto('reir');
   if (r.emocion === 'sorprendida') return a.gesto('sorpresa');
   if (r.emocion === 'celebrando') return a.gesto('pulgar');

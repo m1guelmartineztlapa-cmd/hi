@@ -10,7 +10,8 @@
 import { leerClave, modoDemo, erroresTop, db, temasRecientes, NIVELES, apodo } from './store.js';
 import { escenario } from './datos.js';
 import { esperar } from './util.js';
-import { bloquePersonalidad, EMOCIONES, NOMBRE } from './eva.js';
+import { EMOCIONES } from './eva.js';
+import { tutora } from './tutoras.js';
 import { bloquePrompt } from './aprendizaje.js';
 import * as frases from './frases.js';
 import * as demo from './demo.js';
@@ -70,22 +71,30 @@ export const ESQUEMA_TURNO = {
     // Va ANTES de «respuesta_en» (unos pocos caracteres): así el modelo lo decide antes de escribir la respuesta
     // (con el campo después, ya había escrito «Small fix…»). La voz sigue empezando con la primera frase.
     aclaracion: { type: 'boolean' },
-    respuesta_en: STR,
-    respuesta_es: STR,
-    emocion: { type: 'string', enum: EMOCIONES },
-    transcripcion: STR,
+    // Fase 1.5: la corrección va ANTES de «respuesta_en»: la app arma lo que se dice en voz alta (reacción → eco con la
+    // pista → porqué en español → «Say it: …») en cuanto llega, sin esperar al resto. «siguiente» es la pregunta que
+    // se hace después de que repitas bien (se revisa en el teléfono, sin otra petición).
     correccion: {
       type: ['object', 'null'],
       properties: {
         dijiste: STR,
-        mejor: STR,
-        por_que: STR,
+        pista: STR,
+        porque_es: STR,
+        modelo: STR,
+        nivel: { type: 'string', enum: ['almost', 'not_quite', 'se_dice'] },
         categoria: STR,
         importancia: { type: 'string', enum: ['alta', 'media', 'baja'] },
         tipo_explicacion: { type: 'string', enum: ['ejemplo', 'regla', 'repetir'] },
       },
-      required: ['dijiste', 'mejor', 'por_que', 'categoria', 'importancia', 'tipo_explicacion'],
+      required: ['dijiste', 'pista', 'porque_es', 'modelo', 'nivel', 'categoria', 'importancia', 'tipo_explicacion'],
     },
+    broma: { type: ['string', 'null'] },
+    reto: { type: ['string', 'null'] },
+    respuesta_en: STR,
+    respuesta_es: STR,
+    siguiente: { type: ['string', 'null'] },
+    emocion: { type: 'string', enum: EMOCIONES },
+    transcripcion: STR,
     // Fase 1.3 (después de «correccion», para que la app sepa si hay corrección antes de usar la enseñanza):
     // frase del día que Eva enseña en este turno, y si el alumno usó una frase objetivo.
     frase_nueva: {
@@ -102,7 +111,7 @@ export const ESQUEMA_TURNO = {
     },
     nivel_turno: NIVEL,
   },
-  required: ['respuesta_en', 'respuesta_es', 'emocion', 'transcripcion', 'aclaracion', 'frase_nueva', 'uso_frase', 'correccion', 'sugerencias', 'vocabulario', 'nivel_turno'],
+  required: ['aclaracion', 'correccion', 'broma', 'reto', 'respuesta_en', 'respuesta_es', 'siguiente', 'emocion', 'transcripcion', 'frase_nueva', 'uso_frase', 'sugerencias', 'vocabulario', 'nivel_turno'],
 };
 
 /** Resumen: aquí va lo pesado (pronunciación y análisis de aprendizaje). */
@@ -133,9 +142,9 @@ export const ESQUEMA_RESUMEN = {
 
 // ---------- Prompt de sistema ----------
 const MODO_CORRECCION = {
-  momento: 'Correct right away: if the student\'s message has a mistake, fill "correccion" with the single most important one and, in "respuesta_en", gently give the correct sentence and invite them to say it.',
-  final: 'The student chose to see corrections at the END. Still fill "correccion" with the most important mistake (it is saved for the summary), but do NOT mention the mistake in "respuesta_en": keep the conversation flowing.',
-  importantes: 'Only correct IMPORTANT mistakes (those that change the meaning or are very basic for the level). Fill "correccion" for every mistake you notice and set "importancia" honestly; only mention it in "respuesta_en" when importancia is "alta".',
+  momento: 'Correct right away: if the student\'s message has a mistake, fill "correccion" with the single most important one (the app makes them repeat the corrected sentence).',
+  final: 'The student chose to see corrections at the END. Still fill "correccion" with the most important mistake (it is saved for the summary); keep the conversation flowing.',
+  importantes: 'Only practice IMPORTANT mistakes (those that change the meaning or are very basic for the level). Fill "correccion" for every mistake you notice and set "importancia" honestly; the app only practices the "alta" ones.',
 };
 
 /** El bloque del perfil de aprendizaje que se inyecta (expuesto para verlo en pruebas). */
@@ -143,6 +152,8 @@ export const bloqueAprendizaje = () => bloquePrompt();
 
 export function promptSistema(sesion) {
   const p = db().perfil || {};
+  const t = tutora(sesion.tutora);
+  const NOMBRE = t.NOMBRE;
   const esc = escenario(sesion.escenario);
   const errores = erroresTop(5);
   const rol =
@@ -151,17 +162,22 @@ export function promptSistema(sesion) {
       : `ROLEPLAY. You play ${esc.rolEva}. The student plays ${esc.rolTu}. Goal of the scene (in Spanish for the student): "${esc.objetivo}". Stay in character in "respuesta_en" (your personality still shows); step out of the character only inside "correccion".`;
   const aprendizaje = bloquePrompt();
   return [
-    bloquePersonalidad(apodo()),
+    t.bloquePersonalidad(apodo()),
     `Student level: ${p.nivel || 'A1'} (CEFR). Speak at that level plus a little (i+1): short sentences and common words; in each turn you may introduce ONE new word or structure slightly above the level (list it in "vocabulario"). If the student struggles, simplify.`,
     `Student goal: ${p.meta || 'speak more'}. Reason: ${p.motivo || 'personal'}. Interests: ${(p.intereses || []).join(', ') || 'general'}. Preferred English: ${p.estilo || 'everyday'}.`,
     rol,
     aprendizaje,
     'OUTPUT RULES (JSON):',
-    '- "respuesta_en" (right after "aclaracion"): 1 to 3 short sentences in English (fewer if the learner profile says so), ending with ONE natural question.',
+    '- "respuesta_en": 1 to 3 short sentences in English (fewer if the learner profile says so) that react to the student\'s IDEA, ending with ONE natural question. NEVER mention, repeat or correct the mistake in "respuesta_en": the app teaches the correction itself from "correccion".',
     '- "respuesta_es": natural neutral Latin American Spanish translation of "respuesta_en".',
+    '- "siguiente": null when "correccion" is null. When "correccion" is not null: the question you will ask AFTER the student repeats the corrected sentence (copy "respuesta_en" here: a reaction to their idea + ONE question). NEVER put the corrected sentence or the correction in "siguiente" or "respuesta_en": the app already says it.',
+    `- "reto": usually null. Sometimes (about every 3-4 turns, when you move to a NEW question or topic, never in a turn with "correccion") present your question as a named challenge: "Challenge: <2-6 words>" (e.g. "Challenge: order a coffee"); if the student handled your last challenge well, "Bigger challenge: <2-6 words>". The question itself still goes in "respuesta_en".`,
+    t.HUMOR_SECO
+      ? '- "broma": DRY HUMOR. When "correccion" is not null: ONE short English sentence (max 14 words) that exaggerates the drama of the situation caused by this mistake, or mocks YOURSELF; never the student; it must end on a friendly note. When "correccion" is null: null.'
+      : '- "broma": always null.',
     `- "emocion": your face while saying it, one of ${EMOCIONES.join(', ')} ("celebrando" only for a real achievement, "risa" when joking, "duda" when you did not understand, "animo" to encourage after a mistake).`,
     '- "transcripcion": exactly what the student said (audio: as heard, keeping their mistakes). If the audio is silent or unclear: "" and kindly ask them to repeat.',
-    '- "correccion": null if there is no real mistake. At most ONE per turn (the most important). "dijiste" = what they said, "mejor" = corrected sentence, "por_que" = short explanation IN SPANISH, "categoria" = short Spanish tag like "pasado simple", "verbo to be", "presente simple (3a persona)", "artículos", "preposiciones", "orden de palabras", "vocabulario", "plural"; "tipo_explicacion" = how "por_que" explains it: "ejemplo", "regla" or "repetir".',
+    '- "correccion" (decide it BEFORE "respuesta_en"): null if there is no real mistake. At most ONE per turn (the most important). "dijiste" = the student\'s sentence exactly as said; "pista" = the ONE word (or 2-3 word chunk) of "dijiste" that gives the mistake away, e.g. the time word that shows the tense ("yesterday") or the wrong word itself ("have" in "I have 28 years"); it MUST appear in "dijiste"; "porque_es" = ONE line IN SPANISH, 15 words or fewer, that points at the pista instead of reciting a grammar rule (e.g. "Dijiste «yesterday»: es pasado, así que «go» pasa a «went»."); "modelo" = the full corrected sentence, changing only what is needed; "nivel" = "almost" (a tiny slip: one ending or one small word), "not_quite" (wrong form or structure), "se_dice" (it is simply how English says it: word choice, idiom, a Spanish-style phrase); "categoria" = short Spanish tag like "pasado simple", "verbo to be", "presente simple (3a persona)", "artículos", "preposiciones", "orden de palabras", "vocabulario", "plural"; "tipo_explicacion" = how "porque_es" explains it: "ejemplo", "regla" or "repetir".',
     `- ${MODO_CORRECCION[p.correccion] || MODO_CORRECCION.momento}`,
     '- SPEECH RECOGNITION (decide "aclaracion" FIRST, before writing "respuesta_en"): when the message says "The student SAID", the student SPOKE and did not type, so they cannot make spelling mistakes: the text is the phone\'s automatic speech-to-text, and the student is a Spanish speaker at A2 level, so the phone sometimes writes a wrong word that SOUNDS like what they said. If a word or phrase makes no sense in the context but sounds like another word that does make sense (e.g. "My mom makes chicken soap" -> "soup"; "I live with my ant" -> "aunt"), it is NOT the student\'s mistake. This includes a real English word that is wrong in the context but sounds like the right one (e.g. "wok" for "walk", "bins" for "beans"): that is the phone, not a vocabulary mistake. Then set "aclaracion": true and "correccion": null, and "respuesta_en" MUST START with the question: Did you mean "<the word you think they said>"? (then continue naturally in 1-2 short sentences). Do not assume the word silently. Real grammar mistakes (wrong verb form or tense, wrong person like "he have", missing or extra words, word order, wrong preposition or article, wrong plural) are NOT recognition errors: correct them normally and set "aclaracion": false.',
     '- "aclaracion": true ONLY in the case above; otherwise false. Never true in the opening turn.',
@@ -181,12 +197,15 @@ export function promptSistema(sesion) {
 }
 
 function textoApertura(sesion) {
+  const t = tutora(sesion.tutora);
+  const NOMBRE = t.NOMBRE;
   const esc = escenario(sesion.escenario);
   const hayErrores = erroresTop(1).length > 0 || !!bloquePrompt();
   const temas = temasRecientes(1);
   return [
     `[START OF SESSION] You (${NOMBRE}) open the session now. "transcripcion" must be "", "correccion" null.`,
     'You ALREADY said "Hi!" out loud, so do not say hi/hello again.',
+    t.APERTURA || '',
     `In 2-3 short sentences: say something warm and personal${esc.id === 'libre' ? '' : ', then set the scene (who you are, who they are)'}.`,
     esc.id === 'libre' && temas.length ? `Pick up a topic from last time (e.g. "How was ${temas[0]}?").` : '',
     esc.id === 'libre' && !temas.length ? 'Propose a topic from the student interests.' : '',
@@ -208,6 +227,18 @@ function historial(sesion) {
   return c;
 }
 
+/** Respuestas de la tutora desde el último reto (o desde el principio). */
+export function turnosSinReto(sesion) {
+  let n = 0;
+  for (let i = sesion.turnos.length - 1; i >= 0; i--) {
+    const t = sesion.turnos[i];
+    if (t.quien !== 'eva') continue;
+    if (/Challenge:/i.test(t.texto || '')) break;
+    n++;
+  }
+  return n;
+}
+
 export function cuerpoTurno(sesion, entrada) {
   const partes = entrada.audio
     ? [
@@ -219,6 +250,8 @@ export function cuerpoTurno(sesion, entrada) {
       : [{ text: `The student typed: ${entrada.texto}` }];
   const ensenar = frases.instruccion(sesion, frases.turnosAlumno(sesion) + 1);
   if (ensenar) partes.push({ text: `[TEACHING] ${ensenar}` });
+  // Fase 1.5: el modelo casi nunca propone retos por su cuenta; la app le recuerda cada 3 respuestas sin reto.
+  if (turnosSinReto(sesion) >= 3) partes.push({ text: '[CHALLENGE] If this turn has no "correccion", set "reto" now: present your next question as a named challenge.' });
   const contents = [{ role: 'user', parts: [{ text: textoApertura(sesion) }] }, ...historial(sesion), { role: 'user', parts: partes }];
   return cuerpo(promptSistema(sesion), contents, ESQUEMA_TURNO);
 }
@@ -229,6 +262,7 @@ export function cuerpoApertura(sesion) {
 }
 
 export function cuerpoResumen(sesion) {
+  const NOMBRE = tutora(sesion.tutora).NOMBRE;
   const charla = sesion.turnos.map((t) => `${t.quien === 'yo' ? 'Student' : NOMBRE}: ${t.texto}`).join('\n');
   const corr = sesion.correcciones.map((c, i) => `${i + 1}. "${c.dijiste}" -> "${c.mejor}" (${c.categoria}; explained with: ${c.tipo_explicacion || '?'})`).join('\n') || 'none';
   const sistema =
@@ -247,7 +281,7 @@ export function cuerpoResumen(sesion) {
     '"pronunciacion": 0-3 words from the attached audio that were hard to understand or mispronounced, with a short tip in Spanish.',
     '"quickfix_bien": one boolean per numbered correction, in order: true if LATER in the conversation the student said that structure correctly.',
     '"temas_enganche": 0-3 short topics where the student talked the most / gave longer answers.',
-    '"largo_ideal": how long Eva\'s replies should be for this student to keep up: "corto", "medio" or "largo".',
+    `"largo_ideal": how long ${NOMBRE}'s replies should be for this student to keep up: "corto", "medio" or "largo".`,
     `"anecdotas_eva": short facts ${NOMBRE} told about HER OWN life in this conversation (one sentence each, in English), so she stays consistent. Empty if none.`,
   ].join('\n');
   const partes = [{ text: pedido }];
@@ -304,6 +338,9 @@ export function leerTurno(texto) {
     nivel_turno: val('nivel_turno'),
     aclaracion: /"aclaracion"\s*:\s*true/.test(texto),
     correccion: null,
+    broma: val('broma') || null,
+    reto: val('reto') || null,
+    siguiente: val('siguiente') || null,
     sugerencias: [],
     vocabulario: [],
   };
@@ -491,6 +528,34 @@ export async function pedir(body, { onEspera, onTexto, senal } = {}) {
   }
 }
 
+/** Fase 1.5: corrección con los campos nuevos; «mejor» y «por_que» se mantienen para el resto de la app. */
+export const NIVELES_CORRECCION = ['almost', 'not_quite', 'se_dice'];
+export function normCorreccion(c) {
+  if (!c || typeof c !== 'object') return null;
+  const modelo = String(c.modelo || c.mejor || '').trim();
+  if (!modelo) return null;
+  const porque = String(c.porque_es || c.por_que || '').trim();
+  return { ...c, dijiste: String(c.dijiste || ''), modelo, mejor: modelo, porque_es: porque, por_que: porque, pista: String(c.pista || '').trim(), nivel: NIVELES_CORRECCION.includes(c.nivel) ? c.nivel : 'not_quite' };
+}
+const textoONulo = (x) => (typeof x === 'string' && x.trim() ? x.trim() : null);
+
+/** Lo que llega ANTES de «respuesta_en» (aclaración, corrección, broma, reto), leído del JSON a medias. */
+export function cabecera(texto) {
+  const aclaracion = /"aclaracion"\s*:\s*true/.test(texto);
+  let correccion = null;
+  const mc = /"correccion"\s*:\s*(\{[^{}]*\})/.exec(texto);
+  if (mc && !aclaracion) {
+    try {
+      correccion = normCorreccion(JSON.parse(mc[1]));
+    } catch {}
+  }
+  const campo = (c) => {
+    const x = extraerCampo(texto, c);
+    return x && x.cerrado ? textoONulo(x.valor) : null;
+  };
+  return { aclaracion, correccion, broma: campo('broma'), reto: campo('reto') };
+}
+
 export function normalizarTurno(r) {
   return {
     transcripcion: r.transcripcion || '',
@@ -499,7 +564,10 @@ export function normalizarTurno(r) {
     emocion: EMOCIONES.includes(r.emocion) ? r.emocion : 'feliz',
     aclaracion: !!r.aclaracion,
     // Un turno de aclaración nunca marca error (aunque el modelo llenara «correccion»).
-    correccion: !r.aclaracion && r.correccion && r.correccion.mejor ? r.correccion : null,
+    correccion: !r.aclaracion ? normCorreccion(r.correccion) : null,
+    broma: textoONulo(r.broma),
+    reto: textoONulo(r.reto),
+    siguiente: textoONulo(r.siguiente),
     vocabulario: Array.isArray(r.vocabulario) ? r.vocabulario.slice(0, 2) : [],
     sugerencias: Array.isArray(r.sugerencias) ? r.sugerencias.slice(0, 3) : [],
     nivel_turno: NIVELES.includes(r.nivel_turno) ? r.nivel_turno : null,
@@ -517,7 +585,15 @@ async function pedirTurno(body, opc = {}) {
     opc.onFrase && opc.onFrase(f);
   });
   let emocionDada = false;
+  // Fase 1.5: la cabecera (corrección, broma, reto) se entrega en cuanto empieza «respuesta_en», antes de su 1.ª frase.
+  let cabeceraDada = false;
+  const darCabecera = (c) => {
+    if (cabeceraDada) return;
+    cabeceraDada = true;
+    opc.onCabecera && opc.onCabecera(c);
+  };
   const onTexto = (t) => {
+    if (!cabeceraDada && /"respuesta_en"\s*:/.test(t)) darCabecera(cabecera(t));
     fr.actualizar(t);
     if (!emocionDada && opc.onEmocion) {
       const e = extraerCampo(t, 'emocion');
@@ -533,8 +609,9 @@ async function pedirTurno(body, opc = {}) {
     diag.registrar('gemini: JSON inválido', { detalle: texto.slice(0, 200) });
     throw new ErrorGemini('invalida', MENSAJES.invalida);
   }
-  fr.actualizar(texto, true); // por si quedó la última frase sin entregar
   const r = normalizarTurno(leido.datos);
+  darCabecera({ aclaracion: r.aclaracion, correccion: r.correccion, broma: r.broma, reto: r.reto });
+  fr.actualizar(texto, true); // por si quedó la última frase sin entregar
   r._medidas = {
     modelo: modelo(),
     primeraFraseMs: tPrimera === null ? null : Math.round(tPrimera - t0),
@@ -570,6 +647,7 @@ export async function resumir(sesion, opc = {}) {
 function demoConFrases(r, opc) {
   const n = normalizarTurno(r);
   if (opc.onEmocion) opc.onEmocion(n.emocion);
+  if (opc.onCabecera) opc.onCabecera({ aclaracion: n.aclaracion, correccion: n.correccion, broma: n.broma, reto: n.reto });
   if (opc.onFrase) for (const f of (n.respuesta_en.match(/[^.!?]+[.!?]*/g) || []).map((x) => x.trim()).filter(Boolean)) opc.onFrase(f);
   n._medidas = { modelo: 'demo', primeraFraseMs: 0, totalMs: 0, parcial: false, jsonValido: true };
   return n;

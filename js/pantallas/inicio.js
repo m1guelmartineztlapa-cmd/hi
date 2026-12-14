@@ -5,6 +5,7 @@ import { Avatar } from '../avatar.js';
 import { ir } from '../app.js';
 import { desbloquear } from '../voz.js';
 import { lineaProgreso } from './resumen.js';
+import { tutora } from '../tutoras.js';
 
 function saludo() {
   const hora = new Date().getHours();
@@ -16,7 +17,9 @@ export function inicio() {
   const min = minutosHoy();
   const racha = rachaActual();
   const repaso = erroresTop(3);
-  const eva = new Avatar('chico');
+  const t = tutora();
+  const eva = new Avatar('chico', t.ID);
+  if (t.ID === 'sabrina') eva.antifaz(true);
 
   return h(
     'section',
@@ -37,7 +40,7 @@ export function inicio() {
     ),
     tarjetaApodo(),
     h('div', { class: 'tarjeta nivel-inicio', id: 'nivel' }, lineaProgreso()),
-    h('button', { class: 'btn btn-principal btn-hablar', id: 'hablar-eva', onclick: () => { desbloquear(true); ir('#/charla/libre'); } }, 'Hablar con Eva'),
+    h('button', { class: 'btn btn-principal btn-hablar', id: 'hablar-eva', onclick: () => { desbloquear(true); ir('#/charla/libre'); } }, `Hablar con ${t.NOMBRE}`),
     h('button', { class: 'tarjeta escenario situacion', id: 'situacion', onclick: () => ir('#/hablar') }, h('span', { class: 'emoji' }, '🎭'), h('span', {}, h('strong', {}, 'Practicar una situación'), h('br'), h('small', { class: 'suave' }, 'Restaurante, aeropuerto, entrevista y 5 más'))),
     repaso.length > 0 &&
       h(

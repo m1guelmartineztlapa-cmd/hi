@@ -194,9 +194,11 @@ let colaActual = null;
  * Cola de frases de una respuesta de Eva. Se le van agregando frases (streaming) y se cierra.
  * onInicio: empezó la primera frase · onFin: terminó la última (o se calló)
  * onBloqueada: la primera frase no empezó en 1.5 s (iPhone bloqueado).
+ * Fase 1.5: onFrase({indice, palabras, audio}) al empezar CADA frase (palabras = tiempos de Edge o null) y
+ * onFraseFin(indice) al terminarla: la burbuja revela el texto al ritmo de la voz.
  */
 export class Cola {
-  constructor({ onInicio, onFin, onBloqueada, onNivel } = {}) {
+  constructor({ onInicio, onFin, onBloqueada, onNivel, onFrase, onFraseFin } = {}) {
     if (colaActual) colaActual.callar();
     colaActual = this;
     this.pendientes = [];
@@ -205,7 +207,8 @@ export class Cola {
     this.hablando = false;
     this.empezo = false;
     this.terminada = false;
-    this.cb = { onInicio, onFin, onBloqueada, onNivel };
+    this.cb = { onInicio, onFin, onBloqueada, onNivel, onFrase, onFraseFin };
+    this.indice = 0;
     this.motor = motorActivo();
     this.audios = new Map(); // frase → promesa de {blob, curva} (se fabrican en paralelo mientras suena la anterior)
   }
@@ -235,9 +238,10 @@ export class Cola {
       if (this.cerrada) this._fin();
       return;
     }
+    const idx = this.indice++;
     if (this.motor !== 'sistema') {
       this.hablando = true;
-      return this._siguienteAudio(f);
+      return this._siguienteAudio(f, idx);
     }
     if (!ss()) {
       diag.registrar('voz: este navegador no tiene speechSynthesis');
@@ -246,11 +250,23 @@ export class Cola {
       return this.cb.onFin && this.cb.onFin();
     }
     this.hablando = true;
-    this._sistema(f);
+    this._sistema(f, idx);
+  }
+
+  _avisarFrase(idx, palabras, audio) {
+    try {
+      this.cb.onFrase && this.cb.onFrase({ indice: idx, palabras: palabras || null, audio: audio || null });
+    } catch {}
+  }
+
+  _avisarFin(idx) {
+    try {
+      this.cb.onFraseFin && this.cb.onFraseFin(idx);
+    } catch {}
   }
 
   /** Dice una frase con la voz del sistema (speechSynthesis). */
-  _sistema(f) {
+  _sistema(f, idx) {
     let u;
     try {
       u = enunciado(f);
@@ -258,6 +274,8 @@ export class Cola {
       // Un fallo de la voz nunca debe tumbar el turno: se registra y se sigue sin voz.
       diag.registrar('voz: no se pudo preparar la frase', { error: e });
       this.hablando = false;
+      this._avisarFrase(idx, null);
+      this._avisarFin(idx);
       return this._siguiente();
     }
     let listo = false;
@@ -266,6 +284,7 @@ export class Cola {
       listo = true;
       clearTimeout(vigia);
       clearTimeout(espera);
+      this._avisarFin(idx);
       this._siguiente();
     };
     // Si iOS no avisa el final, se pasa a la siguiente frase tras el tiempo estimado.
@@ -274,6 +293,7 @@ export class Cola {
     let espera = null;
     u.onstart = () => {
       diag.estado.vozOnstart = true;
+      this._avisarFrase(idx, null);
       if (!this.empezo) {
         this.empezo = true;
         this.cb.onInicio && this.cb.onInicio();
@@ -317,7 +337,7 @@ export class Cola {
   }
 
   /** Dice una frase con el motor de audio elegido; si falla, esa frase va con la voz del sistema. */
-  async _siguienteAudio(f) {
+  async _siguienteAudio(f, idx) {
     let pieza;
     try {
       pieza = await this.audios.get(f);
@@ -330,7 +350,7 @@ export class Cola {
           avisador && avisador(m && m.aviso ? m.aviso(e) : 'La voz elegida falló; Eva usa la del teléfono.', e);
         } catch {}
       }
-      if (!this.terminada) ss() ? this._sistema(f) : this._siguiente();
+      if (!this.terminada) ss() ? this._sistema(f, idx) : (this._avisarFrase(idx, null), this._avisarFin(idx), this._siguiente());
       return;
     }
     if (this.terminada) return;
@@ -345,6 +365,7 @@ export class Cola {
       reproductor.onended = reproductor.onerror = reproductor.onplaying = null;
       this.cb.onNivel && this.cb.onNivel(0);
       URL.revokeObjectURL(url);
+      this._avisarFin(idx);
       this._siguiente();
     };
     const vigia = setTimeout(pasar, 30000);
@@ -354,8 +375,13 @@ export class Cola {
       if (c && this.cb.onNivel) this.cb.onNivel(c[Math.min(c.length - 1, Math.floor(reproductor.currentTime / 0.04))] || 0);
       raf = requestAnimationFrame(labios);
     };
+    let avisada = false;
     reproductor.onplaying = () => {
       diag.estado.vozOnstart = true;
+      if (!avisada) {
+        avisada = true;
+        this._avisarFrase(idx, pieza.blob.palabras, reproductor);
+      }
       if (!this.empezo) {
         this.empezo = true;
         this.cb.onInicio && this.cb.onInicio({ sincronizada: !!pieza.curva });
@@ -383,7 +409,7 @@ export class Cola {
             avisador && avisador('Este navegador no pudo reproducir la voz elegida. Eva usa por ahora la voz del teléfono.', e);
           } catch {}
         }
-        return this._sistema(f);
+        return this._sistema(f, idx);
       }
       if (!this.empezo) {
         const cb = this.cb.onBloqueada;
@@ -421,6 +447,9 @@ export function hablar(texto, cb = {}) {
   c.cerrar();
   return c;
 }
+
+/** Solo para las pruebas automáticas: el <audio> único (para medir el avance del texto). */
+export const reproductorDePrueba = () => reproductor;
 
 export function callar() {
   if (colaActual) colaActual.callar();

@@ -71,7 +71,7 @@ export async function sintetizar(texto, { voz = vozElegida(), velocidad = 1, for
     const resp = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ texto: frase, voz, velocidad }),
+      body: JSON.stringify({ texto: frase, voz, velocidad, tiempos: true }),
       signal: ctrl.signal,
     });
     if (!resp.ok) {
@@ -84,7 +84,15 @@ export async function sintetizar(texto, { voz = vozElegida(), velocidad = 1, for
       } catch {}
       throw fallo('servicio', `${resp.status} ${msg}`.trim());
     }
-    blob = await resp.blob();
+    // Fase 1.5: el Worker devuelve JSON {audio (MP3 en base64), palabras: [{t, d, p}]}; uno viejo, el MP3 directo.
+    if (/json/.test(resp.headers.get('content-type') || '')) {
+      const j = await resp.json();
+      const bin = atob(j.audio || '');
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      blob = new Blob([bytes], { type: 'audio/mpeg' });
+      blob.palabras = Array.isArray(j.palabras) ? j.palabras : null;
+    } else blob = await resp.blob();
   } catch (e) {
     clearTimeout(reloj);
     if (e instanceof ErrorTts) throw e;
@@ -92,7 +100,11 @@ export async function sintetizar(texto, { voz = vozElegida(), velocidad = 1, for
   }
   clearTimeout(reloj);
   if (!blob || !blob.size) throw fallo('servicio', 'respuesta sin audio');
-  if (blob.type !== 'audio/mpeg') blob = new Blob([blob], { type: 'audio/mpeg' });
+  if (blob.type !== 'audio/mpeg') {
+    const pal = blob.palabras;
+    blob = new Blob([blob], { type: 'audio/mpeg' });
+    blob.palabras = pal;
+  }
   caido = null;
   recientes.set(k, blob);
   if (recientes.size > 20) recientes.delete(recientes.keys().next().value);
@@ -108,4 +120,37 @@ function fallo(tipo, detalle = '') {
 export function avisoRespaldo(e) {
   const motivo = ((e && e.message) || 'La voz de Edge falló.').replace(/ \(en pausa\)$/, '');
   return `${motivo} Eva usa por ahora la voz del teléfono (con el iPhone en silencio no se oye).`;
+}
+
+// ---------- Fase 1.5: texto al ritmo de la voz ----------
+const limpia = (w) => String(w || '').toLowerCase().replace(/[^a-z0-9áéíóúñü]/g, '');
+/**
+ * Da a cada palabra escrita de la frase el momento (ms) en que la voz la dice, con los tiempos de Edge.
+ * Edge no incluye la puntuación y a veces junta o separa palabras: se empareja en orden y, si una no aparece,
+ * hereda el tiempo de la anterior (nunca se adelanta).
+ */
+export function asignarTiempos(escritas, palabras) {
+  const out = [];
+  let j = 0;
+  let previo = 0;
+  for (const w of escritas) {
+    const n = limpia(w);
+    let t = previo;
+    if (n && j < palabras.length) {
+      let k = -1;
+      for (let x = j; x < Math.min(palabras.length, j + 4); x++) {
+        const p = limpia(palabras[x].p);
+        if (p && (p === n || n.startsWith(p) || p.startsWith(n))) {
+          k = x;
+          break;
+        }
+      }
+      if (k < 0) k = j;
+      t = Math.max(previo, palabras[k].t);
+      j = k + 1;
+    }
+    out.push(t);
+    previo = t;
+  }
+  return out;
 }

@@ -53,3 +53,10 @@ export function cambioPorSonido(dijiste, mejor) {
   }
   return null;
 }
+
+/** Fase 1.5: ¿dos palabras suenan igual (o son la misma)? Lo usa la revisión de la repetición. */
+export function suenaIgual(a, b) {
+  const x = String(a || '').toLowerCase();
+  const y = String(b || '').toLowerCase();
+  return x === y || !!(MAPA.get(x) && MAPA.get(x).has(y));
+}

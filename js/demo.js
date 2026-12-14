@@ -3,6 +3,7 @@
 import { escenario } from './datos.js';
 import { erroresTop, temasRecientes, db } from './store.js';
 import { esperar } from './util.js';
+import { tutora } from './tutoras.js';
 
 const FRASES_VOZ = [
   'Yesterday I go to the park with my friends.',
@@ -14,12 +15,11 @@ const FRASES_VOZ = [
 
 // Reglas sencillas para que el demo muestre correcciones creíbles.
 const REGLAS = [
-  { re: /\byesterday i go\b/i, mejor: (t) => t.replace(/\bgo\b/i, 'went'), cat: 'pasado simple', por: 'Con «yesterday» hablamos del pasado: «go» cambia a «went».', imp: 'alta' },
-  { re: /\bi have (\d+) years( old)?\b/i, mejor: (t) => t.replace(/i have (\d+) years( old)?/i, 'I am $1 years old'), cat: 'verbo to be', por: 'La edad se dice con «to be»: «I am 20 years old», no con «have».', imp: 'alta' },
-  { re: /\bi like very much the (\w+)/i, mejor: (t) => t.replace(/i like very much the (\w+)/i, 'I really like $1'), cat: 'orden de palabras', por: 'En inglés «very much» va al final o se usa «really like». Y sin «the» al hablar en general.', imp: 'media' },
-  { re: /\b(he|she|it) (work|live|like|want)\b/i, mejor: (t) => t.replace(/\b(he|she|it) (work|live|like|want)\b/i, (_, a, b) => `${a} ${b}s`), cat: 'presente simple', por: 'Con he/she/it el verbo lleva «s» en presente: «she works».', imp: 'alta' },
-  { re: /\bi am agree\b/i, mejor: (t) => t.replace(/i am agree/i, 'I agree'), cat: 'verbo to be', por: '«Agree» ya es verbo: se dice «I agree», sin «am».', imp: 'media' },
-  { re: /(^|[^a-z])i($|[^a-z'])/, mejor: (t) => t.replace(/(^|[^a-z])i($|[^a-z'])/g, '$1I$2'), cat: 'mayúsculas', por: '«I» (yo) siempre se escribe con mayúscula.', imp: 'baja' },
+  { re: /\byesterday i go\b/i, mejor: (t) => t.replace(/\bgo\b/i, 'went'), cat: 'pasado simple', por: 'Dijiste «yesterday»: es pasado, así que «go» pasa a «went».', imp: 'alta', pista: 'yesterday', nivel: 'not_quite' },
+  { re: /\bi have (\d+) years( old)?\b/i, mejor: (t) => t.replace(/i have (\d+) years( old)?/i, 'I am $1 years old'), cat: 'verbo to be', por: 'La edad va con «am», no con «have».', imp: 'alta', pista: 'have', nivel: 'se_dice' },
+  { re: /\bi like very much the (\w+)/i, mejor: (t) => t.replace(/i like very much the (\w+)/i, 'I really like $1'), cat: 'orden de palabras', por: '«Very much» no va en medio: mejor «really like».', imp: 'media', pista: 'very much', nivel: 'not_quite' },
+  { re: /\b(he|she|it) (work|live|like|want)\b/i, mejor: (t) => t.replace(/\b(he|she|it) (work|live|like|want)\b/i, (_, a, b) => `${a} ${b}s`), cat: 'presente simple', por: 'Con «she» el verbo lleva «s»: «works».', imp: 'alta', pista: (t) => (/\b(he|she|it)\b/i.exec(t) || [''])[0], nivel: 'almost' },
+  { re: /\bi am agree\b/i, mejor: (t) => t.replace(/i am agree/i, 'I agree'), cat: 'verbo to be', por: '«Agree» ya es verbo: sobra el «am».', imp: 'media', pista: 'am', nivel: 'almost' },
 ];
 
 const RESPUESTAS = [
@@ -51,7 +51,8 @@ const pulir = (t) => t.replace(/(^|[^a-z])i(?=$|[^a-z'])/g, '$1I').replace(/^./,
 function corregir(texto) {
   for (const r of REGLAS) {
     if (r.re.test(texto)) {
-      return { dijiste: texto, mejor: pulir(r.mejor(texto)), por_que: r.por, categoria: r.cat, importancia: r.imp, tipo_explicacion: 'regla' };
+      const modelo = pulir(r.mejor(texto));
+      return { dijiste: texto, pista: typeof r.pista === 'function' ? r.pista(texto) : r.pista, porque_es: r.por, modelo, nivel: r.nivel, mejor: modelo, por_que: r.por, categoria: r.cat, importancia: r.imp, tipo_explicacion: 'regla' };
     }
   }
   return null;
@@ -62,8 +63,9 @@ export async function apertura(sesion) {
   const esc = escenario(sesion.escenario);
   const err = erroresTop(1)[0];
   const tema = temasRecientes(1)[0];
-  let en = esc.id === 'libre' ? "I'm Eva! Today we just talk, nice and easy." : `I'm Eva! Today I am ${esc.rolEva} and you are ${esc.rolTu}.`;
-  let es = esc.id === 'libre' ? '¡Soy Eva! Hoy solo platicamos, tranquilo.' : `¡Soy Eva! Hoy yo soy ${esc.eva} y tú eres ${esc.tu}.`;
+  const nombre = tutora(sesion.tutora).NOMBRE;
+  let en = esc.id === 'libre' ? `I'm ${nombre}! Today we just talk, nice and easy.` : `I'm ${nombre}! Today I am ${esc.rolEva} and you are ${esc.rolTu}.`;
+  let es = esc.id === 'libre' ? `¡Soy ${nombre}! Hoy solo platicamos, tranquilo.` : `¡Soy ${nombre}! Hoy yo soy ${esc.eva} y tú eres ${esc.tu}.`;
   if (esc.id === 'libre' && tema) {
     en += ` Last time you told me about ${tema}. How is it going?`;
     es += ` La última vez me contaste sobre ${tema}. ¿Cómo va?`;
@@ -87,13 +89,15 @@ export async function turno(sesion, entrada) {
   const texto = entrada.audio ? FRASES_VOZ[n % FRASES_VOZ.length] : entrada.texto;
   const correccion = corregir(texto);
   const [en, es] = RESPUESTAS[n % RESPUESTAS.length];
-  const previo = sesion.correcciones[sesion.correcciones.length - 1];
-  const repitioBien = previo && texto.trim().toLowerCase().replace(/[.!?]$/, '') === previo.mejor.trim().toLowerCase().replace(/[.!?]$/, '');
+  // Fase 1.5: la corrección la arma la app; la respuesta solo reacciona a la idea. Cada 4 turnos sin error, un reto.
   return {
     transcripcion: texto,
-    respuesta_en: correccion ? `Almost! Can you say: "${correccion.mejor}"?` : repitioBien ? `Great job! ${en}` : en,
-    respuesta_es: correccion ? `¡Casi! ¿Puedes decir: "${correccion.mejor}"?` : repitioBien ? `¡Muy bien! ${es}` : es,
-    emocion: correccion ? 'animo' : repitioBien ? 'celebrando' : ['feliz', 'sorprendida', 'risa', 'duda'][n % 4],
+    respuesta_en: en,
+    respuesta_es: es,
+    siguiente: correccion ? en : null,
+    broma: correccion && tutora(sesion.tutora).HUMOR_SECO ? 'With that sentence, the barista just gave you tea.' : null,
+    reto: !correccion && n % 4 === 2 ? 'Challenge: talk about your weekend' : null,
+    emocion: correccion ? 'animo' : ['feliz', 'sorprendida', 'risa', 'duda'][n % 4],
     correccion,
     vocabulario: [VOCAB[n % VOCAB.length]],
     sugerencias: SUGERENCIAS[(n + 1) % SUGERENCIAS.length],

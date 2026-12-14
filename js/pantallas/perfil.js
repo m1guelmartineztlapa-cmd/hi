@@ -10,6 +10,7 @@ import { puntos, olvidar } from '../aprendizaje.js';
 import { bloqueClave } from './onboarding.js';
 import { ir } from '../app.js';
 import * as diag from '../diag.js';
+import { LISTA as TUTORAS, tutoraId, elegirTutora } from '../tutoras.js';
 
 export function perfil(sub) {
   const d = db();
@@ -165,6 +166,8 @@ export function perfil(sub) {
       'div',
       { class: 'tarjeta', id: 'ajustes' },
       h('h3', {}, 'Conversación'),
+      // Fase 1.5: Eva (cálida) o Sabrina (zorra con antifaz y humor seco).
+      h('div', { id: 'elegir-tutora' }, selector('Tutora', TUTORAS.map((t) => [t.ID, `${t.ICONO} ${t.NOMBRE} · ${t.DESCRIPCION}`]), tutoraId(), (v) => elegirTutora(v))),
       selector('Corrección', PREGUNTAS.find((q) => q.id === 'correccion').opciones.map((o) => [o.v, o.t]), p.correccion, (v) => {
         p.correccion = v;
         guardarPerfil(p);

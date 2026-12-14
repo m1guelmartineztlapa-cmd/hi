@@ -456,3 +456,65 @@ details.tarjeta summary { min-height: 44px; display: flex; align-items: center; 
 .charla .acciones-dicho { align-self: flex-end; margin-top: -4px; }
 .charla .eva-dice .acciones .btn-mini { min-width: 40px; }
 .aclaracion-local { align-self: flex-end; max-width: 84%; background: #eef6ff; border: 1px solid #cfe3fa; border-radius: 12px; padding: 6px 10px; font-size: 0.85rem; color: var(--tinta); }
+
+/* Fase 1.5: Sabrina, la zorra. Mismas piezas que Eva (hereda gestos y estados); aquí solo colores y extras. */
+.sabrina .eva-fondo { fill: #ffe6d2; }
+.sabrina .sab-pelaje { fill: #ef8a3a; }
+.sabrina .sab-blanco { fill: #fff6ec; }
+.sabrina .sab-punta { fill: #4a2c20; }
+.sabrina .sab-oreja-dentro { fill: #ffd9c2; }
+.sabrina .sab-flequillo { fill: #f4c98e; }
+.sabrina .sab-flequillo-linea { fill: none; stroke: #d9a464; stroke-width: 1.6; stroke-linecap: round; }
+.sabrina .sab-mechon { fill: none; stroke: #d06f24; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sabrina .sab-panuelo { fill: #7c4fd8; }
+.sabrina .sab-lunar { fill: #f2c14e; }
+.sabrina .sab-iris { fill: #4f9e63; }
+.sabrina .sab-delineado { fill: none; stroke: #2a2335; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.sabrina .sab-solapa { fill: none; stroke: #5a36a8; stroke-width: 3; stroke-linejoin: round; }
+.sabrina .eva-ceja { stroke: #5a321f; stroke-width: 3; }
+.sabrina .eva-piel { fill: #4a2c20; }
+.sabrina .eva-dedos { stroke: #2e1a12; }
+.sabrina .eva-brazo { stroke: #ef8a3a; }
+.sabrina .eva-manga { stroke: #ef8a3a; }
+.sabrina .eva-mejilla { fill: #ff8e8e; }
+.sabrina .sab-cola { transform-box: fill-box; transform-origin: 10% 95%; transition: transform 0.4s; }
+.sabrina[data-gesto='celebrar'] .sab-cola, .sabrina[data-gesto='reir'] .sab-cola { animation: cola 0.35s ease-in-out 6 alternate; }
+@keyframes cola { from { transform: rotate(-6deg); } to { transform: rotate(8deg); } }
+/* Antifaz (modo picante): entra y sale en 0,3 s. */
+.sab-antifaz { opacity: 0; transform: translateY(-30px) scale(0.7); transform-box: fill-box; transform-origin: center; transition: opacity 0.3s ease, transform 0.3s cubic-bezier(.3,1.3,.5,1); pointer-events: none; }
+.sabrina[data-antifaz='si'] .sab-antifaz { opacity: 1; transform: none; }
+.sab-antifaz-tela { fill: #1d1a22; }
+.sab-antifaz-brillo { fill: none; stroke: #4b4558; stroke-width: 2; stroke-linecap: round; }
+/* Gesto «ceja levantada» (ironía): una ceja muy arriba, la otra baja, cabeza ladeada. */
+.eva[data-gesto='ceja'] .eva-ceja-d { transform: translateY(-10px) rotate(-16deg); }
+.eva[data-gesto='ceja'] .eva-ojo:not(.eva-ojo-d) { transform: scaleY(0.55); }
+.eva[data-gesto='ceja'] .eva-ceja-i { transform: translateY(3px) rotate(8deg); }
+.eva[data-gesto='ceja'] .eva-cabeza { transform: rotate(-4deg); }
+@media (prefers-reduced-motion: reduce) {
+  .sab-antifaz { transition: opacity 0.3s; transform: none !important; }
+  .sab-cola { animation: none !important; }
+}
+
+/* Fase 1.5: bucle «dilo», destello, retos, texto al ritmo de la voz y tutora */
+.pal { transition: opacity 0.12s; }
+.pal.oculta { opacity: 0; }
+.pal.pista { background: #ffe58a; color: #3b2a00; border-radius: 4px; padding: 0 2px; font-weight: 700; }
+.eva-dice.formula .texto p { margin: 0 0 4px; }
+.eva-dice.formula .f-eco { font-style: italic; }
+.eva-dice.formula .f-porque { color: var(--suave); font-size: 0.92rem; }
+.eva-dice.formula .f-dilo { font-weight: 700; color: var(--principal); }
+.eva-dice .f-reto { margin: 0 0 4px; font-weight: 700; color: #b26a00; }
+.yo-digo.repeticion-bien::after { content: ' ✓'; font-weight: 700; }
+.charla::after { content: ''; position: absolute; inset: 0; pointer-events: none; border: 6px solid transparent; opacity: 0; z-index: 40; }
+.charla.destello-rojo::after { border-color: #e5484d; animation: destello 0.4s ease-out; }
+.charla.destello-verde::after { border-color: #30a46c; animation: destello 0.4s ease-out; }
+@keyframes destello { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .charla.destello-rojo::after, .charla.destello-verde::after { animation: none; opacity: 0.85; }
+  .pal { transition: none; }
+}
+.chip-tutora { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; padding: 8px 12px; margin: 0 0 12px; box-shadow: var(--sombra); cursor: pointer; font: inherit; color: inherit; }
+.chip-tutora .eva-chico { width: 48px; height: 48px; }
+.chip-tutora > span:nth-child(2) { flex: 1; }
+.chip-cambiar { font-size: 0.85rem; font-weight: 700; color: var(--principal); white-space: nowrap; }
+.en-vivo strong { font-size: 1.05rem; }

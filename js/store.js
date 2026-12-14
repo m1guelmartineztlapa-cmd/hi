@@ -17,7 +17,7 @@ function vacio() {
   return {
     version: VERSION,
     perfil: null, // respuestas del cuestionario; null = primer uso
-    ajustes: { demo: false, voz: '', velocidad: 1, traduccion: true, entradaVoz: 'telefono' }, // 'telefono' | 'audio'
+    ajustes: { demo: false, voz: '', velocidad: 1, traduccion: true, entradaVoz: 'telefono', tutora: 'eva' }, // entradaVoz: 'telefono' | 'audio'; tutora: 'eva' | 'sabrina'
     errores: [], // {categoria, mejor, dijiste, por_que, importancia, veces, ultima}
     vocabulario: [], // {en, es, ejemplo, fecha, usada}
     pronunciacion: [], // {palabra, consejo, fecha} (se usará en la fase 2)

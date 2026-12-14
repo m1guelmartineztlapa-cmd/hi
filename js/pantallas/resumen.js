@@ -24,6 +24,8 @@ export function resumen() {
       h('div', { class: 'tarjeta dato', id: 'racha-resumen' }, h('span', { class: 'dato-num' }, `🔥 ${rachaActual()}`), h('span', { class: 'suave' }, 'racha')),
       r.segundos < 60 && h('div', { class: 'tarjeta dato' }, h('small', { class: 'suave' }, 'La racha cuenta con sesiones de 1 minuto o más.'))
     ),
+    // Fase 1.5: repeticiones acertadas en el bucle «dilo».
+    r.corregidasVivo > 0 && h('div', { class: 'tarjeta en-vivo', id: 'en-vivo' }, h('strong', {}, `✅ Corregiste ${r.corregidasVivo} ${r.corregidasVivo === 1 ? 'error' : 'errores'} en vivo`), h('p', { class: 'suave pequeno' }, 'Los repetiste bien en el momento. Así se quedan.')),
     res.animo && h('p', { class: 'animo' }, res.animo),
     res.nivel_sesion && h('div', { class: 'tarjeta', id: 'nivel-sesion' }, h('h3', {}, `Nivel de hoy: ${res.nivel_sesion}`), res.motivo && h('p', { class: 'suave pequeno' }, res.motivo), lineaProgreso()),
     seccion('Lo que hiciste bien', (res.logros || []).map((l) => h('li', {}, l))),
