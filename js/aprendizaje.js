@@ -3,6 +3,26 @@
 // no hace peticiones extra. Se inyecta resumido en el prompt de cada sesión (≤ 600 tokens).
 import { db, guardar, norm, aprendizajeVacio } from './store.js';
 import { hoyLocal } from './util.js';
+import { palabrasDificiles } from './repaso.js';
+
+// Fase 1.8: lo que se mide en el teléfono también enseña a la tutora (se lee al momento, sin peticiones).
+/** Palabras que el teléfono no te entendió y aún no dominas (las 6 más recientes). */
+export function palabrasParaTutora() {
+  return palabrasDificiles()
+    .filter((p) => !p.dominado)
+    .slice(-6)
+    .map((p) => p.palabra);
+}
+
+/** Fluidez de las últimas 5 sesiones con medida: {ppm (mediana), largas (sesiones con pausa ≥ 3 s), n, tendencia}. */
+export function fluidezReciente() {
+  const fs = (db().sesiones || []).filter((x) => x.fluidez).slice(-5).map((x) => x.fluidez);
+  if (!fs.length) return null;
+  const ppm = fs.map((f) => f.ppm).sort((x, y) => x - y)[Math.floor((fs.length - 1) / 2)];
+  const largas = fs.filter((f) => f.pausaMax >= 3).length;
+  const tendencia = fs.length >= 3 ? (fs[fs.length - 1].ppm > fs[0].ppm + 5 ? 'sube' : fs[fs.length - 1].ppm < fs[0].ppm - 5 ? 'baja' : 'igual') : 'nuevo';
+  return { ppm, largas, n: fs.length, tendencia };
+}
 
 const MAX_CARACTERES_BLOQUE = 2000; // ≈ 500 tokens (1 token ≈ 4 caracteres en inglés)
 const TIPOS_EXPLICACION = { ejemplo: 'con un ejemplo', regla: 'con la regla', repetir: 'repitiendo la frase' };
@@ -145,6 +165,14 @@ export function puntos() {
   }
   if (a.vocab && a.vocab.bien.length) p.push({ clave: 'vocab-bien', texto: `Palabras que ya usas bien: ${a.vocab.bien.join(', ')}.` });
   if (a.vocab && a.vocab.pendiente.length) p.push({ clave: 'vocab-pendiente', texto: `Palabras que aún no usas: ${a.vocab.pendiente.join(', ')}.` });
+  const pal = palabrasParaTutora();
+  if (pal.length) p.push({ clave: 'pronunciacion', texto: `Palabras que al teléfono le cuesta entenderte: ${pal.join(', ')}. Eva las mete en sus preguntas para que las digas.` });
+  const fl = fluidezReciente();
+  if (fl)
+    p.push({
+      clave: 'fluidez',
+      texto: `Hablas a unas ${fl.ppm} palabras/min${fl.tendencia === 'sube' ? ' (vas más rápido ↗)' : fl.tendencia === 'baja' ? ' (más despacio que antes)' : ''}${fl.largas ? `; en ${fl.largas} de tus últimas ${fl.n} sesiones hubo pausas de 3 s o más, así que Eva te hace preguntas más concretas y te da un inicio de frase` : ''}.`,
+    });
   if (a.horario) p.push({ clave: 'horario', texto: `Sueles practicar en ${a.horario.franja}, unos ${a.horario.minutos} min.` });
   return p.filter((x) => !ocultos.has(x.clave));
 }
@@ -185,6 +213,13 @@ export function bloquePrompt() {
   }
   if (a.vocab && a.vocab.pendiente.length && ver('vocab-pendiente')) l.push(`- Recycle these saved words they have not used yet: ${a.vocab.pendiente.slice(-6).join(', ')}.`);
   if (a.vocab && a.vocab.bien.length && ver('vocab-bien')) l.push(`- Words they already use well (no need to teach): ${a.vocab.bien.slice(-6).join(', ')}.`);
+  const pal = palabrasParaTutora();
+  if (pal.length && ver('pronunciacion')) l.push(`- Words the phone could NOT understand when this student said them: ${pal.join(', ')}. Use 1-2 of them naturally in your questions so the student gets to say them again (do not mention pronunciation).`);
+  const fl = fluidezReciente();
+  if (fl && ver('fluidez')) {
+    const atora = fl.largas >= 2 || fl.ppm < 60;
+    l.push(`- Fluency: about ${fl.ppm} words per minute${fl.largas ? `, long pauses (3 s+) in ${fl.largas} of the last ${fl.n} sessions` : ''}.${atora ? ' Ask short, concrete questions (yes/no or either/or first) and offer a sentence starter in "sugerencias" so they keep talking.' : ' Invite slightly longer answers (ask "why?" or for an example).'}`);
+  }
   if (!l.length) return '';
   let txt = `LEARNER PROFILE (learned over ${a.sesiones || 0} past session(s); adapt your teaching to it):\n${l.join('\n')}`;
   if (txt.length > MAX_CARACTERES_BLOQUE) txt = txt.slice(0, MAX_CARACTERES_BLOQUE);

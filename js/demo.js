@@ -132,3 +132,16 @@ export async function resumen(sesion) {
     anecdotas_eva: ['Eva has an orange cat called Mango.'],
   };
 }
+
+/** Fase 1.7: reto de 1 minuto en modo demo (sin Gemini). */
+export async function reto(datos) {
+  await esperar(400);
+  const t = datos.texto || '';
+  return {
+    transcripcion: t || '(audio)',
+    version_mejorada: 'This morning I had eggs and coffee for breakfast. I usually eat with my family, but today I was in a hurry.',
+    correcciones: /i eat eggs/i.test(t) ? [{ dijiste: 'today I eat eggs', mejor: 'today I ate eggs', por_que: 'Hablas de hoy en la mañana, ya pasó: usa el pasado «ate».' }] : [],
+    vocabulario: [{ en: 'in a hurry', es: 'con prisa' }],
+    comentario: '(Modo demo) Con tu clave, la versión mejorada sale de lo que dijiste.',
+  };
+}

@@ -1,0 +1,83 @@
+// Fase 1.8: «Tu práctica de hoy» — la rutina diaria (20 min por defecto) en 3 pasos que se marcan solos.
+// El reparto cambia cada día con lo que la app sabe de ti: sin repasos pendientes, la charla crece;
+// con la fluidez floja la última vez, el reto crece. El progreso sale de los minutos guardados de cada sesión.
+import { db, guardar } from './store.js';
+import { hoyLocal } from './util.js';
+import { pendientes } from './repaso.js';
+import { ESCENARIOS } from './datos.js';
+
+export const METAS = [10, 15, 20, 30];
+export const META_POR_DEFECTO = 20; // lo que pediste: 20 minutos al día (decidido por Claude como valor inicial)
+export const metaMinutos = () => {
+  const v = Number(db().ajustes.metaMinutos);
+  return METAS.includes(v) ? v : META_POR_DEFECTO;
+};
+
+/** Última fluidez medida (de una charla o de un reto). */
+function ultimaFluidez(sesiones) {
+  for (let i = sesiones.length - 1; i >= 0; i--) if (sesiones[i].fluidez) return sesiones[i].fluidez;
+  return null;
+}
+
+/**
+ * Reparto del día. Devuelve [{id, titulo, minutos, ruta}] que suma la meta.
+ * @param nPendientes repasos que tocan hoy (al empezar el día)
+ */
+export function reparto(meta, nPendientes, fluidez) {
+  const repaso = nPendientes ? Math.min(5, Math.max(2, Math.ceil(nPendientes * 0.6))) : 0;
+  const floja = fluidez && (fluidez.ppm < 60 || fluidez.pausaMax >= 3);
+  const reto = Math.max(2, Math.round(meta * (floja ? 0.25 : 0.2)));
+  const charla = Math.max(3, meta - repaso - reto);
+  return [
+    { id: 'repaso', titulo: 'Repaso de tus errores', minutos: repaso },
+    { id: 'charla', titulo: 'Charla', minutos: charla },
+    { id: 'reto', titulo: 'Pronunciación y fluidez', minutos: reto },
+  ];
+}
+
+/** A qué paso cuenta una sesión guardada. */
+export const pasoDe = (s) => (s.tipo === 'repaso' ? 'repaso' : s.tipo === 'reto' ? 'reto' : 'charla');
+
+/** Propone la charla de hoy: libre, o cada 2 días una situación que no hiciste en las últimas 5 sesiones. */
+export function charlaPropuesta(sesiones, hoy = hoyLocal()) {
+  const dia = Math.floor(new Date(`${hoy}T12:00:00`).getTime() / 864e5);
+  if (dia % 2 === 0) return 'libre';
+  const recientes = new Set(sesiones.slice(-5).map((s) => s.escenario));
+  const libres = ESCENARIOS.filter((e) => !recientes.has(e.id));
+  return (libres.length ? libres : ESCENARIOS)[dia % (libres.length || ESCENARIOS.length)].id;
+}
+
+/**
+ * Estado de la rutina de hoy: {meta, pasos: [{id, titulo, minutos, hechos (min), hecho}], total, completa}.
+ * El reparto se fija la primera vez que se mira en el día (así no cambia a media rutina).
+ */
+export function estadoHoy(hoy = hoyLocal()) {
+  const d = db();
+  const meta = metaMinutos();
+  const r = (d.rutina = d.rutina || { dias: [], hoy: null });
+  const quedan = pendientes(hoy).length;
+  if (!r.hoy || r.hoy.fecha !== hoy || r.hoy.meta !== meta) {
+    r.hoy = { fecha: hoy, meta, pasos: reparto(meta, quedan, ultimaFluidez(d.sesiones)), pendientesInicio: quedan };
+    guardar();
+  }
+  const seg = { repaso: 0, charla: 0, reto: 0 };
+  let rondaCompleta = false; // terminaste una ronda entera de repaso hoy
+  for (const s of d.sesiones) {
+    if (s.fecha !== hoy) continue;
+    seg[pasoDe(s)] += s.segundos || 0;
+    if (s.repaso && s.repaso.completo) rondaCompleta = true;
+  }
+  const pasos = r.hoy.pasos.map((p) => {
+    const hechos = Math.floor(seg[p.id] / 60);
+    const hecho = p.minutos === 0 || seg[p.id] >= p.minutos * 60 * 0.8 || (p.id === 'repaso' && (rondaCompleta || (seg.repaso > 0 && quedan === 0)));
+    return { ...p, hechos, hecho };
+  });
+  const total = Math.floor((seg.repaso + seg.charla + seg.reto) / 60);
+  const completa = pasos.every((p) => p.hecho);
+  if (completa && !r.dias.includes(hoy)) {
+    r.dias.push(hoy);
+    r.dias = r.dias.slice(-400);
+    guardar();
+  }
+  return { meta, pasos, total, completa, quedan, dias: r.dias.length, charla: charlaPropuesta(d.sesiones, hoy) };
+}

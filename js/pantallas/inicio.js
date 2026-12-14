@@ -9,6 +9,8 @@ import { lineaProgreso } from './resumen.js';
 import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js';
 import { ESCENARIOS } from '../datos.js';
 import { icono } from '../iconos.js';
+import { estadoHoy, metaMinutos } from '../rutina.js';
+import { escenario } from '../datos.js';
 
 function saludo() {
   const hora = new Date().getHours();
@@ -16,7 +18,7 @@ function saludo() {
 }
 
 export function inicio() {
-  const meta = Number(db().perfil.minutos) || 10;
+  const meta = metaMinutos(); // fase 1.8: 20 min por defecto, ajustable en Perfil
   const min = minutosHoy();
   const racha = rachaActual();
   const repaso = erroresTop(3);
@@ -48,6 +50,7 @@ export function inicio() {
       h('div', { class: 'anillo', style: `--lleno:${lleno}`, role: 'img', 'aria-label': `${min} de ${meta} minutos hoy` }, h('span', {}, `${min}`)),
       h('div', { class: 'meta-texto' }, h('strong', {}, `${min}/${meta} min de hoy`), h('div', { id: 'nivel' }, lineaProgreso()))
     ),
+    tarjetaRutina(),
     h(
       'div',
       { class: 'titulo-seccion' },
@@ -72,7 +75,7 @@ export function inicio() {
       h(
         'div',
         { class: 'tarjeta repaso', id: 'repaso' },
-        h('h3', {}, 'Repaso de hoy'),
+        h('h3', {}, 'Tus errores más repetidos'),
         h('p', { class: 'suave pequeno' }, `Tus errores más repetidos. ${tutora().NOMBRE} te los hará practicar.`),
         h(
           'ul',
@@ -168,4 +171,42 @@ function tarjetaApodo() {
     h('div', { class: 'apodo-inicio' }, campo, h('button', { class: 'btn btn-principal btn-chico', type: 'submit' }, 'Guardar'))
   );
   return tarjeta;
+}
+
+/** Fase 1.8: «Tu práctica de hoy»: 3 pasos con sus minutos; cada uno se marca solo al cumplirlo. */
+function tarjetaRutina() {
+  const e = estadoHoy();
+  const esc = escenario(e.charla);
+  const abrirCharla = () => (desbloquear(true), ir(`#/charla/${e.charla}`));
+  const DETALLE = {
+    repaso: e.quedan ? `${e.quedan} ${e.quedan === 1 ? 'cosa' : 'cosas'} de otros días, en voz alta` : 'Hoy no toca nada: tu tiempo pasa a la charla',
+    charla: e.charla === 'libre' ? 'Charla libre con tu tutora' : `Situación: ${esc.icono} ${esc.nombre}`,
+    reto: 'Reto de 1 minuto y «Dila tú»',
+  };
+  const ACCION = { repaso: () => ir('#/repaso'), charla: abrirCharla, reto: () => (desbloquear(false), ir('#/reto')) };
+  const siguiente = e.pasos.find((p) => !p.hecho);
+  return h(
+    'div',
+    { class: `tarjeta rutina ${e.completa ? 'completa' : ''}`, id: 'rutina', dataset: { completa: String(e.completa) } },
+    h('div', { class: 'rutina-cabecera' }, h('h2', {}, 'Tu práctica de hoy'), h('small', { class: 'suave' }, `${Math.min(e.total, e.meta)}/${e.meta} min`)),
+    e.completa && h('p', { class: 'rutina-hecha' }, '🎉 Rutina completa. ¡Mañana más!'),
+    h(
+      'ol',
+      { class: 'pasos-rutina' },
+      e.pasos.map((p, i) =>
+        h(
+          'li',
+          { class: `paso-rutina ${p.hecho ? 'hecho' : ''} ${siguiente === p ? 'siguiente' : ''}`, dataset: { paso: p.id } },
+          h(
+            'button',
+            { type: 'button', class: 'paso-boton', onclick: ACCION[p.id], 'aria-label': `${p.titulo}, ${p.minutos} minutos${p.hecho ? ', hecho' : ''}` },
+            h('span', { class: 'paso-num' }, p.hecho ? '✓' : String(i + 1)),
+            h('span', { class: 'paso-texto' }, h('strong', {}, p.titulo), h('small', { class: 'suave' }, DETALLE[p.id])),
+            h('span', { class: 'paso-min' }, p.minutos ? `${Math.min(p.hechos, p.minutos)}/${p.minutos} min` : '—')
+          )
+        )
+      )
+    ),
+    h('small', { class: 'suave pequeno', id: 'dias-rutina' }, `Días con la rutina completa: ${e.dias}`)
+  );
 }

@@ -62,6 +62,14 @@ function pantallaHablar() {
       av.el,
       h('span', { class: 'mic-redondo' }, icono('mic'))
     ),
+    // Fase 1.7: reto de fluidez (hablar 30-60 s sin parar y decir tu versión mejorada).
+    h(
+      'button',
+      { class: 'tarjeta reto-tarjeta', id: 'abrir-reto', onclick: () => (desbloquear(false), ir('#/reto')) },
+      h('span', { class: 'emoji-circulo' }, '⏱'),
+      h('span', { class: 'reto-tarjeta-texto' }, h('strong', {}, 'Reto de 1 minuto'), h('small', { class: 'suave' }, 'Habla sin parar de un tema, mira tu velocidad y tus pausas, y di tu versión mejorada.')),
+      icono('flecha', 'ico-flecha')
+    ),
     h('h2', { class: 'titulo-seccion-solo' }, 'Practicar una situación'),
     h(
       'div',

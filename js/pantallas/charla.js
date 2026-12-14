@@ -24,6 +24,9 @@ import * as frases from '../frases.js';
 import { cambioPorSonido } from '../homofonos.js';
 import { ir } from '../app.js';
 import { icono } from '../iconos.js';
+import * as fluidez from '../fluidez.js';
+import { paraPracticar } from '../pronunciacion.js';
+import { pronunciacionDe, botonEscucharme } from '../ui-pronunciacion.js';
 
 let s = null; // sesión en curso
 let ui = null;
@@ -42,7 +45,7 @@ export function charla(id) {
   const esc = escenario(id);
   // Fase 1.5: tutora de esta charla (Eva o Sabrina), repeticiones acertadas («corregiste N errores en vivo») y la frase
   // que toca repetir («Say it: …»), que se revisa en el teléfono sin pedir nada a Gemini.
-  s = { escenario: esc.id, inicio: Date.now(), turnos: [], correcciones: [], vocabulario: [], audios: [], frases: frases.iniciarSesion(), ocupado: false, grabando: false, arrancando: false, viva: true, hablados: 0, ctrl: null, tutora: tutoraId(), corregidasVivo: 0, esperaRepetir: null };
+  s = { escenario: esc.id, inicio: Date.now(), turnos: [], correcciones: [], vocabulario: [], audios: [], frases: frases.iniciarSesion(), ocupado: false, grabando: false, arrancando: false, viva: true, hablados: 0, ctrl: null, tutora: tutoraId(), corregidasVivo: 0, esperaRepetir: null, practicar: [] };
   // Si la voz de Google falla, Eva sigue con la del teléfono y se avisa una vez por charla.
   voz.alUsarRespaldo((txt) => {
     if (!s || s.avisoRespaldo) return;
@@ -509,7 +512,10 @@ async function enviar(entrada, burbuja) {
     registrarMedida(medida, r);
     const texto = entrada.dicho ? entrada.texto : r.transcripcion || (entrada.audio ? '(no se entendió el audio)' : entrada.texto);
     burbuja.querySelector('.texto').textContent = entrada.dicho ? `🎙 ${texto}` : texto;
-    yo.turnos.push({ quien: 'yo', texto, audio: !!(entrada.audio || entrada.dicho), nivel: r.nivel_turno });
+    // Fase 1.7: fluidez medida en el teléfono (palabras/min, pausas, muletillas) y «Escúchate». 0 peticiones extra.
+    const flu = entrada.dicho && !entrada.corregido ? fluidez.medirTurno(texto, entrada.analisis) : null;
+    pieHablado(burbuja, flu, entrada.audioResumen || entrada.audio);
+    yo.turnos.push({ quien: 'yo', texto, audio: !!(entrada.audio || entrada.dicho), nivel: r.nivel_turno, fluidez: flu });
     if (entrada.audio || entrada.dicho) {
       yo.hablados++;
       yo.audios = [...yo.audios, entrada.audio || entrada.audioResumen].filter(Boolean).slice(-3); // para la pronunciación en el resumen
@@ -598,6 +604,13 @@ function repetir(entrada, burbuja) {
   const rev = repeticion.revisar(entrada.texto, er);
   diag.registrar(`repetición: ${rev.ok ? 'bien' : 'aún no'} (${Math.round(rev.parecido * 100)} %${rev.faltan.length ? `, falta «${rev.faltan.join(' ')}»` : ''}${rev.sobran.length ? `, sobra «${rev.sobran.join(' ')}»` : ''}), 0 peticiones a Gemini`);
   yo.turnos.push({ quien: 'yo', texto: entrada.texto, audio: hablado, repeticion: true });
+  // Fase 1.7: la frase modelo coloreada según lo que entendió el teléfono (o Azure, si está encendido).
+  if (hablado) {
+    const caja = pronunciacionDe(er.modelo, entrada.texto, entrada.audioResumen);
+    const pie = pieHablado(burbuja, null, entrada.audioResumen);
+    (pie || burbuja).after(caja);
+    for (const p of paraPracticar(caja._resultado)) if (!yo.practicar.some((x) => x.palabra.toLowerCase() === p.palabra.toLowerCase())) yo.practicar.push(p);
+  }
   if (hablado) yo.hablados++;
   let partes;
   let es = '';
@@ -663,7 +676,7 @@ function enviarTexto(t) {
 /** Guarda lo necesario para poder deshacer el turno entero (si el teléfono entendió mal). */
 function fotoTurno(yo) {
   const d = db();
-  return { turnos: yo.turnos.length, correcciones: yo.correcciones.length, vocabulario: yo.vocabulario.length, hablados: yo.hablados, audios: yo.audios.slice(), errores: JSON.stringify(d.errores), vocab: JSON.stringify(d.vocabulario), frasesDb: JSON.stringify(d.frases || []), frasesSesion: JSON.stringify(yo.frases), esperaRepetir: JSON.stringify(yo.esperaRepetir), corregidasVivo: yo.corregidasVivo };
+  return { turnos: yo.turnos.length, correcciones: yo.correcciones.length, vocabulario: yo.vocabulario.length, hablados: yo.hablados, audios: yo.audios.slice(), errores: JSON.stringify(d.errores), vocab: JSON.stringify(d.vocabulario), frasesDb: JSON.stringify(d.frases || []), frasesSesion: JSON.stringify(yo.frases), esperaRepetir: JSON.stringify(yo.esperaRepetir), corregidasVivo: yo.corregidasVivo, practicar: yo.practicar.length };
 }
 
 function accionesDicho(burbuja, entrada) {
@@ -707,6 +720,7 @@ function deshacerDicho(burbuja, modo, entrada) {
     yo.frases = JSON.parse(foto.frasesSesion);
     yo.esperaRepetir = JSON.parse(foto.esperaRepetir || 'null');
     yo.corregidasVivo = foto.corregidasVivo || 0;
+    yo.practicar.length = Math.min(yo.practicar.length, foto.practicar || 0);
     guardar();
   }
   // quita tu burbuja y todo lo que vino después (corrección y respuesta de Eva)
@@ -851,7 +865,7 @@ async function pararMic(motivo) {
   }
   if (oido && oido.texto) {
     // Texto reconocido en el aparato: la respuesta llega mucho antes. El audio se guarda para la pronunciación del resumen.
-    return enviar({ texto: oido.texto, dicho: true, audioResumen: res.base64, tFin, segundos: res.segundos });
+    return enviar({ texto: oido.texto, dicho: true, audioResumen: res.base64, tFin, segundos: res.segundos, analisis: res.analisis });
   }
   enviar({ audio: res.base64, tFin, segundos: res.segundos });
 }
@@ -902,6 +916,9 @@ async function terminar() {
   if (!yo.viva) return;
   const mios = yo.turnos.filter((t) => t.quien === 'yo');
   const segundos = Math.round((Date.now() - yo.inicio) / 1000);
+  // Fase 1.7: fluidez de la sesión (y la de la sesión anterior que la tenga, para comparar).
+  const flu = fluidez.resumirSesion(mios.map((t) => t.fluidez));
+  const anterior = [...db().sesiones].reverse().find((x) => x.fluidez && x.tipo !== 'reto');
   const categorias = {};
   for (const c of yo.correcciones) categorias[c.categoria] = (categorias[c.categoria] || 0) + 1;
   const registro = {
@@ -919,13 +936,15 @@ async function terminar() {
     frases: frases.resumenSesion(yo),
     tutora: yo.tutora,
     corregidasVivo: yo.corregidasVivo, // fase 1.5: repeticiones acertadas
+    fluidez: flu, // fase 1.7
+    practicar: yo.practicar.slice(0, 8),
   };
   guardarSesion(registro);
-  registrarPronunciacion(res.pronunciacion || []);
+  registrarPronunciacion([...(res.pronunciacion || []), ...yo.practicar.map((p) => ({ palabra: p.palabra, consejo: p.estado === 'parecida' ? `Al repetir, el teléfono oyó «${p.oida}».` : 'Al repetir, el teléfono no la oyó.', origen: 'telefono' }))]);
   tutora(yo.tutora).guardarAnecdotas(res.anecdotas_eva || []);
   actualizarAprendizaje(yo, res);
   const nivel = registrarNivelSesion(res.nivel_sesion, yo.hablados);
-  ultimoResumen = { ...registro, correcciones: yo.correcciones, subida: nivel.subio ? { ...nivel, motivo: res.motivo } : null };
+  ultimoResumen = { ...registro, fluidezAnterior: anterior ? anterior.fluidez : null, correcciones: yo.correcciones, subida: nivel.subio ? { ...nivel, motivo: res.motivo } : null };
   salirDeCharla();
   ir(nivel.subio ? '#/nivel' : '#/resumen');
 }
@@ -992,6 +1011,18 @@ function tarjetaFrase(f, tipo) {
     f.ejemplo && h('span', { class: 'fd-ej' }, f.ejemplo),
     h('button', { class: 'btn-mini', 'aria-label': `Escuchar ${f.en}`, onclick: () => voz.hablar(f.ejemplo || f.en) }, '🔊')
   );
+}
+
+/** Fase 1.7: bajo tu burbuja hablada, la línea de fluidez y «Escúchate». Devuelve el pie (o null). */
+function pieHablado(burbuja, medida, audio) {
+  const viejo = burbuja.nextElementSibling;
+  if (viejo && viejo.classList.contains('pie-hablado')) viejo.remove();
+  const linea = medida ? fluidez.lineaTurno(medida) : '';
+  const boton = botonEscucharme(audio);
+  if (!linea && !boton) return null;
+  const pie = h('div', { class: 'pie-hablado' }, linea && h('small', { class: 'linea-fluidez' }, linea), boton);
+  burbuja.after(pie);
+  return pie;
 }
 
 function agregarMiBurbuja(texto) {

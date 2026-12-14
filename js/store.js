@@ -124,6 +124,10 @@ export function registrarError(c) {
   if (ya) {
     ya.veces += 1;
     ya.ultima = hoy;
+    // Fase 1.8: si vuelve a salir en una charla, vuelve al repaso aunque estuviera dominado.
+    ya.dominado = null;
+    ya.pasoRepaso = 0;
+    ya.proxima = hoy;
     ya.dijiste = c.dijiste;
     ya.por_que = c.por_que;
   } else {
@@ -171,12 +175,26 @@ export function registrarPronunciacion(lista = []) {
 // ---------- Sesiones y racha ----------
 export function guardarSesion(s) {
   const hoy = hoyLocal();
-  datos.sesiones.push({ ...s, fecha: hoy });
-  // La racha sube con la primera sesión de 1 minuto o más del día.
-  if (s.segundos >= 60 && datos.racha.ultimoDia !== hoy) {
+  const nueva = { ...s, fecha: hoy };
+  datos.sesiones.push(nueva);
+  contarRacha(s.segundos);
+  guardar();
+  return nueva;
+}
+
+// La racha sube con la primera sesión de 1 minuto o más del día.
+function contarRacha(segundos) {
+  const hoy = hoyLocal();
+  if (segundos >= 60 && datos.racha.ultimoDia !== hoy) {
     datos.racha.dias = datos.racha.ultimoDia === ayerLocal() ? datos.racha.dias + 1 : 1;
     datos.racha.ultimoDia = hoy;
   }
+}
+
+/** Fase 1.7: actualiza una sesión ya guardada (el reto suma tiempo al decir la versión mejorada). */
+export function actualizarSesion(sesion, cambios) {
+  Object.assign(sesion, cambios);
+  contarRacha(sesion.segundos);
   guardar();
 }
 

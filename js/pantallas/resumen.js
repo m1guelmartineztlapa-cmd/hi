@@ -5,6 +5,8 @@ import { Avatar } from '../avatar.js';
 import { escenario } from '../datos.js';
 import { ultimoResumen } from './charla.js';
 import { ir } from '../app.js';
+import { comparar, consejo } from '../fluidez.js';
+import { palabraTocable } from '../ui-pronunciacion.js';
 
 export function resumen() {
   const r = ultimoResumen;
@@ -28,6 +30,8 @@ export function resumen() {
     r.corregidasVivo > 0 && h('div', { class: 'tarjeta en-vivo', id: 'en-vivo' }, h('strong', {}, `✅ Corregiste ${r.corregidasVivo} ${r.corregidasVivo === 1 ? 'error' : 'errores'} en vivo`), h('p', { class: 'suave pequeno' }, 'Los repetiste bien en el momento. Así se quedan.')),
     res.animo && h('p', { class: 'animo' }, res.animo),
     res.nivel_sesion && h('div', { class: 'tarjeta', id: 'nivel-sesion' }, h('h3', {}, `Nivel de hoy: ${res.nivel_sesion}`), res.motivo && h('p', { class: 'suave pequeno' }, res.motivo), lineaProgreso()),
+    tarjetaFluidez(r.fluidez, r.fluidezAnterior),
+    tarjetaPracticar(r.practicar),
     seccion('Lo que hiciste bien', (res.logros || []).map((l) => h('li', {}, l))),
     seccion(
       'Para mejorar',
@@ -86,4 +90,40 @@ function seccionFrases(fr) {
 function seccion(titulo, items) {
   if (!items.length) return null;
   return h('div', { class: 'tarjeta' }, h('h3', {}, titulo), h('ul', { class: 'lista-simple' }, items));
+}
+
+/** Fase 1.7: números medidos en el teléfono (no son una nota) y la comparación con la sesión anterior. */
+export function tarjetaFluidez(f, anterior, { titulo = 'Fluidez', nota = true } = {}) {
+  if (!f) return null;
+  const c = comparar(f, anterior);
+  // La flecha dice hacia dónde se movió; el color, si es mejor (verde) o peor (rojo).
+  const flecha = (d, mejorSiSube) => (!d ? null : h('small', { class: `cambio ${(d > 0) === mejorSiSube ? 'mejor' : 'peor'}` }, ` ${d > 0 ? '▲ +' : '▼ '}${d}`));
+  const dato = (num, txt, extra = null) => h('div', { class: 'dato-flu' }, h('strong', {}, num, extra), h('small', { class: 'suave' }, txt));
+  return h(
+    'div',
+    { class: 'tarjeta fluidez', id: 'fluidez' },
+    h('h3', {}, titulo),
+    h(
+      'div',
+      { class: 'rejilla-flu' },
+      dato(`${f.ppm}`, 'palabras por minuto', c ? flecha(c.ppm, true) : null),
+      dato(`${f.pausasMin}`, 'pausas por minuto', c ? flecha(c.pausasMin, false) : null),
+      dato(`${f.pausaMax} s`, 'pausa más larga'),
+      dato(`${f.muletillas}`, 'muletillas (um, eh…)')
+    ),
+    h('p', { class: 'consejo-flu' }, consejo(f)),
+    nota && h('small', { class: 'suave pequeno' }, `Medido en tu teléfono con ${f.turnos} ${f.turnos === 1 ? 'turno hablado' : 'turnos hablados'}${c ? ', comparado con tu sesión anterior' : ''}. En una charla tranquila la gente nativa va a 100-160 palabras/min. Las muletillas pueden salir de menos: el teléfono a veces no las escribe.`)
+  );
+}
+
+/** Fase 1.7: las palabras que el teléfono no entendió al repetir; al tocarlas, se oyen despacio. */
+export function tarjetaPracticar(lista) {
+  if (!lista || !lista.length) return null;
+  return h(
+    'div',
+    { class: 'tarjeta practicar', id: 'practicar' },
+    h('h3', {}, 'Palabras para practicar'),
+    h('p', { class: 'suave pequeno' }, 'Al repetir, el teléfono no las entendió bien. Tócalas para oírlas despacio y dilas en voz alta.'),
+    h('p', { class: 'frase-pron-palabras' }, lista.flatMap((p) => [palabraTocable(p.palabra, p.estado, p.oida ? `oyó «${p.oida}»` : 'no la oyó'), ' ']))
+  );
 }

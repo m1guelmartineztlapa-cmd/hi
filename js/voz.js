@@ -144,7 +144,9 @@ function elegirVoz() {
   );
 }
 
-const velocidad = () => Number(db().ajustes.velocidad) || 1;
+// Fase 1.7: «oír despacio» una palabra cambia la velocidad solo mientras dura esa cola.
+let velocidadTemporal = null;
+const velocidad = () => velocidadTemporal || Number(db().ajustes.velocidad) || 1;
 
 function enunciado(texto, volumen = 1) {
   const u = new SpeechSynthesisUtterance(texto);
@@ -454,6 +456,14 @@ export function hablar(texto, cb = {}) {
   for (const f of frases(texto)) c.agregar(f);
   c.cerrar();
   return c;
+}
+
+/** Fase 1.7: dice un texto más despacio (por defecto al 70 %), p. ej. una palabra para practicarla. */
+export function hablarDespacio(texto, factor = 0.7, cb = {}) {
+  callar();
+  velocidadTemporal = Math.max(0.5, Math.min(1, factor));
+  const fin = cb.onFin;
+  return hablar(texto, { ...cb, onFin: () => ((velocidadTemporal = null), fin && fin()) });
 }
 
 /** Solo para las pruebas automáticas: el <audio> único (para medir el avance del texto). */

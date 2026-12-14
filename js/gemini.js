@@ -644,6 +644,66 @@ export async function resumir(sesion, opc = {}) {
   }
 }
 
+// ---------- Fase 1.7: reto de 1 minuto (UNA petición por reto) ----------
+export const ESQUEMA_RETO = {
+  type: 'object',
+  properties: {
+    transcripcion: STR,
+    version_mejorada: STR,
+    correcciones: {
+      type: 'array',
+      items: { type: 'object', properties: { dijiste: STR, mejor: STR, por_que: STR }, required: ['dijiste', 'mejor', 'por_que'] },
+    },
+    vocabulario: { type: 'array', items: { type: 'object', properties: { en: STR, es: STR }, required: ['en', 'es'] } },
+    comentario: STR,
+  },
+  required: ['transcripcion', 'version_mejorada', 'correcciones', 'vocabulario', 'comentario'],
+};
+
+/** datos: {texto (lo que entendió el teléfono) o audio (WAV base64), tema: {en, es}, segundos, nivel} */
+export function cuerpoReto(datos) {
+  const nivel = datos.nivel || (db().perfil && db().perfil.nivel) || 'A1';
+  const sistema = [
+    `You are an English speaking coach for a Spanish-speaking student at CEFR level ${nivel}. The student just spoke for about ${datos.segundos} seconds without stopping about a topic.`,
+    'Your job: give them a better version they can say out loud right now. Write Spanish in neutral Latin American Spanish.',
+    'Rules:',
+    '- "transcripcion": what the student said (copy the given text; if you got audio, transcribe it).',
+    `- "version_mejorada": the SAME ideas as the student, fixed and a little more natural, at level ${nivel} (one small step above at most). Max 60 words, max 4 short sentences. Never add new ideas or facts. If the student said almost nothing, write 2 short simple sentences about the topic in first person.`,
+    '- "correcciones": the 1-3 most important mistakes (exact words the student said -> better), "por_que" in Spanish, max 15 words. Empty if there were none. Ignore missing punctuation and capital letters: the text comes from speech recognition.',
+    '- "vocabulario": 0-3 useful words or phrases you used in version_mejorada that the student did not use, with Spanish.',
+    '- "comentario": one short honest sentence in Spanish about their content (not about pronunciation: you cannot hear it).',
+  ].join('\n');
+  const pedido = `Topic: ${datos.tema.en}\n${datos.texto ? `Student (speech recognition): "${datos.texto}"` : 'Student: see the attached audio.'}`;
+  const partes = [{ text: pedido }];
+  if (!datos.texto && datos.audio) partes.push({ inline_data: { mime_type: 'audio/wav', data: datos.audio } });
+  return cuerpo(sistema, [{ role: 'user', parts: partes }], ESQUEMA_RETO, 0.4);
+}
+
+export function normalizarReto(r) {
+  const s = (x) => String(x || '').trim();
+  return {
+    transcripcion: s(r.transcripcion),
+    version_mejorada: s(r.version_mejorada),
+    correcciones: (Array.isArray(r.correcciones) ? r.correcciones : []).filter((c) => c && c.dijiste && c.mejor).slice(0, 3),
+    vocabulario: (Array.isArray(r.vocabulario) ? r.vocabulario : []).filter((v) => v && v.en).slice(0, 3),
+    comentario: s(r.comentario),
+  };
+}
+
+export async function reto(datos, opc = {}) {
+  if (modoDemo()) return normalizarReto(await demo.reto(datos));
+  const { texto } = await pedir(cuerpoReto(datos), opc);
+  let r;
+  try {
+    r = JSON.parse(texto);
+  } catch {
+    throw new ErrorGemini('invalida', MENSAJES.invalida);
+  }
+  const n = normalizarReto(r);
+  if (!n.version_mejorada) throw new ErrorGemini('invalida', MENSAJES.invalida);
+  return n;
+}
+
 function demoConFrases(r, opc) {
   const n = normalizarTurno(r);
   if (opc.onEmocion) opc.onEmocion(n.emocion);

@@ -5,9 +5,11 @@
 // Fase 1.2: se recorta el silencio del principio y del final antes de mandar (menos audio = respuesta antes).
 import * as diag from './diag.js';
 import { db } from './store.js';
+import { analizarAudio } from './fluidez.js';
 
 const TASA = 16000;
 const MAX_SEGUNDOS = 60;
+let maxSegundos = MAX_SEGUNDOS;
 const UMBRAL_VOZ = 0.02; // nivel (RMS) a partir del cual consideramos que hay voz
 // Segundos de silencio tras hablar para cortar (fase 1.4: ajustable en Perfil, 2 / 3 / 4 s; 3 s por defecto).
 export const OPCIONES_SILENCIO = [2, 3, 4];
@@ -79,7 +81,8 @@ export const soportado = () => !!(navigator.mediaDevices && navigator.mediaDevic
  * Debe llamarse dentro del toque del usuario (requisito de iPhone).
  * onNivel(0..1) mueve el medidor; onSilencio() se llama tras el silencio elegido en Perfil (3 s por defecto) después de hablar.
  */
-export async function empezar({ onNivel, onSilencio, onTope } = {}) {
+export async function empezar({ onNivel, onSilencio, onTope, sinCorte = false, tope: topeS = MAX_SEGUNDOS } = {}) {
+  maxSegundos = Math.min(75, Math.max(5, topeS));
   sesionGrabar();
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC(); // se crea dentro del toque
@@ -99,7 +102,8 @@ export async function empezar({ onNivel, onSilencio, onTope } = {}) {
   trozos = [];
   hayVoz = false;
   const segundos = silencioParaParar();
-  const detector = crearDetectorSilencio({ segundos, tasa: tasaOrigen, onSilencio });
+  // Fase 1.7: el reto de 1 minuto no corta por silencio (solo por tiempo o al tocar).
+  const detector = crearDetectorSilencio({ segundos: sinCorte ? 1e9 : segundos, tasa: tasaOrigen, onSilencio });
   nodo.onaudioprocess = (e) => {
     const d = e.inputBuffer.getChannelData(0);
     trozos.push(new Float32Array(d));
@@ -109,7 +113,7 @@ export async function empezar({ onNivel, onSilencio, onTope } = {}) {
   };
   fuente.connect(nodo);
   nodo.connect(ctx.destination);
-  tope = setTimeout(() => onTope && onTope(), MAX_SEGUNDOS * 1000);
+  tope = setTimeout(() => onTope && onTope(), maxSegundos * 1000);
   diag.registrar('micro: grabando', { detalle: `tasa ${tasaOrigen} Hz, corta tras ${segundos} s de silencio` });
 }
 
@@ -138,7 +142,7 @@ function soltar() {
   return cerrarContexto();
 }
 
-/** Termina y devuelve {base64, segundos, conVoz}. Cierra el micrófono y el AudioContext. */
+/** Termina y devuelve {base64, segundos, conVoz, analisis}. Cierra el micrófono y el AudioContext. */
 export async function terminar() {
   const recogidos = trozos;
   trozos = [];
@@ -155,7 +159,14 @@ export async function terminar() {
   const segundos = muestras.length / TASA;
   const original = completo.length / TASA;
   diag.registrar('micro: terminado', { detalle: `${original.toFixed(1)} s → ${segundos.toFixed(1)} s sin silencios, voz=${hayVoz}, contexto=${diag.estado.audioContext}` });
-  return { base64: aBase64(wav(muestras, TASA)), segundos, original, conVoz: hayVoz };
+  // Fase 1.7: tramos de voz y pausas para medir la fluidez (en el teléfono, sin internet).
+  let analisis = null;
+  try {
+    analisis = analizarAudio(completo, TASA);
+  } catch (e) {
+    diag.registrar('fluidez: no se pudo analizar el audio', { error: e });
+  }
+  return { base64: aBase64(wav(muestras, TASA)), segundos, original, conVoz: hayVoz, analisis };
 }
 
 export async function cancelar() {

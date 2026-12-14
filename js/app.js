@@ -8,6 +8,8 @@ import { hablar } from './pantallas/hablar.js';
 import { charla, salirDeCharla } from './pantallas/charla.js';
 import { resumen, nivelSubido } from './pantallas/resumen.js';
 import { perfil } from './pantallas/perfil.js';
+import { reto, salirDelReto } from './pantallas/reto.js';
+import { repaso, salirDelRepaso } from './pantallas/repaso.js';
 
 const RUTAS = {
   bienvenida: { pinta: onb.bienvenida },
@@ -20,6 +22,8 @@ const RUTAS = {
   resumen: { pinta: resumen, listo: true },
   nivel: { pinta: nivelSubido, listo: true },
   perfil: { pinta: perfil, pestana: 'perfil', listo: true },
+  reto: { pinta: reto, listo: true }, // fase 1.7
+  repaso: { pinta: repaso, listo: true }, // fase 1.8
 };
 
 export function ir(ruta) {
@@ -41,6 +45,8 @@ function pintar() {
     r = RUTAS[destino.slice(2)];
   }
   if (nombre !== 'charla') salirDeCharla();
+  if (nombre !== 'reto') salirDelReto();
+  if (nombre !== 'repaso') salirDelRepaso();
   const vista = r.pinta(param);
   if (!vista) return; // la pantalla redirigió
   raiz.replaceChildren(vista);

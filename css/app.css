@@ -711,3 +711,67 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .punto::after, .interruptor input::after { transition: none; }
 }
+
+/* ---------- Fase 1.7: pronunciación y fluidez ---------- */
+.pie-hablado { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin: -4px 4px 6px auto; max-width: 85%; }
+.linea-fluidez { color: var(--suave); font-size: 0.72rem; }
+.btn-mini.btn-escucharme, .frase-pron .btn-mini, .reto .btn-mini, .tarjeta .btn-mini { color: var(--tinta); background: #fff; border: 1px solid var(--borde); }
+.caja-pron { margin: 0 4px 10px auto; max-width: 88%; }
+.frase-pron { background: #fff; border-radius: 14px; padding: 8px 10px; box-shadow: var(--sombra); }
+.frase-pron-titulo { display: block; color: var(--suave); font-size: 0.72rem; margin-bottom: 4px; }
+.frase-pron-palabras { margin: 0 0 4px; line-height: 2; }
+.pal-pron { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: 1px 6px; cursor: pointer; }
+.pal-pron.bien { background: #dff3ea; color: var(--bien); }
+.pal-pron.parecida { background: #fff1cf; color: #8a5a00; }
+.pal-pron.falta { background: #fbe1de; color: var(--mal); text-decoration: underline dotted; }
+.pal-pron:active { transform: scale(0.95); }
+.tarjeta.fluidez h3, .tarjeta.practicar h3 { margin-top: 0; }
+.rejilla-flu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 10px; }
+.dato-flu { display: flex; flex-direction: column; background: var(--fondo); border-radius: 12px; padding: 8px 10px; }
+.dato-flu strong { font-size: 1.35rem; }
+.dato-flu .cambio { font-size: 0.72rem; margin-left: 4px; }
+.cambio.mejor { color: var(--bien); }
+.cambio.peor { color: var(--mal); }
+.consejo-flu { margin: 0 0 6px; font-weight: 600; }
+/* Reto de 1 minuto */
+.reto-tarjeta { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; font: inherit; color: inherit; cursor: pointer; margin: 4px 0 8px; }
+.reto-tarjeta-texto { display: flex; flex-direction: column; flex: 1; gap: 2px; }
+.barra-reto { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.reto-cuerpo { display: flex; flex-direction: column; gap: 12px; }
+.tema-reto h2 { margin: 4px 0; font-size: 1.3rem; }
+.tema-reto p { margin: 0 0 6px; }
+.tema-reto .btn-mini { margin-top: 8px; }
+.selector-duracion { display: flex; gap: 8px; }
+.btn-dur { flex: 1; font: inherit; font-weight: 700; padding: 10px; border-radius: 12px; border: 1px solid var(--borde); background: #fff; cursor: pointer; }
+.btn-dur.activa { background: var(--principal); color: #fff; border-color: var(--principal); }
+.tema-corto { font-size: 1.1rem; margin: 0; text-align: center; }
+.cuenta-reto { --frac: 1; --nivel: 0; width: 180px; height: 180px; margin: 10px auto; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--principal) calc(var(--frac) * 360deg), var(--borde) 0); box-shadow: 0 0 0 calc(var(--nivel) * 14px) var(--principal-claro); transition: box-shadow 0.1s; }
+.cuenta-reto span { width: 150px; height: 150px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 3rem; font-weight: 800; }
+.oido-reto { min-height: 2.6em; text-align: center; }
+.version-mejorada { font-size: 1.1rem; font-weight: 600; line-height: 1.5; }
+.mejora-reto .btn-ancho { margin-top: 10px; }
+.btn.grabando { background: var(--mal); }
+.porcentaje-dila { font-size: 1.2rem; font-weight: 800; margin: 10px 0 4px; }
+.resultado-dila .caja-pron { margin: 6px 0; max-width: none; }
+.fila-reto { display: flex; gap: 8px; margin-top: 12px; }
+.fila-reto .btn { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .cuenta-reto { transition: none; } }
+.barra-reto .btn-redondo { color: var(--tinta); background: #fff; box-shadow: var(--sombra); }
+
+/* ---------- Fase 1.8: Tu práctica de hoy y repaso hablado ---------- */
+.rutina { display: grid; gap: 10px; }
+.rutina-cabecera { display: flex; justify-content: space-between; align-items: baseline; }
+.rutina-cabecera h2 { margin: 0; font-size: 1.1rem; }
+.rutina-hecha { margin: 0; font-weight: 600; color: #15803d; }
+.pasos-rutina { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.paso-boton { width: 100%; display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(0, 0, 0, 0.08); background: #fff; color: var(--tinta); font: inherit; cursor: pointer; }
+.paso-texto { display: grid; gap: 2px; }
+.paso-num { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: rgba(0, 0, 0, 0.06); }
+.paso-min { font-size: 0.85rem; font-variant-numeric: tabular-nums; color: var(--suave, #667); }
+.paso-rutina.siguiente .paso-boton { border-color: var(--primario, #6d5efc); box-shadow: 0 0 0 2px rgba(109, 94, 252, 0.15); }
+.paso-rutina.hecho .paso-num { background: #22c55e; color: #fff; }
+.paso-rutina.hecho .paso-texto strong { text-decoration: line-through; opacity: 0.7; }
+.repaso .tachado { text-decoration: line-through; color: #b91c1c; margin: 0; }
+.repaso .bien { color: #15803d; font-weight: 600; margin: 0; }
+.lista-simple { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }

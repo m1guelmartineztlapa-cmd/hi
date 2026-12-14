@@ -10,6 +10,7 @@ import { puntos, olvidar } from '../aprendizaje.js';
 import { bloqueClave } from './onboarding.js';
 import { ir } from '../app.js';
 import * as diag from '../diag.js';
+import { METAS, META_POR_DEFECTO, metaMinutos } from '../rutina.js';
 import { LISTA as TUTORAS, tutoraId, elegirTutora } from '../tutoras.js';
 
 export function perfil(sub) {
@@ -107,6 +108,17 @@ export function perfil(sub) {
     }
   );
   selSilencio.querySelector('select').id = 'silencio';
+  // Fase 1.8: minutos de «Tu práctica de hoy».
+  const selMeta = selector(
+    'Tu práctica de cada día',
+    METAS.map((n) => [String(n), `${n} minutos${n === META_POR_DEFECTO ? ' (recomendado)' : ''}`]),
+    String(metaMinutos()),
+    (v) => {
+      d.ajustes.metaMinutos = Number(v);
+      guardar();
+    }
+  );
+  selMeta.querySelector('select').id = 'meta-minutos';
   const selVoz = selector(
     'Voz del teléfono (respaldo)',
     voces.length ? voces.map((v) => [v.name, `${v.name} · ${v.lang}${v.localService ? '' : ' · en línea'}`]) : [['', 'Voz del sistema (en-US)']],
@@ -200,7 +212,23 @@ export function perfil(sub) {
         }),
         ' Respuesta rápida: el teléfono escribe lo que dices y Eva contesta en ~1 s (si lo apagas, Eva escucha el audio: más lento)'
       ),
+      selMeta,
       selSilencio,
+      // Fase 1.7: nota por sonido de Azure (opcional). Sin la clave en el Worker no hace nada y se usa el teléfono.
+      h(
+        'label',
+        { class: 'interruptor' },
+        h('input', {
+          type: 'checkbox',
+          id: 'nota-azure',
+          checked: !!d.ajustes.notaAzure,
+          onchange: (e) => {
+            d.ajustes.notaAzure = e.target.checked;
+            guardar();
+          },
+        }),
+        ' Nota por sonido (Azure): al repetir una frase, Microsoft puntúa cada palabra y cada sonido. Necesita configurar una clave en el Worker; sin ella, la app usa lo que entendió el teléfono.'
+      ),
       selMotor,
       selEdge,
       selGoogle,
