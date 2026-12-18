@@ -212,6 +212,7 @@ export function salirDeCharla() {
   if (s.ctrl) s.ctrl.abort(); // corta la petición en curso (volver atrás a mitad del turno)
   if (s.grabando || s.arrancando) grab.cancelar();
   if (s.reco) s.reco.cancelar();
+  clearInterval(s.vigia);
   voz.callar();
   ui && ui.avatar.destruir();
   s = null;
@@ -781,7 +782,12 @@ function tocarMic() {
   grab.sesionGrabar(); // antes del reconocimiento: con «playback» iOS no deja usar el micrófono
   if (db().ajustes.entradaVoz !== 'audio' && !yo.sinReco && reco.disponible()) {
     try {
-      yo.reco = reco.escuchar({ onParcial: (t) => ui && yo.grabando && (ui.micTxt.textContent = t ? `«${t.slice(-40)}»` : 'Te escucho… toca para terminar') });
+      yo.reco = reco.escuchar({
+        onParcial: (t) => {
+          yo.ultimoTexto = performance.now();
+          if (ui && yo.grabando) ui.micTxt.textContent = t ? `«${t.slice(-40)}»` : 'Te escucho… toca para terminar';
+        },
+      });
     } catch {
       yo.reco = null;
     }
@@ -789,6 +795,7 @@ function tocarMic() {
   grab
     .empezar({
       onNivel: (n) => {
+        if (n > 0.16) yo.ultimaVoz = performance.now(); // 0.16 = umbral de voz de la grabadora (RMS 0.02 × 8)
         if (!ui) return;
         ui.nivel.style.setProperty('--nivel', n.toFixed(2));
         ui.avatar.nivel(n);
@@ -802,6 +809,7 @@ function tocarMic() {
       yo.grabando = true;
       ponerMic('grabando');
       ui.avatar.estado('escuchando');
+      vigilarMic(yo);
     })
     .catch((e) => {
       yo.arrancando = false;
@@ -820,10 +828,66 @@ function tocarMic() {
     });
 }
 
+/**
+ * Arreglo 2026-12-17 («hablo pero no escribe»): vigila la grabación cada segundo.
+ * - Oye tu voz 4 s y el teléfono no devuelve texto → reinicia el reconocimiento.
+ * - Sigue sin texto 4 s después → para y manda tu audio (Eva te contesta igual, algo más lento).
+ * - El teléfono sí escribe pero el medidor no oye nada (iOS a veces le da el micrófono solo a uno):
+ *   para cuando lleva los segundos de silencio de Perfil + 1 sin texto nuevo.
+ * - 12 s sin voz ni texto → el micrófono no llega: se cierra y se avisa, en vez de quedarse colgado 60 s.
+ */
+function vigilarMic(yo) {
+  clearInterval(yo.vigia);
+  const inicio = performance.now();
+  yo.ultimaVoz = yo.ultimoTexto = yo.recoReiniciado = 0;
+  let primeraVoz = 0;
+  yo.vigia = setInterval(() => {
+    if (!yo.viva || !yo.grabando) return clearInterval(yo.vigia);
+    const ahora = performance.now();
+    const r = yo.reco;
+    if (yo.ultimaVoz && !primeraVoz) primeraVoz = yo.ultimaVoz;
+    const conTexto = !!(r && r.resultados > 0);
+    if (r && !conTexto && primeraVoz) {
+      if (!yo.recoReiniciado && ahora - primeraVoz > 4000) {
+        yo.recoReiniciado = ahora;
+        r.reiniciar();
+      } else if (yo.recoReiniciado && ahora - yo.recoReiniciado > 4000) {
+        diag.registrar('reconocimiento: mudo aunque hablas; mando el audio');
+        clearInterval(yo.vigia);
+        return pararMic('reconocimiento mudo');
+      }
+    }
+    if (conTexto && !primeraVoz && yo.ultimoTexto && ahora - yo.ultimoTexto > (grab.silencioParaParar() + 1) * 1000) {
+      diag.registrar('micro: el medidor no oye nada pero el teléfono sí escribe; paro por silencio de texto');
+      clearInterval(yo.vigia);
+      return pararMic('silencio (según el texto)');
+    }
+    if (!primeraVoz && !conTexto && ahora - inicio > 12000) {
+      clearInterval(yo.vigia);
+      return micColgado(yo);
+    }
+  }, 1000);
+}
+
+async function micColgado(yo) {
+  diag.registrar('micro: 12 s sin voz ni texto; lo cierro', { detalle: `contexto=${diag.estado.audioContext}` });
+  yo.grabando = false;
+  const r = yo.reco;
+  yo.reco = null;
+  if (r) r.cancelar();
+  await grab.cancelar();
+  voz.prepararSesionAudio(true);
+  if (!yo.viva) return;
+  ponerMic('listo');
+  ui.avatar.estado('reposo');
+  aviso('No me llega tu voz. Si estabas hablando, el micrófono se trabó: toca otra vez. Si sigue, cierra la app del todo y ábrela.', 7000);
+}
+
 async function pararMic(motivo) {
   if (!s || !s.grabando) return;
   const yo = s;
   const tFin = performance.now(); // desde aquí se mide la latencia
+  clearInterval(yo.vigia);
   yo.grabando = false;
   ponerMic('listo');
   ui.avatar.estado('reposo');
