@@ -3,6 +3,7 @@ import { h } from '../util.js';
 import { rachaActual, recordRacha } from '../store.js';
 import { anilloMeta, anioEnPuntos, filaSemana, hoyEnMeta } from '../componentes.js';
 import { ir } from '../app.js';
+import { tarjetaTuNivel } from '../tunivel.js';
 
 export function progreso() {
   const racha = rachaActual();
@@ -30,6 +31,7 @@ export function progreso() {
       h('div', { class: 'tarjeta dato', id: 'racha-progreso' }, h('span', { class: 'dato-num' }, `🔥 ${racha}`), h('span', { class: 'suave' }, racha === 1 ? 'día seguido' : 'días seguidos')),
       h('div', { class: 'tarjeta dato', id: 'record-progreso' }, h('span', { class: 'dato-num' }, `🏆 ${record}`), h('span', { class: 'suave' }, 'tu récord'))
     ),
+    tarjetaTuNivel(), // fase 2B
     anioEnPuntos(),
     filaSemana(),
     h('p', { class: 'suave pequeno centrado' }, 'La racha cuenta los días seguidos que cumples tu meta. Hoy no la rompe hasta que acabe el día.')

@@ -16,6 +16,7 @@ import { bloquePrompt } from './aprendizaje.js';
 import * as frases from './frases.js';
 import * as demo from './demo.js';
 import * as diag from './diag.js';
+import * as peldano from './peldano.js';
 
 /**
  * Modelos probados. El elegido (MODELO) sale de la comparación con medidas reales
@@ -80,13 +81,14 @@ export const ESQUEMA_TURNO = {
         dijiste: STR,
         pista: STR,
         porque_es: STR,
+        porque_en: STR, // fase 2B: el porqué en inglés sencillo (peldaños 4-5)
         modelo: STR,
         nivel: { type: 'string', enum: ['almost', 'not_quite', 'se_dice'] },
         categoria: STR,
         importancia: { type: 'string', enum: ['alta', 'media', 'baja'] },
         tipo_explicacion: { type: 'string', enum: ['ejemplo', 'regla', 'repetir'] },
       },
-      required: ['dijiste', 'pista', 'porque_es', 'modelo', 'nivel', 'categoria', 'importancia', 'tipo_explicacion'],
+      required: ['dijiste', 'pista', 'porque_es', 'porque_en', 'modelo', 'nivel', 'categoria', 'importancia', 'tipo_explicacion'],
     },
     broma: { type: ['string', 'null'] },
     reto: { type: ['string', 'null'] },
@@ -150,6 +152,9 @@ const MODO_CORRECCION = {
 /** El bloque del perfil de aprendizaje que se inyecta (expuesto para verlo en pruebas). */
 export const bloqueAprendizaje = () => bloquePrompt();
 
+/** Fase 2B: peldaño de español de esta charla (el de la sesión si ya lo tiene: «Más español» lo baja solo en ella). */
+export const peldanoDe = (sesion) => (sesion && sesion.peldano) || peldano.actual();
+
 export function promptSistema(sesion) {
   const p = db().perfil || {};
   const t = tutora(sesion.tutora);
@@ -164,12 +169,13 @@ export function promptSistema(sesion) {
   return [
     t.bloquePersonalidad(apodo()),
     `Student level: ${p.nivel || 'A1'} (CEFR). Speak at that level plus a little (i+1): short sentences and common words; in each turn you may introduce ONE new word or structure slightly above the level (list it in "vocabulario"). If the student struggles, simplify.`,
+    peldano.instruccion(peldanoDe(sesion)),
     `Student goal: ${p.meta || 'speak more'}. Reason: ${p.motivo || 'personal'}. Interests: ${(p.intereses || []).join(', ') || 'general'}. Preferred English: ${p.estilo || 'everyday'}.`,
     rol,
     aprendizaje,
     'OUTPUT RULES (JSON):',
-    '- "respuesta_en": 1 to 3 short sentences in English (fewer if the learner profile says so) that react to the student\'s IDEA, ending with ONE natural question. NEVER mention, repeat or correct the mistake in "respuesta_en": the app teaches the correction itself from "correccion".',
-    '- "respuesta_es": natural neutral Latin American Spanish translation of "respuesta_en".',
+    '- "respuesta_en": 1 to 3 short sentences (fewer if the learner profile says so), in the language(s) your LANGUAGE RUNG says, that react to the student\'s IDEA, ending with ONE natural question. NEVER mention, repeat or correct the mistake in "respuesta_en": the app teaches the correction itself from "correccion".',
+    '- "respuesta_es": the whole of "respuesta_en" in natural neutral Latin American Spanish (translate the English parts, keep the Spanish parts).',
     '- "siguiente": null when "correccion" is null. When "correccion" is not null: the question you will ask AFTER the student repeats the corrected sentence (copy "respuesta_en" here: a reaction to their idea + ONE question). NEVER put the corrected sentence or the correction in "siguiente" or "respuesta_en": the app already says it.',
     `- "reto": usually null. Sometimes (about every 3-4 turns, when you move to a NEW question or topic, never in a turn with "correccion") present your question as a named challenge: "Challenge: <2-6 words>" (e.g. "Challenge: order a coffee"); if the student handled your last challenge well, "Bigger challenge: <2-6 words>". The question itself still goes in "respuesta_en".`,
     t.HUMOR_SECO
@@ -177,7 +183,7 @@ export function promptSistema(sesion) {
       : '- "broma": always null.',
     `- "emocion": your face while saying it, one of ${EMOCIONES.join(', ')} ("celebrando" only for a real achievement, "risa" when joking, "duda" when you did not understand, "animo" to encourage after a mistake).`,
     '- "transcripcion": exactly what the student said (audio: as heard, keeping their mistakes). If the audio is silent or unclear: "" and kindly ask them to repeat.',
-    '- "correccion" (decide it BEFORE "respuesta_en"): null if there is no real mistake. At most ONE per turn (the most important). "dijiste" = the student\'s sentence exactly as said; "pista" = the ONE word (or 2-3 word chunk) of "dijiste" that gives the mistake away, e.g. the time word that shows the tense ("yesterday") or the wrong word itself ("have" in "I have 28 years"); it MUST appear in "dijiste"; "porque_es" = ONE line IN SPANISH, 15 words or fewer, that points at the pista instead of reciting a grammar rule (e.g. "Dijiste «yesterday»: es pasado, así que «go» pasa a «went»."); "modelo" = the full corrected sentence, changing only what is needed; "nivel" = "almost" (a tiny slip: one ending or one small word), "not_quite" (wrong form or structure), "se_dice" (it is simply how English says it: word choice, idiom, a Spanish-style phrase); "categoria" = short Spanish tag like "pasado simple", "verbo to be", "presente simple (3a persona)", "artículos", "preposiciones", "orden de palabras", "vocabulario", "plural"; "tipo_explicacion" = how "porque_es" explains it: "ejemplo", "regla" or "repetir".',
+    '- "correccion" (decide it BEFORE "respuesta_en"): null if there is no real mistake. At most ONE per turn (the most important). "dijiste" = the student\'s sentence exactly as said; "pista" = the ONE word (or 2-3 word chunk) of "dijiste" that gives the mistake away, e.g. the time word that shows the tense ("yesterday") or the wrong word itself ("have" in "I have 28 years"); it MUST appear in "dijiste"; "porque_es" = ONE line IN SPANISH, 15 words or fewer, that points at the pista instead of reciting a grammar rule (e.g. "Dijiste «yesterday»: es pasado, así que «go» pasa a «went»."); "porque_en" = the same idea in simple English, 15 words or fewer (your LANGUAGE RUNG says if it carries the Spanish key word in parentheses); "modelo" = the full corrected sentence, changing only what is needed; "nivel" = "almost" (a tiny slip: one ending or one small word), "not_quite" (wrong form or structure), "se_dice" (it is simply how English says it: word choice, idiom, a Spanish-style phrase); "categoria" = short Spanish tag like "pasado simple", "verbo to be", "presente simple (3a persona)", "artículos", "preposiciones", "orden de palabras", "vocabulario", "plural"; "tipo_explicacion" = how "porque_es" explains it: "ejemplo", "regla" or "repetir".',
     `- ${MODO_CORRECCION[p.correccion] || MODO_CORRECCION.momento}`,
     '- SPEECH RECOGNITION (decide "aclaracion" FIRST, before writing "respuesta_en"): when the message says "The student SAID", the student SPOKE and did not type, so they cannot make spelling mistakes: the text is the phone\'s automatic speech-to-text, and the student is a Spanish speaker at A2 level, so the phone sometimes writes a wrong word that SOUNDS like what they said. If a word or phrase makes no sense in the context but sounds like another word that does make sense (e.g. "My mom makes chicken soap" -> "soup"; "I live with my ant" -> "aunt"), it is NOT the student\'s mistake. This includes a real English word that is wrong in the context but sounds like the right one (e.g. "wok" for "walk", "bins" for "beans"): that is the phone, not a vocabulary mistake. Then set "aclaracion": true and "correccion": null, and "respuesta_en" MUST START with the question: Did you mean "<the word you think they said>"? (then continue naturally in 1-2 short sentences). Do not assume the word silently. Real grammar mistakes (wrong verb form or tense, wrong person like "he have", missing or extra words, word order, wrong preposition or article, wrong plural) are NOT recognition errors: correct them normally and set "aclaracion": false.',
     '- "aclaracion": true ONLY in the case above; otherwise false. Never true in the opening turn.',
@@ -206,6 +212,7 @@ function textoApertura(sesion) {
     `[START OF SESSION] You (${NOMBRE}) open the session now. "transcripcion" must be "", "correccion" null.`,
     'You ALREADY said "Hi!" out loud, so do not say hi/hello again.',
     t.APERTURA || '',
+    peldano.instruccionApertura(peldanoDe(sesion)),
     `In 2-3 short sentences: say something warm and personal${esc.id === 'libre' ? '' : ', then set the scene (who you are, who they are)'}.`,
     esc.id === 'libre' && temas.length ? `Pick up a topic from last time (e.g. "How was ${temas[0]}?").` : '',
     esc.id === 'libre' && !temas.length ? 'Propose a topic from the student interests.' : '',
@@ -251,6 +258,8 @@ export function cuerpoTurno(sesion, entrada) {
   const ensenar = frases.instruccion(sesion, frases.turnosAlumno(sesion) + 1);
   if (ensenar) partes.push({ text: `[TEACHING] ${ensenar}` });
   // Fase 1.5: el modelo casi nunca propone retos por su cuenta; la app le recuerda cada 3 respuestas sin reto.
+  // Fase 2B: tocaste «Más español»: la tutora lo nota en este mismo turno (no gasta otra petición).
+  if (sesion.avisoIdioma) partes.push({ text: peldano.avisoMasEspanol(peldanoDe(sesion)) });
   if (turnosSinReto(sesion) >= 3) partes.push({ text: '[CHALLENGE] If this turn has no "correccion", set "reto" now: present your next question as a named challenge.' });
   const contents = [{ role: 'user', parts: [{ text: textoApertura(sesion) }] }, ...historial(sesion), { role: 'user', parts: partes }];
   return cuerpo(promptSistema(sesion), contents, ESQUEMA_TURNO);

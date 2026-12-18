@@ -27,6 +27,9 @@ import { icono } from '../iconos.js';
 import * as fluidez from '../fluidez.js';
 import { paraPracticar } from '../pronunciacion.js';
 import { pronunciacionDe, botonEscucharme } from '../ui-pronunciacion.js';
+import * as peldano from '../peldano.js';
+import { idiomaDe } from '../idioma.js';
+import { norm } from '../store.js';
 
 let s = null; // sesión en curso
 let ui = null;
@@ -46,6 +49,13 @@ export function charla(id) {
   // Fase 1.5: tutora de esta charla (Eva o Sabrina), repeticiones acertadas («corregiste N errores en vivo») y la frase
   // que toca repetir («Say it: …»), que se revisa en el teléfono sin pedir nada a Gemini.
   s = { escenario: esc.id, inicio: Date.now(), turnos: [], correcciones: [], vocabulario: [], audios: [], frases: frases.iniciarSesion(), ocupado: false, grabando: false, arrancando: false, viva: true, hablados: 0, ctrl: null, tutora: tutoraId(), corregidasVivo: 0, esperaRepetir: null, practicar: [] };
+  // Fase 2B: peldaño de español de esta charla («Más español» lo baja solo aquí) y lo que se mide para subir.
+  s.peldano = s.peldanoInicial = peldano.actual();
+  s.traducir = 0; // toques de «Traducir» que muestran la traducción
+  s.traducirAuto = 0; // respuestas con la traducción visible sin tocar nada (ajuste «Mostrar siempre»)
+  s.masEspanol = 0;
+  s.avisoIdioma = false;
+  s.erroresAntes = new Set(db().errores.map((e) => `${norm(e.categoria)}|${norm(e.mejor)}`));
   // Si la voz de Google falla, Eva sigue con la del teléfono y se avisa una vez por charla.
   voz.alUsarRespaldo((txt) => {
     if (!s || s.avisoRespaldo) return;
@@ -103,6 +113,7 @@ export function charla(id) {
       ui.estado,
       ui.sugerencias,
       ui.filaTexto,
+      (ui.masEspanol = h('button', { type: 'button', class: 'btn-mini btn-mas-espanol', id: 'mas-espanol', onclick: masEspanol, hidden: s.peldano <= 1 }, 'Más español, por favor')),
       h(
         'div',
         { class: 'fila-controles' },
@@ -236,6 +247,9 @@ function respuestaEnCurso(medida, ctx = {}) {
   let bucle = null; // corrección que se practica en este turno (fórmula «dilo»)
   let aclaracionLocal = null;
   let reto = null;
+  // Fase 2B: la regla del peldaño se aplica en el teléfono a cada frase que llega (ver peldano.js).
+  const filtro = new peldano.FiltroIdioma(yo ? yo.peldano : peldano.actual());
+  const dichas = []; // frases de «respuesta_en» que sí se dijeron (para el historial y la medida)
   const revelarTodo = () => segs.forEach(mostrarSeg);
   const cola = new voz.Cola({
     onInicio: (info) => {
@@ -273,7 +287,7 @@ function respuestaEnCurso(medida, ctx = {}) {
     if (caja.childNodes.length) caja.append(' ');
     caja.append(seg);
     segs.push(seg);
-    cola.agregar(texto);
+    cola.agregar(texto, opciones.idioma || idiomaDe(texto)); // fase 2B: cada trozo suena en su idioma
     bajar();
   };
   const onCabecera = (c) => {
@@ -299,8 +313,11 @@ function respuestaEnCurso(medida, ctx = {}) {
       const l2 = linea('f-eco');
       decir(bucle.dijiste, l2, { pista: bucle.pista });
       if (bucle.ecoPista) decir(bucle.ecoPista, l2, { pista: bucle.pista });
-      decir(bucle.porque, linea('f-porque'));
-      decir(bucle.diloVoz, linea('f-dilo'));
+      const lp = linea('f-porque');
+      decir(bucle.porque, lp, { idioma: bucle.porqueIdioma });
+      if (bucle.clave) decir(bucle.clave, lp, { idioma: 'es' }); // peldaño 4: la palabra clave en español
+      const ld = linea('f-dilo');
+      for (const x of bucle.dilo) decir(x.t, ld, { idioma: x.idioma });
     } else if (c.reto) {
       reto = c.reto.replace(/[.!?]*$/, '.');
       const b = asegurarBurbuja();
@@ -310,7 +327,10 @@ function respuestaEnCurso(medida, ctx = {}) {
   };
   const onFrase = (f) => {
     if (!yo || !yo.viva || !ui || bucle) return; // en el bucle, la respuesta se guarda para después de repetir
-    decir(f);
+    const r = filtro.frase(f);
+    if (!r.ok) return diag.registrar(`peldaño ${filtro.n}: no se dice una frase en español («${f.slice(0, 40)}»)`);
+    dichas.push(f);
+    decir(f, null, { idioma: r.idioma });
   };
   const onEmocion = (e) => ui && ui.avatar.emocion(e);
   return {
@@ -324,24 +344,39 @@ function respuestaEnCurso(medida, ctx = {}) {
     get reto() {
       return reto;
     },
-    /** ensenanza: frase del día que Eva dice justo después de su respuesta (solo si el turno no trae corrección). */
+    /** Fase 2B: lo que dice la app por su cuenta (anuncio de peldaño, «Más español»), sin filtro. */
+    decirApp(texto, idioma) {
+      decir(texto, null, { idioma });
+    },
+    /**
+     * ensenanza: frase del día que Eva dice justo después de su respuesta (solo si el turno no trae corrección).
+     * Devuelve lo que de verdad se dijo de «respuesta_en» (con la regla del peldaño aplicada).
+     */
     terminar(r, ensenanza) {
-      if (!yo || !yo.viva || !ui) return;
+      if (!yo || !yo.viva || !ui) return r.respuesta_en;
       asegurarBurbuja();
       if (bucle) {
         completarBurbujaEva(burbuja, escuchar, { respuesta_en: bucle.vozTexto, respuesta_es: '', emocion: r.emocion }, cola);
         cola.cerrar();
-        return;
+        return bucle.vozTexto;
       }
-      if (!segs.length || (reto && segs.length === 1)) for (const f of voz.frases(r.respuesta_en)) decir(f); // llegó sin frases sueltas
-      if (ensenanza) for (const f of voz.frases(ensenanza.ensenanza_en)) decir(f);
+      if (!dichas.length) for (const f of voz.frases(r.respuesta_en)) onFrase(f); // llegó sin frases sueltas
+      const extra = filtro.complemento(r.respuesta_es); // peldaño 1 sin español: la pregunta en español
+      if (extra) {
+        dichas.push(extra);
+        decir(extra, null, { idioma: 'es' });
+      }
+      const ens = peldano.ensenanzaDe(yo.peldano, ensenanza); // fase 2B: en español en los peldaños 1-2
+      if (ens) for (const f of voz.frases(ens)) decir(f);
+      const dicha = dichas.join(' ');
       const completa = {
         ...r,
-        respuesta_en: [reto, r.respuesta_en, ensenanza && ensenanza.ensenanza_en].filter(Boolean).join(' '),
+        respuesta_en: [reto, dicha, ens].filter(Boolean).join(' '),
         respuesta_es: [r.respuesta_es, ensenanza && ensenanza.ensenanza_es].filter(Boolean).join(' '),
       };
       completarBurbujaEva(burbuja, escuchar, completa, cola);
       cola.cerrar();
+      return dicha;
     },
     deshacer() {
       cola.callar();
@@ -382,17 +417,22 @@ const mayus = (t) => String(t || '').replace(/^./, (x) => x.toUpperCase());
  */
 function armarFormula(yo, c, broma) {
   const pistaEnFrase = c.pista && repeticion.palabras(c.dijiste).join(' ').includes(repeticion.palabras(c.pista).join(' '));
+  // Fase 2B: el idioma de la reacción, del porqué y de «Dilo así / Say it» depende del peldaño (peldano.js).
+  const pc = peldano.partesCorreccion(yo.peldano, c);
   const f = {
-    reaccion: fraseTutora(yo.tutora, 'reaccion', c.nivel),
+    reaccion: peldano.fraseBanco(yo.peldano, 'reaccion', c.nivel) || fraseTutora(yo.tutora, 'reaccion', c.nivel),
     broma: tutora(yo.tutora).HUMOR_SECO ? broma : null,
     dijiste: c.dijiste,
     pista: pistaEnFrase ? c.pista : '',
     ecoPista: pistaEnFrase ? `${mayus(c.pista.replace(/[.!?,]+$/, ''))}?` : '',
-    porque: c.porque_es,
-    diloVoz: `Say it: ${c.modelo}`,
+    porque: pc.porque,
+    porqueIdioma: pc.porqueIdioma,
+    clave: pc.clave,
+    dilo: pc.dilo,
+    diloVoz: pc.dilo.map((x) => x.t).join(' '),
     modelo: c.modelo,
   };
-  f.vozTexto = [f.reaccion, f.broma, f.dijiste, f.ecoPista, f.porque, f.diloVoz].filter(Boolean).join(' ');
+  f.vozTexto = [f.reaccion, f.broma, f.dijiste, f.ecoPista, f.porque, f.clave, f.diloVoz].filter(Boolean).join(' ');
   return f;
 }
 
@@ -457,12 +497,20 @@ async function abrir() {
   const ctrl = (yo.ctrl = new AbortController());
   const medida = { tipo: 'apertura', t0: performance.now() };
   const resp = respuestaEnCurso(medida);
+  // Fase 2B: si subiste de peldaño en la charla anterior, la tutora lo dice al empezar (en el teléfono, sin Gemini).
+  const anuncio = yo.anuncio === undefined ? (yo.anuncio = peldano.tomarAnuncio()) : yo.anuncio;
+  if (anuncio && !yo.anuncioDicho) {
+    yo.anuncioDicho = true;
+    ui.lista.append(tarjetaPeldano(anuncio));
+    for (const t of peldano.textoAnuncio(anuncio)) resp.decirApp(t, 'es');
+    ui.avatar.gesto('celebrar');
+  }
   try {
     const r = await gemini.abrirSesion(yo, { onEspera: mostrarEspera, senal: ctrl.signal, ...resp.opc });
     if (!yo.viva) return;
     registrarMedida(medida, r);
-    yo.turnos.push({ quien: 'eva', texto: r.respuesta_en, es: r.respuesta_es, sugerencias: r.sugerencias });
-    resp.terminar(r);
+    const dicha = resp.terminar(r);
+    yo.turnos.push({ quien: 'eva', texto: dicha || r.respuesta_en, es: r.respuesta_es, sugerencias: r.sugerencias });
     pintarSugerencias(r.sugerencias);
     if (yo.frases.repaso.length) ui.lista.append(tarjetaFrase(yo.frases.repaso[0], 'repaso'));
   } catch (e) {
@@ -558,9 +606,10 @@ async function enviar(entrada, burbuja) {
       } else if (r.frase_nueva.ensenanza_en) ensenanza = r.frase_nueva;
     }
     const bucle = r.correccion ? resp.bucle : null;
-    const dicho = bucle ? bucle.vozTexto : [resp.reto, r.respuesta_en, ensenanza && ensenanza.ensenanza_en].filter(Boolean).join(' ');
+    const dicha = resp.terminar(r, ensenanza); // fase 2B: lo que se dijo con la regla del peldaño aplicada
+    const dicho = bucle ? bucle.vozTexto : [resp.reto, dicha, peldano.ensenanzaDe(yo.peldano, ensenanza)].filter(Boolean).join(' ');
     yo.turnos.push({ quien: 'eva', texto: dicho, es: bucle ? '' : r.respuesta_es, sugerencias: r.sugerencias });
-    resp.terminar(r, ensenanza);
+    yo.avisoIdioma = false; // la tutora ya notó el «Más español»
     if (bucle) {
       // La siguiente pregunta espera a que repitas bien (o a 2 intentos). Inspírame muestra la frase correcta.
       yo.esperaRepetir = { dijiste: r.correccion.dijiste, modelo: r.correccion.modelo, pista: r.correccion.pista, ...elegirSiguiente(r, yo.tutora), sugerencias: r.sugerencias, intentos: 0 };
@@ -626,18 +675,24 @@ function repetir(entrada, burbuja) {
     burbuja.classList.add('repeticion-bien');
     destello('verde');
     ui.avatar.gesto('celebrar');
-    partes = [fraseTutora(yo.tutora, 'celebra'), er.siguiente];
+    partes = [peldano.fraseBanco(yo.peldano, 'celebra') || fraseTutora(yo.tutora, 'celebra'), er.siguiente];
     es = er.siguienteEs || '';
   } else {
     er.intentos++;
     destello('rojo');
+    // Fase 2B: en el peldaño 1 el aviso va en español («Una vez más:») y separado de la frase, para que cada uno
+    // suene en su idioma; en los demás, igual que antes (aviso y frase juntos, en inglés).
+    const aviso1 = (tipo) => {
+      const es = peldano.fraseBanco(yo.peldano, tipo);
+      return es ? [es, er.modelo] : [`${fraseTutora(yo.tutora, tipo)} ${er.modelo}`];
+    };
     if (er.intentos < 2) {
       ui.avatar.gesto(yo.tutora === 'sabrina' ? 'ceja' : 'duda');
-      partes = [`${fraseTutora(yo.tutora, 'otraVez')} ${er.modelo}`];
+      partes = aviso1('otraVez');
     } else {
       yo.esperaRepetir = null; // sigue la charla; el error ya se contó una vez
       ui.avatar.gesto('asentir');
-      partes = [`${fraseTutora(yo.tutora, 'rescate')} ${er.modelo}`, er.siguiente];
+      partes = [...aviso1('rescate'), er.siguiente];
       es = er.siguienteEs || '';
     }
   }
@@ -1053,14 +1108,63 @@ async function terminar() {
     fluidez: flu, // fase 1.7
     practicar: yo.practicar.slice(0, 8),
   };
+  // Fase 2B: datos del peldaño de esta charla y si fue «buena» (3 buenas seguidas → sube; nunca baja sola).
+  const tuyos = mios.filter((t) => !t.repeticion);
+  const datosPeldano = {
+    usado: yo.peldano,
+    inicial: yo.peldanoInicial,
+    turnosTuyos: tuyos.length,
+    turnosIngles: tuyos.filter((t) => idiomaDe(t.texto) === 'en').length,
+    respuestasTutora: yo.turnos.filter((t) => t.quien === 'eva').length,
+    traducir: yo.traducir + yo.traducirAuto,
+    toquesTraducir: yo.traducir,
+    masEspanol: yo.masEspanol,
+    nivelSesion: res.nivel_sesion || null,
+    ppm: flu && flu.ppm != null ? flu.ppm : null,
+    erroresRepetidos: yo.correcciones.filter((c) => yo.erroresAntes.has(`${norm(c.categoria)}|${norm(c.mejor)}`)).length,
+    erroresNuevos: yo.correcciones.filter((c) => !yo.erroresAntes.has(`${norm(c.categoria)}|${norm(c.mejor)}`)).length,
+    erroresDominados: db().errores.filter((e) => e.dominado).length,
+  };
+  const pel = peldano.registrarSesion(datosPeldano);
+  registro.peldano = { ...datosPeldano, buena: pel.buena, cuenta: pel.cuenta };
   guardarSesion(registro);
   registrarPronunciacion([...(res.pronunciacion || []), ...yo.practicar.map((p) => ({ palabra: p.palabra, consejo: p.estado === 'parecida' ? `Al repetir, el teléfono oyó «${p.oida}».` : 'Al repetir, el teléfono no la oyó.', origen: 'telefono' }))]);
   tutora(yo.tutora).guardarAnecdotas(res.anecdotas_eva || []);
   actualizarAprendizaje(yo, res);
   const nivel = registrarNivelSesion(res.nivel_sesion, yo.hablados);
-  ultimoResumen = { ...registro, fluidezAnterior: anterior ? anterior.fluidez : null, correcciones: yo.correcciones, subida: nivel.subio ? { ...nivel, motivo: res.motivo } : null };
+  ultimoResumen = { ...registro, fluidezAnterior: anterior ? anterior.fluidez : null, correcciones: yo.correcciones, subida: nivel.subio ? { ...nivel, motivo: res.motivo } : null, peldano: pel };
   salirDeCharla();
   ir(nivel.subio ? '#/nivel' : '#/resumen');
+}
+
+// ---------- Fase 2B: «Más español, por favor» ----------
+/**
+ * Baja un peldaño SOLO para el resto de esta charla (el guardado no cambia; para fijarlo está Perfil).
+ * Cuenta como charla no buena (la cuenta para subir vuelve a 0). La tutora lo nota en su siguiente turno: el aviso va
+ * dentro de la misma petición del turno (0 peticiones extra).
+ */
+function masEspanol() {
+  const yo = s;
+  if (!yo || !ui || yo.peldano <= 1) return;
+  yo.peldano -= 1;
+  yo.masEspanol++;
+  yo.avisoIdioma = true;
+  ui.masEspanol.hidden = yo.peldano <= 1;
+  const p = peldano.PELDANOS[yo.peldano];
+  ui.lista.append(h('div', { class: 'aclaracion-local nota-peldano', id: 'nota-mas-espanol' }, `Listo: en esta charla la tutora te habla con más español (peldaño ${yo.peldano} de ${peldano.TOTAL}: ${p.nombre.toLowerCase()}). Lo nota en su siguiente respuesta.`));
+  diag.registrar(`más español: peldaño ${yo.peldano + 1} → ${yo.peldano} en esta charla (0 peticiones extra)`);
+  bajar();
+}
+
+/** Celebración pequeña al abrir la charla después de subir de peldaño. */
+function tarjetaPeldano(a) {
+  const p = peldano.PELDANOS[a.a];
+  return h(
+    'div',
+    { class: 'tarjeta-peldano', id: 'tarjeta-peldano', role: 'status' },
+    h('span', { class: 'tarjeta-peldano-icono', 'aria-hidden': 'true' }, '🎉'),
+    h('div', {}, h('strong', {}, `Peldaño ${a.a} de ${peldano.TOTAL}: ${p.nombre}`), h('small', { class: 'suave' }, p.detalle))
+  );
 }
 
 // ---------- Pintar ----------
@@ -1077,9 +1181,16 @@ function completarBurbujaEva(burbuja, escuchar, r, cola) {
   const verTrad = db().ajustes.traduccion !== false;
   trad.hidden = !verTrad || !r.respuesta_es;
   const btnTrad = h('button', { class: 'btn-mini', 'aria-label': 'Mostrar u ocultar traducción' }, verTrad ? 'Ocultar traducción' : 'Traducir');
+  // Fase 2B: cada toque que MUESTRA la traducción cuenta para subir de peldaño (comprensión).
+  const yo = s;
+  if (yo && verTrad && r.respuesta_es) yo.traducirAuto++;
   btnTrad.addEventListener('click', () => {
     trad.hidden = !trad.hidden;
     btnTrad.textContent = trad.hidden ? 'Traducir' : 'Ocultar traducción';
+    if (!trad.hidden && yo && yo.viva) {
+      yo.traducir++;
+      diag.registrar(`traducir: ${yo.traducir} toque(s) en esta charla`);
+    }
   });
   const decir = () => {
     escuchar.hidden = true;
@@ -1090,7 +1201,7 @@ function completarBurbujaEva(burbuja, escuchar, r, cola) {
         escuchar.hidden = false;
         bajar();
       },
-    });
+    }, idiomaDe);
   };
   escuchar.onclick = () => {
     voz.desbloquear(false);

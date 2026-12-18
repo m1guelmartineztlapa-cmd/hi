@@ -62,7 +62,7 @@ export function alUsarRespaldo(fn) {
 }
 
 registrarMotor('edge', {
-  sintetizar: (frase) => edge.sintetizar(frase, { velocidad: velocidad() }),
+  sintetizar: (frase, idioma) => edge.sintetizar(frase, { velocidad: velocidad(), idioma }),
   disponible: () => !!edge.urlWorker(),
   aviso: (e) => edge.avisoRespaldo(e),
   velocidadPropia: true, // la velocidad la pone Edge (suena más natural que acelerar el audio)
@@ -148,9 +148,28 @@ function elegirVoz() {
 let velocidadTemporal = null;
 const velocidad = () => velocidadTemporal || Number(db().ajustes.velocidad) || 1;
 
-function enunciado(texto, volumen = 1) {
+/** Fase 2B: voz del teléfono en español para las frases en español (es-MX, luego es-US, luego cualquier es-*). */
+export function vozEspanol() {
+  if (!ss()) return null;
+  const es = ss().getVoices().filter((v) => /^es[-_]/i.test(v.lang));
+  return es.find((v) => /^es[-_]MX/i.test(v.lang)) || es.find((v) => /^es[-_]US/i.test(v.lang)) || es.find((v) => /^es[-_]419/i.test(v.lang)) || es[0] || null;
+}
+
+function enunciado(texto, volumen = 1, idioma = 'en') {
   const u = new SpeechSynthesisUtterance(texto);
   u.lang = 'en-US';
+  if (idioma === 'es') {
+    u.lang = 'es-MX';
+    const ve = vozEspanol();
+    if (ve) {
+      u.voice = ve;
+      u.lang = ve.lang;
+    }
+    u.rate = velocidad();
+    u.pitch = 1;
+    u.volume = volumen;
+    return u;
+  }
   const v = mejorVoz();
   if (v) {
     u.voice = v;
@@ -221,8 +240,10 @@ export class Cola {
     this.audios = new Map(); // frase → promesa de {blob, curva} (se fabrican en paralelo mientras suena la anterior)
   }
 
-  agregar(frase) {
+  /** Fase 2B: idioma 'es' → la frase suena en español (Edge con es-MX; voz del teléfono en español). */
+  agregar(frase, idioma = 'en') {
     if (this.terminada || !frase) return;
+    if (idioma === 'es') (this.idiomas = this.idiomas || new Map()).set(frase, 'es');
     this.todas.push(frase);
     this.pendientes.push(frase);
     if (this.motor !== 'sistema') this._fabricar(frase);
@@ -277,7 +298,7 @@ export class Cola {
   _sistema(f, idx) {
     let u;
     try {
-      u = enunciado(f);
+      u = enunciado(f, 1, this._idioma(f));
     } catch (e) {
       // Un fallo de la voz nunca debe tumbar el turno: se registra y se sigue sin voz.
       diag.registrar('voz: no se pudo preparar la frase', { error: e });
@@ -334,12 +355,17 @@ export class Cola {
     }
   }
 
+  _idioma(frase) {
+    return (this.idiomas && this.idiomas.get(frase)) || 'en';
+  }
+
   _fabricar(frase) {
     if (this.audios.has(frase)) return;
     const m = motores[this.motor];
     const t0 = performance.now();
+    const idioma = this._idioma(frase);
     const p = Promise.resolve()
-      .then(() => m.sintetizar(frase))
+      .then(() => m.sintetizar(frase, idioma))
       .then(async (blob) => ({ blob, curva: await curvaVolumen(blob), ms: Math.round(performance.now() - t0) }));
     p.catch(() => {});
     this.audios.set(frase, p);
@@ -450,10 +476,10 @@ export class Cola {
   }
 }
 
-/** Dice un texto entero (dividido en frases). */
-export function hablar(texto, cb = {}) {
+/** Dice un texto entero (dividido en frases). Fase 2B: con idiomaDe, cada frase va con su idioma. */
+export function hablar(texto, cb = {}, idiomaDe = null) {
   const c = new Cola(cb);
-  for (const f of frases(texto)) c.agregar(f);
+  for (const f of frases(texto)) c.agregar(f, idiomaDe ? idiomaDe(f) : 'en');
   c.cerrar();
   return c;
 }

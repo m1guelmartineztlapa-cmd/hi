@@ -18,7 +18,7 @@ function vacio() {
   return {
     version: VERSION,
     perfil: null, // respuestas del cuestionario; null = primer uso
-    ajustes: { demo: false, voz: '', velocidad: 1, traduccion: true, entradaVoz: 'telefono', tutora: 'eva' }, // entradaVoz: 'telefono' | 'audio'; tutora: 'eva' | 'sabrina'
+    ajustes: { demo: false, voz: '', velocidad: 1, traduccion: false, traduccion2b: true, entradaVoz: 'telefono', tutora: 'eva' }, // entradaVoz: 'telefono' | 'audio'; tutora: 'eva' | 'sabrina'
     errores: [], // {categoria, mejor, dijiste, por_que, importancia, veces, ultima}
     vocabulario: [], // {en, es, ejemplo, fecha, usada}
     pronunciacion: [], // {palabra, consejo, fecha} (se usará en la fase 2)
@@ -51,6 +51,12 @@ function ajustesMigrados(base, guardados) {
   } catch {}
   if (a.motorVoz === 'google' && !hayClaveTts) delete a.motorVoz;
   if (![2, 3, 4].includes(Number(a.silencio))) a.silencio = 3;
+  // Fase 2B: la traducción pasa a estar oculta (toca «Traducir» para verla); cada toque cuenta para subir de peldaño.
+  // Se cambia una sola vez; después se respeta lo que elijas en Perfil.
+  if (!a.traduccion2b) {
+    a.traduccion = false;
+    a.traduccion2b = true;
+  }
   return a;
 }
 

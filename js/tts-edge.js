@@ -56,12 +56,18 @@ const recientes = new Map();
 export const vaciarRecientes = () => recientes.clear();
 
 /** Convierte una frase en MP3 con la voz elegida. Lanza ErrorTts si no se puede. */
-export async function sintetizar(texto, { voz = vozElegida(), velocidad = 1, forzar = false } = {}) {
+/** Fase 2B: voz para una frase en español: la elegida si es multilingüe (habla español); si no, una voz mexicana. */
+export const VOZ_ESPANOL = 'es-MX-DaliaNeural';
+export const vozPara = (voz, idioma) => (idioma === 'es' && !/Multilingual/i.test(voz) ? VOZ_ESPANOL : voz);
+
+export async function sintetizar(texto, { voz = vozElegida(), velocidad = 1, forzar = false, idioma = 'en' } = {}) {
+  idioma = idioma === 'es' ? 'es' : 'en';
+  voz = vozPara(voz, idioma);
   const url = urlWorker();
   if (!url) throw new ErrorTts('sin-url', MENSAJES['sin-url']);
   if (!forzar && estadoMotor() !== 'ok') throw new ErrorTts('descanso', `${MENSAJES[caido.tipo] || 'La voz de Edge falló hace poco.'} (en pausa)`);
   const frase = String(texto || '').slice(0, 300);
-  const k = `${voz}|${velocidad}|${frase}`;
+  const k = `${voz}|${velocidad}|${idioma}|${frase}`;
   if (recientes.has(k)) return recientes.get(k);
 
   const ctrl = new AbortController();
@@ -71,7 +77,7 @@ export async function sintetizar(texto, { voz = vozElegida(), velocidad = 1, for
     const resp = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ texto: frase, voz, velocidad, tiempos: true }),
+      body: JSON.stringify({ texto: frase, voz, velocidad, tiempos: true, ...(idioma === 'es' ? { idioma } : {}) }),
       signal: ctrl.signal,
     });
     if (!resp.ok) {

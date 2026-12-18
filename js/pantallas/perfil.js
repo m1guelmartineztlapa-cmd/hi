@@ -13,6 +13,7 @@ import * as diag from '../diag.js';
 import { METAS, META_POR_DEFECTO, metaMinutos, cambiarMeta } from '../rutina.js';
 import { anilloMeta } from '../componentes.js';
 import { LISTA as TUTORAS, tutoraId, elegirTutora } from '../tutoras.js';
+import * as peldano from '../peldano.js';
 
 export function perfil(sub) {
   const d = db();
@@ -190,6 +191,7 @@ export function perfil(sub) {
       h('h3', {}, 'Conversación'),
       // Fase 1.5: Eva (cálida) o Sabrina (zorra con antifaz y humor seco).
       h('div', { id: 'elegir-tutora' }, selector('Tutora', TUTORAS.map((t) => [t.ID, `${t.ICONO} ${t.NOMBRE} · ${t.DESCRIPCION}`]), tutoraId(), (v) => elegirTutora(v))),
+      selectorPeldano(),
       selector('Corrección', PREGUNTAS.find((q) => q.id === 'correccion').opciones.map((o) => [o.v, o.t]), p.correccion, (v) => {
         p.correccion = v;
         guardarPerfil(p);
@@ -206,7 +208,7 @@ export function perfil(sub) {
             guardar();
           },
         }),
-        ' Mostrar la traducción al español por defecto'
+        ' Mostrar siempre la traducción al español (si está encendido, cada respuesta cuenta como un «Traducir» para subir de peldaño)'
       ),
       h(
         'label',
@@ -366,6 +368,24 @@ function tarjetaClaveTts(probarVoz) {
       }, 'Borrar la clave de la voz'),
     h('p', { class: 'nota pequeno' }, 'Gratis hasta 1 millón de caracteres al mes; una práctica diaria usa unos 240 000. Pon una alerta de presupuesto en Google Cloud por si acaso.')
   );
+}
+
+/** Fase 2B: fijar a mano cuánto español usa la tutora (subir o bajar). La cuenta de charlas buenas vuelve a 0. */
+function selectorPeldano() {
+  const e = peldano.estado();
+  const nota = h('p', { class: 'suave pequeno', id: 'peldano-nota' }, `${peldano.PELDANOS[e.actual].detalle} Sube solo con ${peldano.BUENAS_PARA_SUBIR} charlas buenas seguidas (llevas ${e.buenas || 0}); nunca baja solo.`);
+  const sel = selector(
+    'Español de la tutora',
+    peldano.PELDANOS.filter(Boolean).map((p) => [String(p.n), `${p.n} · ${p.nombre}`]),
+    String(e.actual),
+    (v) => {
+      const n = peldano.fijar(Number(v));
+      nota.textContent = `${peldano.PELDANOS[n.actual].detalle} Guardado: peldaño ${n.actual}. La cuenta para subir empieza de nuevo.`;
+      aviso(`Peldaño ${n.actual}: ${peldano.PELDANOS[n.actual].nombre.toLowerCase()}.`);
+    }
+  );
+  sel.querySelector('select').id = 'peldano';
+  return h('div', { id: 'elegir-peldano' }, sel, nota);
 }
 
 function selector(titulo, opciones, valor, alCambiar) {

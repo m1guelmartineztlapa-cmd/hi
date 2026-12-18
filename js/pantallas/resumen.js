@@ -1,6 +1,7 @@
 // Resumen al cerrar la sesión: logros, errores (con Quick Fix si eligió «al final») y palabras nuevas.
 import { h } from '../util.js';
 import { rachaActual, progresoNivel } from '../store.js';
+import * as peldano from '../peldano.js';
 import { Avatar } from '../avatar.js';
 import { escenario } from '../datos.js';
 import { ultimoResumen } from './charla.js';
@@ -52,7 +53,15 @@ export function resumen() {
 /** «Nivel A1 · hacia A2: 2/3 sesiones» */
 export function lineaProgreso() {
   const p = progresoNivel();
-  return h('p', { class: 'progreso-nivel' }, p.siguiente ? `Nivel ${p.nivel} · hacia ${p.siguiente}: ${p.n}/${p.meta} sesiones` : `Nivel ${p.nivel} · nivel máximo de la app`);
+  // Fase 2B: el peldaño de español va aparte del nivel (si sube, lo anuncia la tutora en la siguiente charla).
+  const e = peldano.estado();
+  const r = ultimoResumen && ultimoResumen.peldano;
+  const pel = r && r.subio
+    ? `Peldaño de español: subes al ${e.actual} de ${peldano.TOTAL}. Te lo cuento en la siguiente charla.`
+    : e.actual >= peldano.TOTAL
+      ? `Peldaño de español ${e.actual} de ${peldano.TOTAL}: todo en inglés.`
+      : `Peldaño de español ${e.actual} de ${peldano.TOTAL} · charlas buenas seguidas: ${e.buenas || 0}/${peldano.BUENAS_PARA_SUBIR}${r && r.cuenta && !r.buena ? ' (esta no contó como buena)' : ''}`;
+  return h('div', {}, h('p', { class: 'progreso-nivel' }, p.siguiente ? `Nivel ${p.nivel} · hacia ${p.siguiente}: ${p.n}/${p.meta} sesiones` : `Nivel ${p.nivel} · nivel máximo de la app`), h('p', { class: 'progreso-nivel', id: 'peldano-resumen' }, pel));
 }
 
 /** Pantalla de celebración al subir de nivel. */
