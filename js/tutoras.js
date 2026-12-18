@@ -1,12 +1,12 @@
-// Fase 1.5: qué tutora habla: Eva (cálida) o Sabrina (zorra con antifaz y humor seco). La elección se guarda en Ajustes.
+// Qué tutora habla: Eva (cálida) o Zuri (cebra 3D con humor seco, fase 2C; reemplaza a Sabrina). La elección se guarda en Ajustes.
 import { db, guardar } from './store.js';
 import * as eva from './eva.js';
-import * as sabrina from './sabrina.js';
+import * as zuri from './zuri.js';
 
-export const TUTORAS = { eva, sabrina };
-export const LISTA = [eva, sabrina];
+export const TUTORAS = { eva, zuri };
+export const LISTA = [eva, zuri];
 
-export const tutoraId = () => (db().ajustes.tutora === 'sabrina' ? 'sabrina' : 'eva');
+export const tutoraId = () => (db().ajustes.tutora === 'zuri' ? 'zuri' : 'eva');
 /** El módulo de la tutora (nombre, personalidad, banco de frases). */
 export const tutora = (id = tutoraId()) => TUTORAS[id] || eva;
 

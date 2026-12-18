@@ -189,7 +189,7 @@ export function perfil(sub) {
       'div',
       { class: 'tarjeta', id: 'ajustes' },
       h('h3', {}, 'Conversación'),
-      // Fase 1.5: Eva (cálida) o Sabrina (zorra con antifaz y humor seco).
+      // Eva (cálida) o Zuri (cebra 3D con humor seco; fase 2C, reemplaza a Sabrina).
       h('div', { id: 'elegir-tutora' }, selector('Tutora', TUTORAS.map((t) => [t.ID, `${t.ICONO} ${t.NOMBRE} · ${t.DESCRIPCION}`]), tutoraId(), (v) => elegirTutora(v))),
       selectorPeldano(),
       selector('Corrección', PREGUNTAS.find((q) => q.id === 'correccion').opciones.map((o) => [o.v, o.t]), p.correccion, (v) => {

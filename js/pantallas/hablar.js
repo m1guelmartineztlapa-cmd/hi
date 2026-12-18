@@ -4,14 +4,13 @@ import { ESCENARIOS, LIBRE } from '../datos.js';
 import { desbloquear } from '../voz.js';
 import { ir } from '../app.js';
 import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js';
-import { Avatar } from '../avatar.js';
+import { crearAvatar } from '../avatar.js';
 import { icono } from '../iconos.js';
 
-/** Fase 1.5: chip con la tutora elegida; al tocarlo se cambia (Eva ⇄ Sabrina) y se guarda. */
+/** Fase 1.5: chip con la tutora elegida; al tocarlo se cambia (Eva ⇄ Zuri) y se guarda. */
 function chipTutora(alCambiar) {
   const t = tutora();
-  const mini = new Avatar('chico', t.ID);
-  if (t.ID === 'sabrina') mini.antifaz(true);
+  const mini = crearAvatar('chico', t.ID);
   mini.destruir(); // quieto: solo es la cara
   return h(
     'button',
@@ -43,8 +42,7 @@ function pantallaHablar() {
     desbloquear(true); // iPhone: Eva saluda dentro del toque y así se habilita la voz
     ir(`#/charla/${id}`);
   };
-  const av = new Avatar('chico', t.ID);
-  if (t.ID === 'sabrina') av.antifaz(true);
+  const av = crearAvatar('chico', t.ID);
   av.destruir();
   return h(
     'section',

@@ -95,7 +95,7 @@ export async function turno(sesion, entrada) {
     respuesta_en: en,
     respuesta_es: es,
     siguiente: correccion ? en : null,
-    broma: correccion && tutora(sesion.tutora).HUMOR_SECO ? 'With that sentence, the barista just gave you tea.' : null,
+    broma: correccion && tutora(sesion.tutora).HUMOR_SECO ? 'With that sentence, the bus just took you to the wrong city.' : null,
     reto: !correccion && n % 4 === 2 ? 'Challenge: talk about your weekend' : null,
     emocion: correccion ? 'animo' : ['feliz', 'sorprendida', 'risa', 'duda'][n % 4],
     correccion,

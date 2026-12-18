@@ -14,7 +14,7 @@ import * as gemini from '../gemini.js';
 import * as grab from '../grabadora.js';
 import * as voz from '../voz.js';
 import * as diag from '../diag.js';
-import { Avatar } from '../avatar.js';
+import { crearAvatar } from '../avatar.js';
 import { actualizarAprendizaje } from '../aprendizaje.js';
 import { tutora, tutoraId, frase as fraseTutora } from '../tutoras.js';
 import * as repeticion from '../repeticion.js';
@@ -46,7 +46,7 @@ export const medidas = (window.__hiMedidas = window.__hiMedidas || []);
 export function charla(id) {
   salirDeCharla();
   const esc = escenario(id);
-  // Fase 1.5: tutora de esta charla (Eva o Sabrina), repeticiones acertadas («corregiste N errores en vivo») y la frase
+  // Fase 1.5: tutora de esta charla (Eva o Zuri), repeticiones acertadas («corregiste N errores en vivo») y la frase
   // que toca repetir («Say it: …»), que se revisa en el teléfono sin pedir nada a Gemini.
   s = { escenario: esc.id, inicio: Date.now(), turnos: [], correcciones: [], vocabulario: [], audios: [], frases: frases.iniciarSesion(), ocupado: false, grabando: false, arrancando: false, viva: true, hablados: 0, ctrl: null, tutora: tutoraId(), corregidasVivo: 0, esperaRepetir: null, practicar: [] };
   // Fase 2B: peldaño de español de esta charla («Más español» lo baja solo aquí) y lo que se mide para subir.
@@ -62,10 +62,8 @@ export function charla(id) {
     s.avisoRespaldo = true;
     aviso(`🔈 ${txt}`, 8000);
   });
-  const avatar = new Avatar('grande', s.tutora);
+  const avatar = crearAvatar('grande', s.tutora);
   avatar.emocion('feliz');
-  // Sabrina se pone el antifaz al empezar (animación de 0,3 s).
-  if (s.tutora === 'sabrina') setTimeout(() => avatar.antifaz(true), 350);
   ui = { avatar };
 
   ui.lista = h('div', { class: 'chat', 'aria-live': 'polite' });
@@ -136,7 +134,7 @@ export function charla(id) {
 
 /** Eva pequeña arriba para dejar sitio al historial; al tocarla crece (y vuelve a encogerse con otro toque). */
 function escenaCompacta(avatar) {
-  const escena = h('div', { class: 'escena compacta', role: 'button', tabindex: '0', 'aria-label': 'Agrandar o achicar a Eva' }, avatar.el);
+  const escena = h('div', { class: 'escena compacta', role: 'button', tabindex: '0', 'aria-label': `Agrandar o achicar a ${tutora().NOMBRE}` }, avatar.el);
   const alternar = () => {
     escena.classList.toggle('compacta');
     bajar();
@@ -148,7 +146,7 @@ function escenaCompacta(avatar) {
 
 /** Tarjeta discreta al empezar la primera charla del día. */
 function avisoSonido() {
-  const t = h('div', { class: 'aviso-sonido', role: 'note' }, h('span', {}, '¿No oyes a Eva? Revisa el modo silencio, el volumen y el Enfoque (Dormir).'), h('button', { class: 'btn-mini', onclick: () => panelNoOigo() }, 'Ver pasos'), h('button', { class: 'btn-mini', 'aria-label': 'Cerrar aviso', onclick: () => t.remove() }, '✕'));
+  const t = h('div', { class: 'aviso-sonido', role: 'note' }, h('span', {}, `¿No oyes a ${tutora().NOMBRE}? Revisa el modo silencio, el volumen y el Enfoque (Dormir).`), h('button', { class: 'btn-mini', onclick: () => panelNoOigo() }, 'Ver pasos'), h('button', { class: 'btn-mini', 'aria-label': 'Cerrar aviso', onclick: () => t.remove() }, '✕'));
   return t;
 }
 
@@ -160,12 +158,12 @@ function panelNoOigo() {
   const estadoPrueba = h('small', { class: 'suave' }, '');
   const panel = h(
     'div',
-    { class: 'panel-no-oigo', role: 'dialog', 'aria-label': 'No oigo a Eva' },
-    h('strong', {}, '¿No oyes a Eva? Prueba en este orden:'),
+    { class: 'panel-no-oigo', role: 'dialog', 'aria-label': `No oigo a ${tutora().NOMBRE}` },
+    h('strong', {}, `¿No oyes a ${tutora().NOMBRE}? Prueba en este orden:`),
     h(
       'ol',
       {},
-      h('li', {}, 'Sube el volumen con los botones del lado del iPhone mientras Eva habla.'),
+      h('li', {}, `Sube el volumen con los botones del lado del iPhone mientras ${tutora().NOMBRE} habla.`),
       h('li', {}, 'Quita el modo silencio (interruptor o botón de Acción). hi pide sonar igual, pero no todas las voces lo respetan.'),
       h('li', {}, 'Desactiva el Enfoque o Dormir: desliza desde arriba a la derecha › Enfoque.'),
       h('li', {}, '¿Tienes audífonos Bluetooth conectados? El sonido puede estar saliendo por ahí.'),
@@ -180,7 +178,7 @@ function panelNoOigo() {
           voz.desbloquear(false);
           estadoPrueba.textContent = 'Sonando…';
           voz.hablar('Hi! Can you hear me now?', {
-            onInicio: () => (estadoPrueba.textContent = 'Eva está hablando: ¿la oyes?'),
+            onInicio: () => (estadoPrueba.textContent = `${tutora().NOMBRE} está hablando: ¿la oyes?`),
             onFin: () => (estadoPrueba.textContent = 'Terminó. Si no se oyó, revisa los pasos de arriba.'),
             onBloqueada: () => (estadoPrueba.textContent = 'El teléfono no dejó sonar la voz. Vuelve a tocar «Probar sonido».'),
           });
@@ -266,7 +264,10 @@ function respuestaEnCurso(medida, ctx = {}) {
       if (escuchar) escuchar.hidden = false;
       bajar();
     },
-    onFrase: (info) => revelarSeg(segs[info.indice], info),
+    onFrase: (info) => {
+      revelarSeg(segs[info.indice], info);
+      if (ui && ui.avatar.frase) ui.avatar.frase(info); // fase 2C: Zuri mueve la boca con los tiempos de cada palabra
+    },
     onFraseFin: (i) => mostrarSeg(segs[i]),
   });
   const asegurarBurbuja = () => {
@@ -302,7 +303,7 @@ function respuestaEnCurso(medida, ctx = {}) {
       if (!practicar(c.correccion)) return;
       bucle = armarFormula(yo, c.correccion, c.broma);
       destello('rojo');
-      ui.avatar.gesto(yo.tutora === 'sabrina' ? 'ceja' : 'duda');
+      ui.avatar.gesto(yo.tutora === 'zuri' ? 'ceja' : 'duda');
       const b = asegurarBurbuja();
       b.classList.add('formula');
       const t = b.querySelector('.texto');
@@ -412,7 +413,7 @@ const mayus = (t) => String(t || '').replace(/^./, (x) => x.toUpperCase());
 
 /**
  * Fase 1.5: lo que la tutora dice en voz alta al corregir, en el orden de la fórmula:
- * 1) reacción según el nivel (+ broma de Sabrina) → 2) eco de tu frase con la pista → 3) el porqué en español →
+ * 1) reacción según el nivel (+ broma de Zuri) → 2) eco de tu frase con la pista → 3) el porqué en español →
  * 4) «Say it: <frase correcta>». Las frases de la reacción salen del banco local de la tutora.
  */
 function armarFormula(yo, c, broma) {
@@ -687,7 +688,7 @@ function repetir(entrada, burbuja) {
       return es ? [es, er.modelo] : [`${fraseTutora(yo.tutora, tipo)} ${er.modelo}`];
     };
     if (er.intentos < 2) {
-      ui.avatar.gesto(yo.tutora === 'sabrina' ? 'ceja' : 'duda');
+      ui.avatar.gesto(yo.tutora === 'zuri' ? 'ceja' : 'duda');
       partes = aviso1('otraVez');
     } else {
       yo.esperaRepetir = null; // sigue la charla; el error ya se contó una vez
@@ -1079,7 +1080,7 @@ async function terminar() {
       temas: [],
       nivel_sesion: nivelDeTurnos(yo.turnos),
       motivo: 'Calculado con el nivel de cada turno.',
-      animo: 'No se pudo pedir el resumen a Eva; este es el resumen guardado en tu dispositivo.',
+      animo: `No se pudo pedir el resumen a ${tutora().NOMBRE}; este es el resumen guardado en tu dispositivo.`,
     };
   }
   if (!yo.viva) return;
@@ -1169,7 +1170,7 @@ function tarjetaPeldano(a) {
 
 // ---------- Pintar ----------
 function burbujaEva() {
-  const escuchar = h('button', { class: 'btn btn-principal btn-escuchar', hidden: true }, '🔊 Toca para escuchar a Eva');
+  const escuchar = h('button', { class: 'btn btn-principal btn-escuchar', hidden: true }, `🔊 Toca para escuchar a ${tutora().NOMBRE}`);
   const burbuja = h('div', { class: 'burbuja eva-dice' }, h('div', { class: 'texto' }, ''), escuchar);
   return { burbuja, escuchar };
 }
@@ -1218,7 +1219,7 @@ function reaccionar(r, celebrar) {
   if (!ui) return;
   const a = ui.avatar;
   if (celebrar) return a.gesto('celebrar');
-  if (r.correccion || r.aclaracion) return a.gesto(s && s.tutora === 'sabrina' && r.correccion ? 'ceja' : 'duda');
+  if (r.correccion || r.aclaracion) return a.gesto(s && s.tutora === 'zuri' && r.correccion ? 'ceja' : 'duda');
   if (r.emocion === 'risa') return a.gesto('reir');
   if (r.emocion === 'sorprendida') return a.gesto('sorpresa');
   if (r.emocion === 'celebrando') return a.gesto('pulgar');

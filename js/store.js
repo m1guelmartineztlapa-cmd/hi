@@ -18,7 +18,7 @@ function vacio() {
   return {
     version: VERSION,
     perfil: null, // respuestas del cuestionario; null = primer uso
-    ajustes: { demo: false, voz: '', velocidad: 1, traduccion: false, traduccion2b: true, entradaVoz: 'telefono', tutora: 'eva' }, // entradaVoz: 'telefono' | 'audio'; tutora: 'eva' | 'sabrina'
+    ajustes: { demo: false, voz: '', velocidad: 1, traduccion: false, traduccion2b: true, entradaVoz: 'telefono', tutora: 'eva' }, // entradaVoz: 'telefono' | 'audio'; tutora: 'eva' | 'zuri' (fase 2C: 'sabrina' pasa a 'zuri')
     errores: [], // {categoria, mejor, dijiste, por_que, importancia, veces, ultima}
     vocabulario: [], // {en, es, ejemplo, fecha, usada}
     pronunciacion: [], // {palabra, consejo, fecha} (se usará en la fase 2)
@@ -27,6 +27,7 @@ function vacio() {
     diario: {}, // fase 2A: {'AAAA-MM-DD': {segundos, meta, celebrado}} = tiempo de práctica de cada día
     aprendizaje: aprendizajeVacio(), // cómo aprende (ver aprendizaje.js)
     eva: { anecdotas: [] }, // lo que Eva contó de sí misma, para no contradecirse
+    zuri: { anecdotas: [] }, // lo mismo para Zuri (fase 2C)
     frases: [], // fase 1.3: frases enseñadas con su repaso (ver frases.js); base de las tarjetas de la fase 2
   };
 }
@@ -57,6 +58,9 @@ function ajustesMigrados(base, guardados) {
     a.traduccion = false;
     a.traduccion2b = true;
   }
+  // Fase 2C: Sabrina se retira y Zuri ocupa su lugar: quien la tenía elegida pasa a Zuri.
+  // (Lo guardado en «sabrina», como sus anécdotas, se conserva tal cual; Zuri no las hereda porque contradirían su historia.)
+  if (a.tutora === 'sabrina') a.tutora = 'zuri';
   return a;
 }
 
@@ -88,6 +92,7 @@ export function migrar(d) {
     ajustes: ajustesMigrados(base.ajustes, d.ajustes),
     aprendizaje: { ...base.aprendizaje, ...(d.aprendizaje || {}) },
     eva: { ...base.eva, ...(d.eva || {}) },
+    zuri: { ...base.zuri, ...(d.zuri || {}) },
   };
 }
 

@@ -3,7 +3,7 @@
 import { h, aviso } from '../util.js';
 import { db, rachaActual, erroresTop, modoDemo, guardarPerfil, apodo } from '../store.js';
 import { anilloMeta, anioEnPuntos, hoyEnMeta } from '../componentes.js';
-import { Avatar } from '../avatar.js';
+import { Avatar, crearAvatar } from '../avatar.js';
 import { ir } from '../app.js';
 import { desbloquear } from '../voz.js';
 import { lineaProgreso } from './resumen.js';
@@ -83,8 +83,7 @@ export function inicio() {
 /** La tutora grande con su botón para hablar. Deslizar (o tocar los puntos) cambia de tutora. */
 function heroeTutora() {
   const t = tutora();
-  const av = new Avatar('grande', t.ID);
-  if (t.ID === 'sabrina') setTimeout(() => av.antifaz(true), 250);
+  const av = crearAvatar('grande', t.ID);
   const cambiar = (paso) => {
     const i = TUTORAS.findIndex((x) => x.ID === tutoraId());
     elegirTutora(TUTORAS[(i + paso + TUTORAS.length) % TUTORAS.length].ID);

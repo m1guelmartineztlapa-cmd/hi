@@ -463,43 +463,11 @@ details.tarjeta summary { min-height: 44px; display: flex; align-items: center; 
 .formula.descartada .texto { opacity: 0.45; text-decoration: line-through; }
 .aclaracion-local { align-self: flex-end; max-width: 84%; background: var(--principal-claro); border: 1px solid var(--borde); border-radius: 12px; padding: 6px 10px; font-size: 0.85rem; color: var(--tinta); }
 
-/* Fase 1.5: Sabrina, la zorra. Mismas piezas que Eva (hereda gestos y estados); aquí solo colores y extras. */
-.sabrina .eva-fondo { fill: #ffe6d2; }
-.sabrina .sab-pelaje { fill: #ef8a3a; }
-.sabrina .sab-blanco { fill: #fff6ec; }
-.sabrina .sab-punta { fill: #4a2c20; }
-.sabrina .sab-oreja-dentro { fill: #ffd9c2; }
-.sabrina .sab-flequillo { fill: #f4c98e; }
-.sabrina .sab-flequillo-linea { fill: none; stroke: #d9a464; stroke-width: 1.6; stroke-linecap: round; }
-.sabrina .sab-mechon { fill: none; stroke: #d06f24; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.sabrina .sab-panuelo { fill: #7c4fd8; }
-.sabrina .sab-lunar { fill: #f2c14e; }
-.sabrina .sab-iris { fill: #4f9e63; }
-.sabrina .sab-delineado { fill: none; stroke: #2a2335; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.sabrina .sab-solapa { fill: none; stroke: #5a36a8; stroke-width: 3; stroke-linejoin: round; }
-.sabrina .eva-ceja { stroke: #5a321f; stroke-width: 3; }
-.sabrina .eva-piel { fill: #4a2c20; }
-.sabrina .eva-dedos { stroke: #2e1a12; }
-.sabrina .eva-brazo { stroke: #ef8a3a; }
-.sabrina .eva-manga { stroke: #ef8a3a; }
-.sabrina .eva-mejilla { fill: #ff8e8e; }
-.sabrina .sab-cola { transform-box: fill-box; transform-origin: 10% 95%; transition: transform 0.4s; }
-.sabrina[data-gesto='celebrar'] .sab-cola, .sabrina[data-gesto='reir'] .sab-cola { animation: cola 0.35s ease-in-out 6 alternate; }
-@keyframes cola { from { transform: rotate(-6deg); } to { transform: rotate(8deg); } }
-/* Antifaz (modo picante): entra y sale en 0,3 s. */
-.sab-antifaz { opacity: 0; transform: translateY(-30px) scale(0.7); transform-box: fill-box; transform-origin: center; transition: opacity 0.3s ease, transform 0.3s cubic-bezier(.3,1.3,.5,1); pointer-events: none; }
-.sabrina[data-antifaz='si'] .sab-antifaz { opacity: 1; transform: none; }
-.sab-antifaz-tela { fill: #1d1a22; }
-.sab-antifaz-brillo { fill: none; stroke: #4b4558; stroke-width: 2; stroke-linecap: round; }
 /* Gesto «ceja levantada» (ironía): una ceja muy arriba, la otra baja, cabeza ladeada. */
 .eva[data-gesto='ceja'] .eva-ceja-d { transform: translateY(-10px) rotate(-16deg); }
 .eva[data-gesto='ceja'] .eva-ojo:not(.eva-ojo-d) { transform: scaleY(0.55); }
 .eva[data-gesto='ceja'] .eva-ceja-i { transform: translateY(3px) rotate(8deg); }
 .eva[data-gesto='ceja'] .eva-cabeza { transform: rotate(-4deg); }
-@media (prefers-reduced-motion: reduce) {
-  .sab-antifaz { transition: opacity 0.3s; transform: none !important; }
-  .sab-cola { animation: none !important; }
-}
 
 /* Fase 1.5: bucle «dilo», destello, retos, texto al ritmo de la voz y tutora */
 .pal { transition: opacity 0.12s; }
@@ -582,7 +550,7 @@ body {
   background: radial-gradient(120% 80% at 50% 0%, var(--noche-3) 0%, var(--noche-2) 45%, var(--noche-1) 100%);
   box-shadow: 0 12px 30px rgba(10, 111, 209, 0.12); touch-action: pan-y; overflow: hidden;
 }
-.heroe-tutora.tutora-sabrina { background: radial-gradient(120% 80% at 50% 0%, #fff4ea 0%, var(--noche-2) 55%, var(--noche-1) 100%); }
+.heroe-tutora.tutora-zuri { background: radial-gradient(120% 80% at 50% 0%, #f3f6fa 0%, var(--noche-2) 55%, var(--noche-1) 100%); }
 .heroe-escena { display: flex; justify-content: center; }
 .heroe-escena .eva-grande { width: 178px; height: 178px; }
 .heroe-nombre { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 14px; }
@@ -629,7 +597,7 @@ body {
   border-radius: 24px; background: radial-gradient(130% 120% at 100% 0%, var(--noche-3) 0%, var(--noche-2) 45%, var(--noche-1) 100%);
   box-shadow: 0 10px 26px rgba(10, 111, 209, 0.12);
 }
-.escenario.libre.heroe-libre.tutora-sabrina { background: radial-gradient(130% 120% at 100% 0%, #fff4ea 0%, var(--noche-2) 55%, var(--noche-1) 100%); }
+.escenario.libre.heroe-libre.tutora-zuri { background: radial-gradient(130% 120% at 100% 0%, #f3f6fa 0%, var(--noche-2) 55%, var(--noche-1) 100%); }
 .heroe-libre-texto { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .heroe-libre-texto strong { font-size: 1.3rem; }
 .heroe-libre-texto small { color: rgba(255, 255, 255, 0.75); font-size: 0.88rem; line-height: 1.35; }
@@ -990,3 +958,9 @@ button.pildora { font: inherit; font-weight: 800; color: var(--tinta); cursor: p
 .lista-falta { margin: 6px 0 0; padding-left: 20px; }
 .lista-falta li { margin: 4px 0; }
 @media (prefers-reduced-motion: reduce) { .tarjeta-peldano { animation: none; } }
+
+/* Fase 2C: Zuri, la cebra 3D. Círculo azul claro detrás; el lienzo 3D (o la imagen fija) encima, sin recortar las orejas. */
+.eva.zuri { position: relative; border-radius: 50%; background: radial-gradient(circle at 50% 42%, #f6fbff 0%, #e6f4ff 58%, #d3eaff 100%); }
+.zuri .zuri-3d, .zuri .zuri-fija { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.zuri .zuri-fija { object-fit: contain; }
+.zuri[data-modo='3d'] .zuri-fija { visibility: hidden; }
