@@ -4,6 +4,8 @@ import { rachaActual, recordRacha } from '../store.js';
 import { anilloMeta, anioEnPuntos, filaSemana, hoyEnMeta } from '../componentes.js';
 import { ir } from '../app.js';
 import { tarjetaTuNivel } from '../tunivel.js';
+import { resumenPalabras } from './palabras.js';
+import { icono } from '../iconos.js';
 
 export function progreso() {
   const racha = rachaActual();
@@ -32,8 +34,20 @@ export function progreso() {
       h('div', { class: 'tarjeta dato', id: 'record-progreso' }, h('span', { class: 'dato-num' }, `🏆 ${record}`), h('span', { class: 'suave' }, 'tu récord'))
     ),
     tarjetaTuNivel(), // fase 2B
+    tarjetaMisPalabras(), // fase 3A
     anioEnPuntos(),
     filaSemana(),
     h('p', { class: 'suave pequeno centrado' }, 'La racha cuenta los días seguidos que cumples tu meta. Hoy no la rompe hasta que acabe el día.')
+  );
+}
+
+/** Fase 3A: acceso a «Mis palabras» con sus números. */
+function tarjetaMisPalabras() {
+  const n = resumenPalabras();
+  return h(
+    'button',
+    { type: 'button', class: 'tarjeta tarjeta-enlace', id: 'mis-palabras', onclick: () => ir('#/palabras') },
+    h('span', { class: 'enlace-texto' }, h('strong', {}, '📚 Mis palabras'), h('small', { class: 'suave' }, n.total ? `${n.total} ${n.total === 1 ? 'palabra' : 'palabras'} · ${n.dominada} dominadas · ${n.nueva} nuevas` : 'Aquí aparecen las palabras nuevas de tus charlas')),
+    icono('flecha', 'ico-flecha')
   );
 }

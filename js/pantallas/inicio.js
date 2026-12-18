@@ -168,8 +168,9 @@ function tarjetaRutina() {
     repaso: e.quedan ? `${e.quedan} ${e.quedan === 1 ? 'cosa' : 'cosas'} de otros días, en voz alta` : 'Hoy no toca nada: tu tiempo pasa a la charla',
     charla: e.charla === 'libre' ? 'Charla libre con tu tutora' : `Situación: ${esc.icono} ${esc.nombre}`,
     reto: 'Reto de 1 minuto y «Dila tú»',
+    leccion: e.leccion ? `«${e.leccion.titulo}»` : 'Ruta de lecciones', // fase 3A
   };
-  const ACCION = { repaso: () => ir('#/repaso'), charla: abrirCharla, reto: () => (desbloquear(false), ir('#/reto')) };
+  const ACCION = { repaso: () => ir('#/repaso'), charla: abrirCharla, reto: () => (desbloquear(false), ir('#/reto')), leccion: () => (desbloquear(false), ir(e.leccion ? `#/leccion/${e.leccion.id}` : '#/lecciones')) };
   const siguiente = e.pasos.find((p) => !p.hecho);
   return h(
     'div',
