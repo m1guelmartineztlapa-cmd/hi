@@ -206,6 +206,9 @@ function escucharToque(boton, fn) {
   boton.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
+/** Fase 2A (solo lectura): ¿hay un turno en curso? (grabando, abriendo el micrófono o esperando a la tutora) */
+export const charlaOcupada = () => !!(s && (s.grabando || s.arrancando || s.ocupado));
+
 export function salirDeCharla() {
   if (!s) return;
   s.viva = false;

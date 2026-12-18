@@ -12,6 +12,8 @@ import * as diag from './diag.js';
 
 const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 export const disponible = () => !!SR();
+/** Fase 2A: ¿hay un reconocimiento con el micrófono abierto ahora mismo? (solo lectura, para el tiempo de práctica) */
+export const escuchando = () => !!vivo;
 
 let vivo = null; // la instancia que tiene el micrófono ahora mismo
 

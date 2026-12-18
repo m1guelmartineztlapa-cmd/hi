@@ -1,15 +1,15 @@
-// Inicio (fase 1.6, aspecto de app de iPhone): nivel y racha arriba, la tutora grande con «Hablar» a un toque
-// (se cambia deslizando o con los puntos), la meta de hoy, situaciones en fila y el repaso.
+// Inicio (fase 2A): nivel, racha y el anillo de la meta arriba; la tutora con «Hablar ahora» a un toque
+// (se cambia deslizando o con los puntos); «Tu práctica de hoy»; el año en puntos en pequeño; el repaso.
 import { h, aviso } from '../util.js';
-import { db, rachaActual, minutosHoy, erroresTop, modoDemo, guardarPerfil, apodo } from '../store.js';
+import { db, rachaActual, erroresTop, modoDemo, guardarPerfil, apodo } from '../store.js';
+import { anilloMeta, anioEnPuntos, hoyEnMeta } from '../componentes.js';
 import { Avatar } from '../avatar.js';
 import { ir } from '../app.js';
 import { desbloquear } from '../voz.js';
 import { lineaProgreso } from './resumen.js';
 import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js';
-import { ESCENARIOS } from '../datos.js';
 import { icono } from '../iconos.js';
-import { estadoHoy, metaMinutos } from '../rutina.js';
+import { estadoHoy } from '../rutina.js';
 import { escenario } from '../datos.js';
 
 function saludo() {
@@ -18,12 +18,11 @@ function saludo() {
 }
 
 export function inicio() {
-  const meta = metaMinutos(); // fase 1.8: 20 min por defecto, ajustable en Perfil
-  const min = minutosHoy();
   const racha = rachaActual();
   const repaso = erroresTop(3);
   const nombre = apodo();
-  const lleno = Math.min(100, Math.round((min / meta) * 100));
+  const { min, meta } = hoyEnMeta();
+  const repintar = () => ir('#/inicio');
 
   return h(
     'section',
@@ -31,52 +30,39 @@ export function inicio() {
     h(
       'header',
       { class: 'barra-top' },
-      h('span', { class: 'pildora', id: 'nivel-pill', title: 'Tu nivel' }, `🇺🇸 ${db().perfil.nivel || 'A1'}`),
+      h('span', { class: 'pildora', id: 'nivel-pill', title: 'Tu nivel' }, db().perfil.nivel || 'A1'),
       h('span', { class: 'marca marca-chica' }, 'hi'),
       h(
         'span',
         { class: 'fila-pildoras' },
         modoDemo() && h('span', { class: 'etiqueta-demo' }, 'Demo'),
-        h('span', { class: 'pildora racha', id: 'racha', 'aria-label': `${racha} ${racha === 1 ? 'día seguido' : 'días seguidos'}` }, `🔥 ${racha}`)
+        h('button', { type: 'button', class: 'pildora racha', id: 'racha', onclick: () => ir('#/progreso'), 'aria-label': `${racha} ${racha === 1 ? 'día seguido' : 'días seguidos'} con tu meta` }, `🔥 ${racha}`)
       )
     ),
     h('h1', { class: 'titulo-grande' }, `${saludo()}${nombre ? `, ${nombre}` : ''}`),
-    h('p', { class: 'subtitulo' }, '¿Practicamos un poco hoy?'),
-    tarjetaApodo(),
-    heroeTutora(),
+    // Fase 2A: la meta de hoy arriba, con el anillo (tocarlo cambia la meta).
     h(
       'div',
-      { class: 'tarjeta meta-hoy', id: 'minutos' },
-      h('div', { class: 'anillo', style: `--lleno:${lleno}`, role: 'img', 'aria-label': `${min} de ${meta} minutos hoy` }, h('span', {}, `${min}`)),
-      h('div', { class: 'meta-texto' }, h('strong', {}, `${min}/${meta} min de hoy`), h('div', { id: 'nivel' }, lineaProgreso()))
-    ),
-    tarjetaRutina(),
-    h(
-      'div',
-      { class: 'titulo-seccion' },
-      h('h2', {}, 'Situaciones'),
-      h('button', { class: 'enlace', id: 'situacion', onclick: () => ir('#/hablar') }, 'Ver todas')
-    ),
-    h(
-      'div',
-      { class: 'carrusel', role: 'list' },
-      ESCENARIOS.slice(0, 6).map((e) =>
-        h(
-          'button',
-          { class: 'tarjeta mini-escenario', role: 'listitem', onclick: () => (desbloquear(true), ir(`#/charla/${e.id}`)) },
-          h('span', { class: 'emoji-circulo' }, e.icono),
-          h('small', { class: 'categoria' }, e.categoria),
-          h('strong', {}, e.nombre),
-          h('small', { class: 'duracion' }, icono('reloj'), `${e.minutos} min`)
-        )
+      { class: 'tarjeta meta-hoy' },
+      anilloMeta({ alCambiar: repintar }),
+      h(
+        'div',
+        { class: 'meta-texto' },
+        h('strong', {}, min >= meta ? '¡Meta de hoy cumplida!' : min ? `Llevas ${min} de ${meta} min` : `Tu meta: ${meta} min al día`),
+        h('small', { class: 'suave' }, min >= meta ? 'Lo que sumes ahora también cuenta.' : 'Cuenta el tiempo en charla, reto y repaso.'),
+        h('div', { id: 'nivel' }, lineaProgreso())
       )
     ),
+    tarjetaApodo(),
+    heroeTutora(),
+    tarjetaRutina(),
+    anioEnPuntos({ pequeno: true, alTocar: () => ir('#/progreso') }),
     repaso.length > 0 &&
       h(
         'div',
         { class: 'tarjeta repaso', id: 'repaso' },
         h('h3', {}, 'Tus errores más repetidos'),
-        h('p', { class: 'suave pequeno' }, `Tus errores más repetidos. ${tutora().NOMBRE} te los hará practicar.`),
+        h('p', { class: 'suave pequeno' }, `${tutora().NOMBRE} te los hará practicar.`),
         h(
           'ul',
           {},
@@ -116,7 +102,7 @@ function heroeTutora() {
       'button',
       { class: 'btn btn-heroe', id: 'hablar-eva', onclick: () => (desbloquear(true), ir('#/charla/libre')) },
       icono('mic'),
-      `Hablar con ${t.NOMBRE}`
+      'Hablar ahora'
     ),
     h(
       'div',

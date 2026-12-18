@@ -6,7 +6,8 @@ import { hoyLocal } from './util.js';
 import { pendientes } from './repaso.js';
 import { ESCENARIOS } from './datos.js';
 
-export const METAS = [10, 15, 20, 30];
+// Fase 2A: meta diaria tipo Libros, de 5 a 60 min en pasos de 5 (sustituye a las 4 metas de la 1.8).
+export const METAS = Array.from({ length: 12 }, (_, i) => (i + 1) * 5);
 export const META_POR_DEFECTO = 20; // lo que pediste: 20 minutos al día (decidido por Claude como valor inicial)
 export const metaMinutos = () => {
   const v = Number(db().ajustes.metaMinutos);
@@ -24,10 +25,16 @@ function ultimaFluidez(sesiones) {
  * @param nPendientes repasos que tocan hoy (al empezar el día)
  */
 export function reparto(meta, nPendientes, fluidez) {
-  const repaso = nPendientes ? Math.min(5, Math.max(2, Math.ceil(nPendientes * 0.6))) : 0;
+  let repaso = nPendientes ? Math.min(5, Math.max(2, Math.ceil(nPendientes * 0.6))) : 0;
   const floja = fluidez && (fluidez.ppm < 60 || fluidez.pausaMax >= 3);
-  const reto = Math.max(2, Math.round(meta * (floja ? 0.25 : 0.2)));
-  const charla = Math.max(3, meta - repaso - reto);
+  let reto = Math.max(2, Math.round(meta * (floja ? 0.25 : 0.2)));
+  let charla = meta - repaso - reto;
+  // Fase 2A: con metas cortas (5 min) se recortan repaso y reto para que el total sea siempre la meta.
+  while (charla < Math.min(3, meta - 2) && (repaso > 1 || reto > 1)) {
+    if (repaso > 1) repaso--;
+    else reto--;
+    charla = meta - repaso - reto;
+  }
   return [
     { id: 'repaso', titulo: 'Repaso de tus errores', minutos: repaso },
     { id: 'charla', titulo: 'Charla', minutos: charla },
@@ -36,6 +43,19 @@ export function reparto(meta, nPendientes, fluidez) {
 }
 
 /** A qué paso cuenta una sesión guardada. */
+/** Fase 2A: cambia la meta (5-60). Afecta a hoy: el anillo, la rutina y diario[hoy].meta. */
+export function cambiarMeta(min) {
+  const n = Number(min);
+  if (!METAS.includes(n)) return metaMinutos();
+  const d = db();
+  d.ajustes.metaMinutos = n;
+  d.diario = d.diario || {};
+  const hoy = hoyLocal();
+  d.diario[hoy] = { segundos: 0, ...(d.diario[hoy] || {}), meta: n };
+  guardar();
+  return n;
+}
+
 export const pasoDe = (s) => (s.tipo === 'repaso' ? 'repaso' : s.tipo === 'reto' ? 'reto' : 'charla');
 
 /** Propone la charla de hoy: libre, o cada 2 días una situación que no hiciste en las últimas 5 sesiones. */

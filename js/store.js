@@ -2,7 +2,8 @@
 // La clave de Gemini va aparte, en "hi.clave", para que nunca entre en un respaldo.
 // Fase 1.2: v1 → v2 (la tutora pasa a llamarse Eva y se añade el perfil de aprendizaje).
 // Los datos v1 se migran sin pérdida y la copia "hi.v1" se deja intacta como respaldo.
-import { hoyLocal, ayerLocal } from './util.js';
+import { hoyLocal } from './util.js';
+import { diarioDesdeSesiones, calcularRacha, calcularRecord, rachaVieja } from './racha.js';
 
 const LLAVE = 'hi.v2';
 const LLAVE_V1 = 'hi.v1';
@@ -22,7 +23,8 @@ function vacio() {
     vocabulario: [], // {en, es, ejemplo, fecha, usada}
     pronunciacion: [], // {palabra, consejo, fecha} (se usará en la fase 2)
     sesiones: [], // {fecha, inicio, segundos, minutos, tipo, escenario, turnos, resumen, categorias, palabrasPromedio}
-    racha: { dias: 0, ultimoDia: null },
+    racha: { dias: 0, ultimoDia: null }, // racha vieja (fase 1.x); desde la 2A la racha sale de «diario»
+    diario: {}, // fase 2A: {'AAAA-MM-DD': {segundos, meta, celebrado}} = tiempo de práctica de cada día
     aprendizaje: aprendizajeVacio(), // cómo aprende (ver aprendizaje.js)
     eva: { anecdotas: [] }, // lo que Eva contó de sí misma, para no contradecirse
     frases: [], // fase 1.3: frases enseñadas con su repaso (ver frases.js); base de las tarjetas de la fase 2
@@ -65,6 +67,15 @@ export function migrar(d) {
     d.migradoDesde = 1;
   }
   const base = vacio();
+  // Fase 2A: primer uso tras actualizar. diario sale de las sesiones (suma de segundos por fecha, meta 20);
+  // si la racha nueva baja respecto a la vieja, se avisa una vez. No se celebra ningún día pasado.
+  if (!d.diario || typeof d.diario !== 'object' || Array.isArray(d.diario)) {
+    d = { ...d, diario: diarioDesdeSesiones(d.sesiones || []) };
+    const vieja = rachaVieja(d.racha);
+    const nueva = calcularRacha(d.diario);
+    if ((d.sesiones || []).length) d.migracion2a = { vieja, nueva, fecha: hoyLocal() };
+    if (nueva < vieja) d.avisoRacha = nueva;
+  }
   return {
     ...base,
     ...d,
@@ -79,7 +90,12 @@ let datos = cargar();
 function cargar() {
   try {
     const crudo = localStorage.getItem(LLAVE);
-    if (crudo) return migrar(JSON.parse(crudo));
+    if (crudo) {
+      const crudoObj = JSON.parse(crudo);
+      const d = migrar(crudoObj);
+      if (!crudoObj.diario) localStorage.setItem(LLAVE, JSON.stringify(d)); // fase 2A: la migración se guarda una vez
+      return d;
+    }
     const viejo = localStorage.getItem(LLAVE_V1);
     if (viejo) {
       const d = migrar(JSON.parse(viejo));
@@ -177,38 +193,25 @@ export function guardarSesion(s) {
   const hoy = hoyLocal();
   const nueva = { ...s, fecha: hoy };
   datos.sesiones.push(nueva);
-  contarRacha(s.segundos);
   guardar();
   return nueva;
-}
-
-// La racha sube con la primera sesión de 1 minuto o más del día.
-function contarRacha(segundos) {
-  const hoy = hoyLocal();
-  if (segundos >= 60 && datos.racha.ultimoDia !== hoy) {
-    datos.racha.dias = datos.racha.ultimoDia === ayerLocal() ? datos.racha.dias + 1 : 1;
-    datos.racha.ultimoDia = hoy;
-  }
 }
 
 /** Fase 1.7: actualiza una sesión ya guardada (el reto suma tiempo al decir la versión mejorada). */
 export function actualizarSesion(sesion, cambios) {
   Object.assign(sesion, cambios);
-  contarRacha(sesion.segundos);
   guardar();
 }
 
-/** Racha visible: si el último día no es hoy ni ayer, se rompió. */
-export function rachaActual() {
-  const { dias, ultimoDia } = datos.racha;
-  if (!ultimoDia) return 0;
-  return ultimoDia === hoyLocal() || ultimoDia === ayerLocal() ? dias : 0;
-}
+/** Fase 2A: racha = días seguidos con la meta cumplida (ver racha.js). */
+export const rachaActual = () => calcularRacha(datos.diario || {});
+/** Récord: la racha más larga. */
+export const recordRacha = () => calcularRecord(datos.diario || {});
 
+/** Minutos de práctica de hoy (los cuenta practica.js mientras practicas). */
 export function minutosHoy() {
-  const hoy = hoyLocal();
-  const seg = datos.sesiones.filter((s) => s.fecha === hoy).reduce((t, s) => t + (s.segundos || 0), 0);
-  return Math.floor(seg / 60);
+  const r = (datos.diario || {})[hoyLocal()];
+  return Math.floor(((r && r.segundos) || 0) / 60);
 }
 
 // ---------- Nivel (sube solo, nunca baja) ----------
@@ -266,6 +269,7 @@ export function validarRespaldo(texto) {
     throw new Error('El archivo no es un respaldo válido (no es JSON).');
   }
   if (!d || (d.version !== 1 && d.version !== VERSION)) throw new Error(`Versión de respaldo no compatible (se esperaba 1 o ${VERSION}).`);
+  if (d.diario !== undefined && (typeof d.diario !== 'object' || Array.isArray(d.diario) || d.diario === null)) throw new Error('El «diario» del respaldo no es válido.');
   for (const k of ['errores', 'vocabulario', 'sesiones']) {
     if (!Array.isArray(d[k])) throw new Error(`Al respaldo le falta «${k}».`);
   }

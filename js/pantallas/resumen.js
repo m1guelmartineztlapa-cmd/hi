@@ -7,6 +7,7 @@ import { ultimoResumen } from './charla.js';
 import { ir } from '../app.js';
 import { comparar, consejo } from '../fluidez.js';
 import { palabraTocable } from '../ui-pronunciacion.js';
+import { hoyEnMeta } from '../componentes.js';
 
 export function resumen() {
   const r = ultimoResumen;
@@ -24,7 +25,10 @@ export function resumen() {
       'div',
       { class: 'fila-tarjetas' },
       h('div', { class: 'tarjeta dato', id: 'racha-resumen' }, h('span', { class: 'dato-num' }, `🔥 ${rachaActual()}`), h('span', { class: 'suave' }, 'racha')),
-      r.segundos < 60 && h('div', { class: 'tarjeta dato' }, h('small', { class: 'suave' }, 'La racha cuenta con sesiones de 1 minuto o más.'))
+      (() => {
+        const { min, meta } = hoyEnMeta();
+        return h('div', { class: 'tarjeta dato', id: 'meta-resumen' }, h('span', { class: 'dato-num' }, `${min}/${meta}`), h('small', { class: 'suave' }, min >= meta ? 'min hoy · ¡meta cumplida!' : 'min hoy · la racha sube al cumplir tu meta'));
+      })()
     ),
     // Fase 1.5: repeticiones acertadas en el bucle «dilo».
     r.corregidasVivo > 0 && h('div', { class: 'tarjeta en-vivo', id: 'en-vivo' }, h('strong', {}, `✅ Corregiste ${r.corregidasVivo} ${r.corregidasVivo === 1 ? 'error' : 'errores'} en vivo`), h('p', { class: 'suave pequeno' }, 'Los repetiste bien en el momento. Así se quedan.')),

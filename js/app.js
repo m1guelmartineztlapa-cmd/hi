@@ -1,15 +1,19 @@
 // Arranque y navegación (rutas con #). Cada pantalla es una función que devuelve su HTML.
 import { h } from './util.js';
 import { icono } from './iconos.js';
-import { db } from './store.js';
+import { db, guardar } from './store.js';
 import * as onb from './pantallas/onboarding.js';
 import { inicio } from './pantallas/inicio.js';
 import { hablar } from './pantallas/hablar.js';
-import { charla, salirDeCharla } from './pantallas/charla.js';
+import { charla, salirDeCharla, charlaOcupada } from './pantallas/charla.js';
 import { resumen, nivelSubido } from './pantallas/resumen.js';
 import { perfil } from './pantallas/perfil.js';
-import { reto, salirDelReto } from './pantallas/reto.js';
-import { repaso, salirDelRepaso } from './pantallas/repaso.js';
+import { reto, salirDelReto, retoActual } from './pantallas/reto.js';
+import { repaso, salirDelRepaso, repasoActual } from './pantallas/repaso.js';
+import { progreso } from './pantallas/progreso.js';
+import * as practica from './practica.js';
+import { mostrarCelebracion } from './celebracion.js';
+import { aviso } from './util.js';
 
 const RUTAS = {
   bienvenida: { pinta: onb.bienvenida },
@@ -24,6 +28,7 @@ const RUTAS = {
   perfil: { pinta: perfil, pestana: 'perfil', listo: true },
   reto: { pinta: reto, listo: true }, // fase 1.7
   repaso: { pinta: repaso, listo: true }, // fase 1.8
+  progreso: { pinta: progreso, pestana: 'progreso', listo: true }, // fase 2A
 };
 
 export function ir(ruta) {
@@ -47,8 +52,12 @@ function pintar() {
   if (nombre !== 'charla') salirDeCharla();
   if (nombre !== 'reto') salirDelReto();
   if (nombre !== 'repaso') salirDelRepaso();
+  // Fase 2A: el tiempo de práctica solo corre en charla, reto (con «Dila tú») y repaso.
+  if (PRACTICAS.includes(nombre)) practica.empezar(nombre);
+  else practica.parar();
   const vista = r.pinta(param);
   if (!vista) return; // la pantalla redirigió
+  vista.classList.add('entra');
   raiz.replaceChildren(vista);
   raiz.dataset.ruta = nombre;
   pestanas.hidden = !r.pestana;
@@ -60,12 +69,29 @@ pestanas.append(
   ...[
     ['inicio', 'Inicio'],
     ['hablar', 'Hablar'],
+    ['progreso', 'Progreso'],
     ['perfil', 'Perfil'],
   ].map(([id, txt]) => h('a', { href: `#/${id}`, dataset: { pestana: id } }, icono(id, 'pestana-icono'), h('span', {}, txt)))
 );
 
+const PRACTICAS = ['charla', 'reto', 'repaso'];
+practica.registrarOcupado(() => charlaOcupada() || !!(retoActual() && retoActual().grabando) || !!(repasoActual() && repasoActual().grabando));
+practica.registrarCelebracion(() => {
+  mostrarCelebracion();
+  // Si estás en un menú, el anillo y la racha se repintan con lo nuevo.
+  if (!PRACTICAS.includes(raiz.dataset.ruta)) pintar();
+});
+
 window.addEventListener('hashchange', pintar);
 pintar();
+
+// Fase 2A: aviso único si la racha bajó al pasar a «días con la meta cumplida».
+if (db().avisoRacha !== undefined && db().perfil && db().perfil.listo) {
+  const n = db().avisoRacha;
+  delete db().avisoRacha;
+  guardar();
+  setTimeout(() => aviso(`Ahora la racha cuenta los días que cumples tu meta: llevas ${n}`, 7000), 600);
+}
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});

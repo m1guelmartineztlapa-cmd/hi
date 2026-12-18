@@ -1,7 +1,7 @@
 // Perfil y Ajustes: respuestas del cuestionario, clave, voz, corrección, traducción y respaldo.
 import { h, aviso, hoyLocal } from '../util.js';
 import { PREGUNTAS, etiqueta } from '../datos.js';
-import { db, guardar, guardarPerfil, leerClave, borrarClave, exportar, validarRespaldo, importar, borrarTodo, rachaActual, modoDemo } from '../store.js';
+import { db, guardar, guardarPerfil, leerClave, borrarClave, exportar, validarRespaldo, importar, borrarTodo, rachaActual, recordRacha, modoDemo } from '../store.js';
 import { vocesIngles, mejorVoz, hablar, desbloquear, motorActivo, alUsarRespaldo } from '../voz.js';
 import * as google from '../tts-google.js';
 import * as edge from '../tts-edge.js';
@@ -10,7 +10,8 @@ import { puntos, olvidar } from '../aprendizaje.js';
 import { bloqueClave } from './onboarding.js';
 import { ir } from '../app.js';
 import * as diag from '../diag.js';
-import { METAS, META_POR_DEFECTO, metaMinutos } from '../rutina.js';
+import { METAS, META_POR_DEFECTO, metaMinutos, cambiarMeta } from '../rutina.js';
+import { anilloMeta } from '../componentes.js';
 import { LISTA as TUTORAS, tutoraId, elegirTutora } from '../tutoras.js';
 
 export function perfil(sub) {
@@ -108,14 +109,15 @@ export function perfil(sub) {
     }
   );
   selSilencio.querySelector('select').id = 'silencio';
-  // Fase 1.8: minutos de «Tu práctica de hoy».
+  // Fase 2A: meta diaria (5-60 min); la rutina de «Tu práctica de hoy» la reparte.
   const selMeta = selector(
-    'Tu práctica de cada día',
+    'Minutos al día',
     METAS.map((n) => [String(n), `${n} minutos${n === META_POR_DEFECTO ? ' (recomendado)' : ''}`]),
     String(metaMinutos()),
     (v) => {
-      d.ajustes.metaMinutos = Number(v);
-      guardar();
+      cambiarMeta(v);
+      const viejo = document.querySelector('.pantalla.perfil #minutos-perfil');
+      if (viejo) viejo.replaceWith(anilloMeta({ tamano: 'chico', id: 'minutos-perfil', alCambiar: () => ir('#/perfil') }));
     }
   );
   selMeta.querySelector('select').id = 'meta-minutos';
@@ -166,8 +168,16 @@ export function perfil(sub) {
     h('header', { class: 'cabecera' }, h('h1', {}, 'Perfil')),
     h(
       'div',
+      { class: 'tarjeta meta-perfil', id: 'meta-diaria' },
+      h('h3', {}, 'Meta diaria'),
+      h('div', { class: 'meta-perfil-fila' }, anilloMeta({ tamano: 'chico', id: 'minutos-perfil', alCambiar: () => ir('#/perfil') }), h('p', { class: 'suave pequeno' }, 'Cuenta el tiempo practicando de verdad: charla, reto y repaso, con la app abierta. La racha sube cada día que la cumples.')),
+      selMeta
+    ),
+
+    h(
+      'div',
       { class: 'fila-tarjetas' },
-      h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, `🔥 ${rachaActual()}`), h('span', { class: 'suave' }, 'racha')),
+      h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, `🔥 ${rachaActual()}`), h('span', { class: 'suave' }, `racha · récord ${recordRacha()}`)),
       h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, d.sesiones.length), h('span', { class: 'suave' }, 'sesiones')),
       h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, d.vocabulario.length), h('span', { class: 'suave' }, 'palabras'))
     ),
@@ -212,7 +222,6 @@ export function perfil(sub) {
         }),
         ' Respuesta rápida: el teléfono escribe lo que dices y Eva contesta en ~1 s (si lo apagas, Eva escucha el audio: más lento)'
       ),
-      selMeta,
       selSilencio,
       // Fase 1.7: nota por sonido de Azure (opcional). Sin la clave en el Worker no hace nada y se usa el teléfono.
       h(
@@ -309,7 +318,7 @@ export function perfil(sub) {
         },
       }, 'Borrar todo')
     ),
-    h('p', { class: 'suave pequeno centrado' }, 'hi · fase 1.3')
+    h('p', { class: 'suave pequeno centrado' }, 'hi · versión 2.0')
   );
   if (sub === 'ajustes') setTimeout(() => document.getElementById('clave')?.scrollIntoView(), 50);
   return vista;
