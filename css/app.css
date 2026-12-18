@@ -979,3 +979,23 @@ button.pildora { font: inherit; font-weight: 800; color: var(--tinta); cursor: p
 @keyframes regresa { from { transform: translateX(-18%); opacity: 0; } 35% { opacity: 1; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pantalla.empuja, .pantalla.regresa { animation: none !important; } }
 
+/* Hojas de abajo: suben enteras con resorte y se pueden bajar con el dedo desde el asa o el título (js/hojas.js). */
+.hoja { animation: sube-hoja var(--t-empuje) var(--resorte); will-change: transform; }
+.hoja-fondo { animation-duration: 0.25s; }
+@keyframes sube-hoja { from { transform: translateY(100%); } to { transform: none; } }
+.hoja-asa { position: relative; touch-action: none; cursor: grab; }
+.hoja-asa::after { content: ''; position: absolute; inset: -16px -140px -10px; }
+.hoja > h2:first-of-type { touch-action: none; }
+@media (prefers-reduced-motion: reduce) { .hoja { animation: none !important; } }
+/* Letra con la escala de iOS: cuerpo de 17 (texto normal del iPhone), nada por debajo de 11. */
+body { font-size: 17px; line-height: 1.38; }
+.pestanas a { font-size: 0.69rem; } /* 11 px: lo mínimo de Apple */
+.categoria { font-size: 0.69rem; }
+/* Pestaña activa: icono relleno suave, como los símbolos rellenos de iOS. */
+.pestanas a.activa .pestana-icono svg :is(path, rect, circle) { fill: color-mix(in srgb, currentColor 22%, transparent); }
+/* Interruptores: donde el navegador tiene el interruptor nativo (Safari 17.4+), se usa ese: es el del sistema y en
+   iOS 18+ vibra al tocarlo. En los demás, el dibujado de siempre. */
+@supports selector(input::thumb) {
+  .interruptor input[type='checkbox'][switch] { -webkit-appearance: auto; appearance: auto; width: auto; height: auto; background: none; border-radius: 0; color: var(--principal); accent-color: var(--principal); }
+  .interruptor input[type='checkbox'][switch]::after { content: none; }
+}

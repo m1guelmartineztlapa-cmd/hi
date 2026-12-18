@@ -201,6 +201,7 @@ export function perfil(sub) {
         { class: 'interruptor' },
         h('input', {
           type: 'checkbox',
+          switch: true, // fase 3B: interruptor nativo de iOS (vibra al tocarlo en iOS 18+)
           id: 'traduccion',
           checked: d.ajustes.traduccion !== false,
           onchange: (e) => {
@@ -215,6 +216,7 @@ export function perfil(sub) {
         { class: 'interruptor' },
         h('input', {
           type: 'checkbox',
+          switch: true, // fase 3B: interruptor nativo de iOS (vibra al tocarlo en iOS 18+)
           id: 'entrada-voz',
           checked: d.ajustes.entradaVoz !== 'audio',
           onchange: (e) => {
@@ -231,6 +233,7 @@ export function perfil(sub) {
         { class: 'interruptor' },
         h('input', {
           type: 'checkbox',
+          switch: true, // fase 3B: interruptor nativo de iOS (vibra al tocarlo en iOS 18+)
           id: 'nota-azure',
           checked: !!d.ajustes.notaAzure,
           onchange: (e) => {
@@ -272,6 +275,7 @@ export function perfil(sub) {
         { class: 'interruptor' },
         h('input', {
           type: 'checkbox',
+          switch: true, // fase 3B: interruptor nativo de iOS (vibra al tocarlo en iOS 18+)
           checked: !!d.ajustes.demo,
           onchange: (e) => {
             d.ajustes.demo = e.target.checked;

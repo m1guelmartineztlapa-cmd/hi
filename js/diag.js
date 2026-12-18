@@ -13,10 +13,14 @@ export function leer() {
   }
 }
 
+// Fase 3B: la hora a mano (H:MM:SS, como «es» de 24 h). toLocaleTimeString tardaba ~180 ms la primera vez con CPU lenta
+// (carga los datos del idioma) y frenaba la primera apertura de Perfil.
+const horaCorta = (d = new Date()) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+
 export function registrar(paso, info = {}) {
   const e = info.error;
   const entrada = {
-    hora: new Date().toLocaleTimeString('es', { hour12: false }),
+    hora: horaCorta(),
     paso,
     ...(e ? { error_name: e.name || 'Error', error_message: String(e.message || e).slice(0, 300) } : {}),
     ...(info.detalle ? { detalle: String(info.detalle).slice(0, 300) } : {}),

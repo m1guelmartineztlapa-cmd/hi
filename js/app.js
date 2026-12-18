@@ -17,6 +17,7 @@ import { palabras } from './pantallas/palabras.js';
 import * as practica from './practica.js';
 import { mostrarCelebracion } from './celebracion.js';
 import { aviso } from './util.js';
+import './hojas.js'; // fase 3B: cerrar las hojas deslizando hacia abajo
 
 const RUTAS = {
   bienvenida: { pinta: onb.bienvenida },
