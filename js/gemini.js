@@ -17,6 +17,7 @@ import * as frases from './frases.js';
 import * as demo from './demo.js';
 import * as diag from './diag.js';
 import * as peldano from './peldano.js';
+import { revisarCorreccion } from './correcciones.js';
 
 /**
  * Modelos probados. El elegido (MODELO) sale de la comparación con medidas reales
@@ -161,8 +162,10 @@ export function promptSistema(sesion) {
   const NOMBRE = t.NOMBRE;
   const esc = escenario(sesion.escenario);
   const errores = erroresTop(5);
-  const rol =
-    esc.id === 'libre'
+  // Fase 3A: en la mini charla de una lección, el papel de la tutora lo pone la lección (sesion.bloqueLeccion).
+  const rol = sesion.bloqueLeccion
+    ? sesion.bloqueLeccion
+    : esc.id === 'libre'
       ? 'Free conversation about the student\'s life, likes and plans. You LEAD it: follow up on what they say, and when a topic runs out suggest a new one from their interests.'
       : `ROLEPLAY. You play ${esc.rolEva}. The student plays ${esc.rolTu}. Goal of the scene (in Spanish for the student): "${esc.objetivo}". Stay in character in "respuesta_en" (your personality still shows); step out of the character only inside "correccion".`;
   const aprendizaje = bloquePrompt();
@@ -184,6 +187,8 @@ export function promptSistema(sesion) {
     `- "emocion": your face while saying it, one of ${EMOCIONES.join(', ')} ("celebrando" only for a real achievement, "risa" when joking, "duda" when you did not understand, "animo" to encourage after a mistake).`,
     '- "transcripcion": exactly what the student said (audio: as heard, keeping their mistakes). If the audio is silent or unclear: "" and kindly ask them to repeat.',
     '- "correccion" (decide it BEFORE "respuesta_en"): null if there is no real mistake. At most ONE per turn (the most important). "dijiste" = the student\'s sentence exactly as said; "pista" = the ONE word (or 2-3 word chunk) of "dijiste" that gives the mistake away, e.g. the time word that shows the tense ("yesterday") or the wrong word itself ("have" in "I have 28 years"); it MUST appear in "dijiste"; "porque_es" = ONE line IN SPANISH, 15 words or fewer, that points at the pista instead of reciting a grammar rule (e.g. "Dijiste «yesterday»: es pasado, así que «go» pasa a «went»."); "porque_en" = the same idea in simple English, 15 words or fewer (your LANGUAGE RUNG says if it carries the Spanish key word in parentheses); "modelo" = the full corrected sentence, changing only what is needed; "nivel" = "almost" (a tiny slip: one ending or one small word), "not_quite" (wrong form or structure), "se_dice" (it is simply how English says it: word choice, idiom, a Spanish-style phrase); "categoria" = short Spanish tag like "pasado simple", "verbo to be", "presente simple (3a persona)", "artículos", "preposiciones", "orden de palabras", "vocabulario", "plural"; "tipo_explicacion" = how "porque_es" explains it: "ejemplo", "regla" or "repetir".',
+    // Fase 3A (parte D): errores típicos de hispanohablantes que el modelo dejaba pasar o «arreglaba» mal.
+    '- SPANISH-SPEAKER MISTAKES: "modelo" must FIX the real mistake, keeping the rest of the student\'s sentence (all its clauses) word for word. Age is "be", never "have": "My sister have 25 years" → "My sister is 25 years old" (NOT "has 25 years"). False friends: "actually" means "en realidad"; for "actualmente" use "currently" or "now" ("Actually I am living in X" → "Currently I am living in X"); "sympathetic" is "compasivo", for "simpático" use "nice" or "friendly"; "assist" is "ayudar", for "asistir a" use "attend" or "go to"; "embarrassed" is "avergonzado", for "embarazada" use "pregnant". "I am boring" when they mean they feel it → "I am bored". "He no speak" → "He doesn\'t speak" (a missing "don\'t/doesn\'t" is a real mistake, not a speech-recognition error). Do NOT change what is already correct English: "I am living", "I have been", "I would like" or a correct tense are not mistakes; never replace a correct structure with another correct one.',
     `- ${MODO_CORRECCION[p.correccion] || MODO_CORRECCION.momento}`,
     '- SPEECH RECOGNITION (decide "aclaracion" FIRST, before writing "respuesta_en"): when the message says "The student SAID", the student SPOKE and did not type, so they cannot make spelling mistakes: the text is the phone\'s automatic speech-to-text, and the student is a Spanish speaker at A2 level, so the phone sometimes writes a wrong word that SOUNDS like what they said. If a word or phrase makes no sense in the context but sounds like another word that does make sense (e.g. "My mom makes chicken soap" -> "soup"; "I live with my ant" -> "aunt"), it is NOT the student\'s mistake. This includes a real English word that is wrong in the context but sounds like the right one (e.g. "wok" for "walk", "bins" for "beans"): that is the phone, not a vocabulary mistake. Then set "aclaracion": true and "correccion": null, and "respuesta_en" MUST START with the question: Did you mean "<the word you think they said>"? (then continue naturally in 1-2 short sentences). Do not assume the word silently. Real grammar mistakes (wrong verb form or tense, wrong person like "he have", missing or extra words, word order, wrong preposition or article, wrong plural) are NOT recognition errors: correct them normally and set "aclaracion": false.',
     '- "aclaracion": true ONLY in the case above; otherwise false. Never true in the opening turn.',
@@ -205,6 +210,8 @@ export function promptSistema(sesion) {
 function textoApertura(sesion) {
   const t = tutora(sesion.tutora);
   const NOMBRE = t.NOMBRE;
+  // Fase 3A: la mini charla de la lección la abre la app con una pregunta escrita en la lección (0 peticiones).
+  if (sesion.bloqueLeccion) return `[START OF LESSON PRACTICE] You (${NOMBRE}) already opened this practice by asking: "${sesion.inicioLeccion || ''}". Do not greet again.`;
   const esc = escenario(sesion.escenario);
   const hayErrores = erroresTop(1).length > 0 || !!bloquePrompt();
   const temas = temasRecientes(1);
@@ -260,7 +267,7 @@ export function cuerpoTurno(sesion, entrada) {
   // Fase 1.5: el modelo casi nunca propone retos por su cuenta; la app le recuerda cada 3 respuestas sin reto.
   // Fase 2B: tocaste «Más español»: la tutora lo nota en este mismo turno (no gasta otra petición).
   if (sesion.avisoIdioma) partes.push({ text: peldano.avisoMasEspanol(peldanoDe(sesion)) });
-  if (turnosSinReto(sesion) >= 3) partes.push({ text: '[CHALLENGE] If this turn has no "correccion", set "reto" now: present your next question as a named challenge.' });
+  if (!sesion.bloqueLeccion && turnosSinReto(sesion) >= 3) partes.push({ text: '[CHALLENGE] If this turn has no "correccion", set "reto" now: present your next question as a named challenge.' });
   const contents = [{ role: 'user', parts: [{ text: textoApertura(sesion) }] }, ...historial(sesion), { role: 'user', parts: partes }];
   return cuerpo(promptSistema(sesion), contents, ESQUEMA_TURNO);
 }
@@ -599,6 +606,8 @@ async function pedirTurno(body, opc = {}) {
   const darCabecera = (c) => {
     if (cabeceraDada) return;
     cabeceraDada = true;
+    // Fase 3A: reglas fijas en el teléfono para los errores cuyo arreglo es siempre el mismo (edad con «have»…).
+    if (c && !c.aclaracion && opc.alumno) c = { ...c, correccion: revisarCorreccion(c.correccion, opc.alumno) };
     opc.onCabecera && opc.onCabecera(c);
   };
   const onTexto = (t) => {
@@ -619,6 +628,7 @@ async function pedirTurno(body, opc = {}) {
     throw new ErrorGemini('invalida', MENSAJES.invalida);
   }
   const r = normalizarTurno(leido.datos);
+  if (!r.aclaracion && opc.alumno) r.correccion = revisarCorreccion(r.correccion, opc.alumno);
   darCabecera({ aclaracion: r.aclaracion, correccion: r.correccion, broma: r.broma, reto: r.reto });
   fr.actualizar(texto, true); // por si quedó la última frase sin entregar
   r._medidas = {
@@ -640,7 +650,7 @@ export async function abrirSesion(sesion, opc = {}) {
 
 export async function turno(sesion, entrada, opc = {}) {
   if (modoDemo()) return demoConFrases(await demo.turno(sesion, entrada), opc);
-  return pedirTurno(cuerpoTurno(sesion, entrada), opc);
+  return pedirTurno(cuerpoTurno(sesion, entrada), { ...opc, alumno: entrada.audio ? '' : entrada.texto });
 }
 
 export async function resumir(sesion, opc = {}) {
