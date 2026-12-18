@@ -459,6 +459,8 @@ details.tarjeta summary { min-height: 44px; display: flex; align-items: center; 
 .charla .escena.compacta .eva-grande { width: 76px; height: 76px; }
 .charla .acciones-dicho { align-self: flex-end; margin-top: -4px; }
 .charla .eva-dice .acciones .btn-mini { min-width: 40px; }
+#no-dije-eso { margin-right: auto; }
+.formula.descartada .texto { opacity: 0.45; text-decoration: line-through; }
 .aclaracion-local { align-self: flex-end; max-width: 84%; background: var(--principal-claro); border: 1px solid var(--borde); border-radius: 12px; padding: 6px 10px; font-size: 0.85rem; color: var(--tinta); }
 
 /* Fase 1.5: Sabrina, la zorra. Mismas piezas que Eva (hereda gestos y estados); aquí solo colores y extras. */

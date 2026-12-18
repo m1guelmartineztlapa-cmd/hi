@@ -534,6 +534,8 @@ async function enviar(entrada, burbuja) {
         burbuja.after(tarjetaQuickFix(r.correccion));
       }
     }
+    // Arreglo 2A.1: si hablaste y hay corrección, «No dije eso» la descarta (el teléfono pudo oír mal).
+    const descartable = hablado && !entrada.corregido && r.correccion ? { correccion: r.correccion, conBucle: !!resp.bucle } : null;
     // Frase del día: ¿la usó? (antes de guardar la nueva, para no confundirlas)
     let celebrar = false;
     if (r.uso_frase) {
@@ -573,7 +575,7 @@ async function enviar(entrada, burbuja) {
       }
     }
     // «Repetir» / «Corregir» bajan debajo de la respuesta de Eva: quedan bajo el último turno.
-    if (hablado) accionesDicho(burbuja, { ...entrada, texto });
+    if (hablado) accionesDicho(burbuja, { ...entrada, texto }, descartable);
     reaccionar(r, celebrar);
   } catch (e) {
     resp.deshacer();
@@ -683,11 +685,12 @@ function fotoTurno(yo) {
   return { turnos: yo.turnos.length, correcciones: yo.correcciones.length, vocabulario: yo.vocabulario.length, hablados: yo.hablados, audios: yo.audios.slice(), errores: JSON.stringify(d.errores), vocab: JSON.stringify(d.vocabulario), frasesDb: JSON.stringify(d.frases || []), frasesSesion: JSON.stringify(yo.frases), esperaRepetir: JSON.stringify(yo.esperaRepetir), corregidasVivo: yo.corregidasVivo, practicar: yo.practicar.length };
 }
 
-function accionesDicho(burbuja, entrada) {
+function accionesDicho(burbuja, entrada, descartable = null) {
   quitarAccionesDicho();
   const caja = h(
     'div',
     { class: 'acciones-dicho' },
+    descartable && h('button', { type: 'button', class: 'btn-mini', id: 'no-dije-eso', onclick: () => noDijeEso(burbuja, entrada, descartable) }, '🙅 No dije eso'),
     h('button', { type: 'button', class: 'btn-mini', id: 'corregir-dicho', onclick: () => deshacerDicho(burbuja, 'corregir', entrada) }, '✏️ Corregir'),
     h('button', { type: 'button', class: 'btn-mini', id: 'repetir-dicho', onclick: () => deshacerDicho(burbuja, 'repetir', entrada) }, '🔁 Repetir')
   );
@@ -697,6 +700,50 @@ function accionesDicho(burbuja, entrada) {
 
 function quitarAccionesDicho() {
   if (ui) for (const c of ui.lista.querySelectorAll('.acciones-dicho')) c.remove();
+}
+
+/**
+ * Arreglo 2A.1: «No dije eso». El teléfono a veces escribe otra cosa que suena parecido («didn't have to look» →
+ * «did have to work») y eso parecía un error tuyo. Al tocarlo: la corrección no cuenta (ni en tus errores ni en el
+ * foco), se salta el «Say it» y la tutora sigue con su pregunta. 0 peticiones a Gemini.
+ */
+function noDijeEso(burbuja, entrada, d) {
+  const yo = s;
+  if (!yo || !ui || !burbuja.isConnected || yo.ocupado || yo.grabando || yo.arrancando) return;
+  const foto = burbuja._foto;
+  if (foto) {
+    // solo este turno tocó la lista de errores: se vuelve a como estaba antes
+    db().errores = JSON.parse(foto.errores);
+    guardar();
+    yo.correcciones.length = Math.min(yo.correcciones.length, foto.correcciones);
+  } else {
+    const i = yo.correcciones.lastIndexOf(d.correccion);
+    if (i >= 0) yo.correcciones.splice(i, 1);
+  }
+  const er = yo.esperaRepetir;
+  yo.esperaRepetir = null;
+  voz.callar();
+  ocultarEstado();
+  const despues = (n) => burbuja.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING;
+  for (const q of ui.lista.querySelectorAll('.quickfix')) if (despues(q)) q.remove();
+  for (const f of ui.lista.querySelectorAll('.formula')) if (despues(f)) f.classList.add('descartada');
+  diag.registrar(`no dije eso: el teléfono escribió «${d.correccion.dijiste}»; se descartó la corrección «${d.correccion.modelo || d.correccion.mejor}»`);
+  quitarAccionesDicho();
+  ui.lista.append(h('div', { class: 'aclaracion-local', id: 'nota-no-dije' }, 'Listo: no cuenta como error. Fue el teléfono el que oyó otra cosa.'));
+  ui.avatar.gesto('asentir');
+  if (d.conBucle && er) {
+    const partes = ['Oops, my mistake.', er.siguiente];
+    const medida = { tipo: 'no-dije-eso', t0: performance.now(), geminiPeticiones: 0 };
+    medidas.push(medida);
+    const resp = respuestaEnCurso(medida);
+    for (const p of partes) for (const f of voz.frases(p)) resp.opc.onFrase(f);
+    const texto = partes.join(' ');
+    yo.turnos.push({ quien: 'eva', texto, es: er.siguienteEs || '', sugerencias: er.sugerencias });
+    resp.terminar({ respuesta_en: texto, respuesta_es: er.siguienteEs || '', emocion: 'feliz' });
+    pintarSugerencias(er.sugerencias);
+  }
+  // «Corregir» y «Repetir» siguen disponibles por si quieres volver a decirlo
+  accionesDicho(burbuja, entrada);
 }
 
 /** Borra el último turno (tuyo y la respuesta de Eva) como si no hubiera pasado, y deja corregir o repetir. */
