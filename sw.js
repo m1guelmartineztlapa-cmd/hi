@@ -8,6 +8,7 @@ const ARCHIVOS = [
   'js/iconos.js', 'js/repeticion.js', 'js/fluidez.js', 'js/pronunciacion.js', 'js/ui-pronunciacion.js', 'js/repaso.js', 'js/rutina.js', 'js/racha.js', 'js/practica.js', 'js/componentes.js', 'js/celebracion.js', 'js/idioma.js', 'js/peldano.js', 'js/tunivel.js',
   'js/pantallas/onboarding.js', 'js/pantallas/inicio.js', 'js/pantallas/hablar.js',
   'js/pantallas/charla.js', 'js/pantallas/resumen.js', 'js/pantallas/perfil.js', 'js/pantallas/reto.js', 'js/pantallas/repaso.js', 'js/pantallas/progreso.js',
+  'css/lecciones.css', 'js/correcciones.js', 'js/lecciones-datos.js', 'js/lecciones.js', 'js/pantallas/leccion.js', 'js/pantallas/lecciones.js', 'js/pantallas/palabras.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

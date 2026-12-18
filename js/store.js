@@ -29,7 +29,20 @@ function vacio() {
     eva: { anecdotas: [] }, // lo que Eva contó de sí misma, para no contradecirse
     zuri: { anecdotas: [] }, // lo mismo para Zuri (fase 2C)
     frases: [], // fase 1.3: frases enseñadas con su repaso (ver frases.js); base de las tarjetas de la fase 2
+    lecciones: { hechas: {}, enCurso: null }, // fase 3A: ruta de lecciones (ver lecciones.js)
   };
+}
+
+/**
+ * Fase 3A: las palabras guardadas pasan a repasarse en voz alta (repaso.js). Se conservan TODOS sus campos;
+ * solo se asegura que en/es/ejemplo sean texto y se quitan las entradas sin palabra inglesa. El estado del repaso
+ * (pasoRepaso, proxima, dominado…) se añade la primera vez que la palabra sale en el repaso.
+ */
+export function migrarVocabulario(lista) {
+  if (!Array.isArray(lista)) return [];
+  return lista
+    .filter((v) => v && typeof v === 'object' && String(v.en || '').trim())
+    .map((v) => ({ ...v, en: String(v.en).trim(), es: String(v.es || ''), ejemplo: String(v.ejemplo || '') }));
 }
 
 // Nombre anterior de la tutora, escrito con escapes para que solo exista aquí (migración v1).
@@ -93,6 +106,8 @@ export function migrar(d) {
     aprendizaje: { ...base.aprendizaje, ...(d.aprendizaje || {}) },
     eva: { ...base.eva, ...(d.eva || {}) },
     zuri: { ...base.zuri, ...(d.zuri || {}) },
+    vocabulario: migrarVocabulario(d.vocabulario),
+    lecciones: d.lecciones && typeof d.lecciones === 'object' ? { hechas: {}, enCurso: null, ...d.lecciones } : base.lecciones,
   };
 }
 

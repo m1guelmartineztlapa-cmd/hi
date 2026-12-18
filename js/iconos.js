@@ -4,6 +4,7 @@ import { h } from './util.js';
 const T = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 const SVG = {
   inicio: `<path ${T} d="M4 11.5 12 4l8 7.5"/><path ${T} d="M6.5 10v9.5h4v-5h3v5h4V10"/>`,
+  lecciones: `<path ${T} d="M12 6.5c-1.8-1.3-4.3-2-7.5-2v13c3.2 0 5.7.7 7.5 2 1.8-1.3 4.3-2 7.5-2v-13c-3.2 0-5.7.7-7.5 2Z"/><path ${T} d="M12 6.5v13"/>`, // fase 3A
   hablar: `<path ${T} d="M4.5 12.5c0-4.1 3.4-7 7.5-7s7.5 2.9 7.5 7-3.4 7-7.5 7c-1.1 0-2.2-.2-3.1-.6L4.5 20l1.1-3.6c-.7-1.1-1.1-2.5-1.1-3.9Z"/><path ${T} d="M9 11.5v2M12 10v5M15 11.5v2"/>`,
   progreso: `<path ${T} d="M4.5 19.5h15"/><path ${T} d="M7 16v-4M12 16V7M17 16v-6.5"/><circle ${T} cx="17" cy="5.5" r="1.2"/>`,
   perfil: `<circle ${T} cx="12" cy="8.5" r="3.8"/><path ${T} d="M4.8 20c.9-3.6 3.8-5.6 7.2-5.6s6.3 2 7.2 5.6"/>`,

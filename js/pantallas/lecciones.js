@@ -1,0 +1,104 @@
+// Fase 3A: la ruta de lecciones (pestaña «Lecciones»). Camino vertical por nivel (A1 → A2), con la lección actual
+// destacada, las hechas con ✓ y las siguientes con candado. Tocar una abre su vista previa (hoja) con «Empezar».
+// Lecciones nombradas con una frase de ejemplo (estructura tomada de la inspección; textos propios). 0 peticiones.
+import { h } from '../util.js';
+import { LECCIONES, NIVELES_LECCION, leccion } from '../lecciones-datos.js';
+import { estado, resumenRuta, enCurso, PASOS, indice } from '../lecciones.js';
+import { ir } from '../app.js';
+import { desbloquear } from '../voz.js';
+
+const NOMBRE_PASO = ['Explicación', 'Decir en voz alta', 'Huecos', 'Mini charla'];
+
+export function lecciones() {
+  const r = resumenRuta();
+  const sig = r.siguiente;
+  const curso = enCurso();
+  const vista = h(
+    'section',
+    { class: 'pantalla pantalla-lecciones' },
+    h('header', { class: 'cabecera' }, h('h1', { class: 'titulo-grande' }, 'Lecciones'), h('p', { class: 'suave', id: 'avance-ruta' }, `${r.hechas} de ${r.total} hechas · A1 → A2`)),
+    h('div', { class: 'progreso barra-ruta', 'aria-hidden': 'true' }, h('div', { class: 'progreso-lleno', style: `width:${Math.round((100 * r.hechas) / r.total)}%` })),
+    sig
+      ? h(
+          'button',
+          { type: 'button', class: 'tarjeta leccion-actual', id: 'leccion-actual', onclick: () => abrirVistaPrevia(sig.id) },
+          h('small', { class: 'suave' }, `${curso && curso.id === sig.id ? 'Sigue donde ibas' : 'Tu siguiente lección'} · ${indice(sig.id) + 1} de ${r.total} · ${sig.nivel}`),
+          h('strong', { class: 'titulo-leccion' }, sig.titulo),
+          h('span', { class: 'suave pequeno' }, sig.estructura),
+          h('span', { class: 'btn btn-principal btn-chico' }, curso && curso.id === sig.id ? `Seguir (paso ${curso.paso + 1} de 4)` : 'Empezar')
+        )
+      : h('div', { class: 'tarjeta', id: 'ruta-completa' }, h('h2', {}, '🎉 ¡Terminaste la ruta A1-A2!'), h('p', { class: 'suave' }, 'Puedes repetir cualquier lección cuando quieras.')),
+    NIVELES_LECCION.map((nivel) =>
+      h(
+        'section',
+        { class: 'tramo-ruta', dataset: { nivel } },
+        h('h2', { class: 'titulo-tramo' }, h('span', { class: 'pildora' }, nivel), nivel === 'A1' ? ' Lo básico' : ' Me defiendo'),
+        h(
+          'ol',
+          { class: 'ruta' },
+          LECCIONES.filter((l) => l.nivel === nivel).map((l) => {
+            const e = estado(l.id);
+            const i = indice(l.id);
+            return h(
+              'li',
+              { class: `nodo-ruta ${e} ${i % 2 ? 'der' : 'izq'}`, dataset: { id: l.id, estado: e } },
+              h(
+                'button',
+                { type: 'button', class: 'nodo-boton', onclick: () => abrirVistaPrevia(l.id), 'aria-label': `${l.titulo}. ${e === 'hecha' ? 'Hecha' : e === 'actual' ? 'Siguiente' : 'Bloqueada'}` },
+                h('span', { class: 'nodo-circulo', 'aria-hidden': 'true' }, e === 'hecha' ? '✓' : e === 'bloqueada' ? '🔒' : String(i + 1)),
+                h('span', { class: 'nodo-texto' }, h('strong', {}, l.titulo), h('small', { class: 'suave' }, l.estructura))
+              )
+            );
+          })
+        )
+      )
+    )
+  );
+  if (sig) setTimeout(() => document.querySelector('.nodo-ruta.actual')?.scrollIntoView({ block: 'center', behavior: 'instant' }), 0);
+  return vista;
+}
+
+/** Hoja con la vista previa de una lección: qué aprendes, sus 4 pasos y «Empezar» (o por qué está bloqueada). */
+export function abrirVistaPrevia(id) {
+  document.querySelector('.hoja-fondo')?.remove();
+  const l = leccion(id);
+  if (!l) return null;
+  const e = estado(id);
+  const curso = enCurso(id);
+  const i = indice(id);
+  const anterior = i > 0 ? LECCIONES[i - 1] : null;
+  const cerrar = () => {
+    fondo.classList.add('saliendo');
+    setTimeout(() => fondo.remove(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160);
+  };
+  const ir2 = (deNuevo) => {
+    desbloquear(false);
+    fondo.remove();
+    ir(`#/leccion/${id}${deNuevo ? '/nueva' : ''}`);
+  };
+  const fondo = h(
+    'div',
+    { class: 'hoja-fondo', onclick: (ev) => ev.target === fondo && cerrar() },
+    h(
+      'div',
+      { class: 'hoja', id: 'hoja-leccion', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'hoja-leccion-titulo', dataset: { id } },
+      h('div', { class: 'hoja-asa', 'aria-hidden': 'true' }),
+      h('small', { class: 'suave' }, `Lección ${i + 1} de ${LECCIONES.length} · ${l.nivel}`),
+      h('h2', { id: 'hoja-leccion-titulo', class: 'titulo-leccion' }, l.titulo),
+      h('p', { class: 'estructura-leccion' }, l.estructura),
+      h('ol', { class: 'pasos-leccion' }, PASOS.map((_, k) => h('li', { class: curso && k < curso.paso ? 'hecho' : '' }, NOMBRE_PASO[k], k === 3 ? h('small', { class: 'suave' }, ` · ${l.charla.tema}`) : null))),
+      h('p', { class: 'suave pequeno' }, 'Unos 5-7 minutos. Los pasos 1-3 no usan internet; la mini charla hace 1 petición por turno.'),
+      e === 'bloqueada'
+        ? h('div', { class: 'aviso-bloqueada', id: 'leccion-bloqueada' }, h('p', {}, `🔒 Se abre cuando termines «${anterior.titulo}».`), h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', onclick: () => abrirVistaPrevia(anterior.id) }, 'Ver la anterior'))
+        : curso
+          ? [
+              h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'seguir-leccion', onclick: () => ir2(false) }, `Seguir donde ibas (paso ${curso.paso + 1} de 4)`),
+              h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'reiniciar-leccion', onclick: () => ir2(true) }, 'Empezar de nuevo'),
+            ]
+          : h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'empezar-leccion', onclick: () => ir2(false) }, e === 'hecha' ? 'Repetir la lección' : 'Empezar'),
+      h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', onclick: cerrar }, 'Cerrar')
+    )
+  );
+  document.body.append(fondo);
+  return fondo;
+}

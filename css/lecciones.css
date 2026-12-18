@@ -1,0 +1,105 @@
+/* Fase 3A: ruta de lecciones, lección en 4 pasos y «Mis palabras». Archivo aparte para no chocar con app.css (2C).
+   Misma paleta (variables de app.css): azul de acción, azul claro, verde/rojo solo para acierto/error. */
+
+/* Pestañas: con 5 caben a 390 px (ancho mínimo 64 px por pestaña). */
+.pestanas a { min-width: 0; }
+
+/* ---------- Ruta ---------- */
+.pantalla-lecciones .cabecera { flex-direction: column; align-items: flex-start; gap: 2px; }
+.pantalla-lecciones .cabecera p { margin: 0 0 4px; }
+.barra-ruta { height: 8px; margin: 0 0 14px; }
+.leccion-actual {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; text-align: left; cursor: pointer;
+  font: inherit; color: inherit; background: var(--principal-claro); border: 2px solid var(--principal); margin-bottom: 8px;
+}
+.leccion-actual .btn { margin-top: 8px; pointer-events: none; }
+.titulo-leccion { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
+.estructura-leccion { margin: 2px 0 10px; font-weight: 600; color: var(--principal-osc); }
+.titulo-tramo { display: flex; align-items: center; gap: 8px; margin: 22px 0 8px; }
+.ruta { list-style: none; margin: 0; padding: 0; position: relative; }
+.ruta::before { content: ''; position: absolute; left: 50%; top: 10px; bottom: 10px; width: 4px; margin-left: -2px; background: var(--vacio); border-radius: 2px; }
+.nodo-ruta { position: relative; display: flex; margin: 6px 0; }
+.nodo-ruta.izq { justify-content: flex-start; }
+.nodo-ruta.der { justify-content: flex-end; }
+.nodo-boton {
+  display: flex; align-items: center; gap: 10px; width: calc(50% + 28px); min-height: 64px; padding: 6px 10px; cursor: pointer;
+  font: inherit; color: inherit; text-align: left; background: #fff; border: 2px solid var(--borde); border-radius: 18px;
+}
+.nodo-ruta.der .nodo-boton { flex-direction: row-reverse; text-align: right; }
+.nodo-circulo {
+  flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-weight: 800;
+  background: #fff; border: 3px solid var(--borde); color: var(--suave); box-shadow: 0 3px 0 var(--borde);
+}
+.nodo-texto { display: flex; flex-direction: column; min-width: 0; }
+.nodo-texto strong { font-size: 0.95rem; line-height: 1.25; }
+.nodo-texto small { font-size: 0.75rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.nodo-ruta.hecha .nodo-circulo { background: var(--bien); border-color: var(--bien); color: #fff; box-shadow: 0 3px 0 #0d5a43; }
+.nodo-ruta.actual .nodo-boton { border-color: var(--principal); background: var(--principal-claro); }
+.nodo-ruta.actual .nodo-circulo { background: var(--principal); border-color: var(--principal); color: #fff; box-shadow: 0 3px 0 var(--principal-osc), 0 0 0 6px rgba(10, 111, 209, 0.18); }
+.nodo-ruta.bloqueada .nodo-boton { opacity: 0.6; }
+.nodo-ruta.bloqueada .nodo-circulo { font-size: 1.1rem; }
+.pasos-leccion { margin: 6px 0 12px; padding-left: 22px; }
+.pasos-leccion li { margin: 3px 0; }
+.pasos-leccion li.hecho { color: var(--bien); }
+.pasos-leccion li.hecho::after { content: ' ✓'; }
+.aviso-bloqueada p { margin: 4px 0; font-weight: 600; }
+
+/* ---------- Lección ---------- */
+.barra-pasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 14px; }
+.seg-paso { height: 8px; border-radius: 4px; background: var(--vacio); transition: background 0.25s; }
+.seg-paso.hecho { background: var(--bien); }
+.seg-paso.actual { background: var(--principal); }
+.leccion-cuerpo { display: flex; flex-direction: column; gap: 12px; }
+.tarjeta-explicacion h1 { margin: 4px 0 2px; }
+.explicacion { font-size: 1.02rem; line-height: 1.55; margin: 0 0 8px; }
+.ojo-leccion { margin: 12px 0 6px; padding: 10px 12px; border-radius: 14px; background: #fff6e5; font-size: 0.92rem; }
+.ejemplos-leccion { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ejemplos-leccion li { display: flex; align-items: center; gap: 10px; }
+.ejemplos-leccion li > span { display: flex; flex-direction: column; }
+.btn-oir {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
+  background: var(--principal-claro); color: var(--principal-osc);
+}
+.btn-oir .ico, .btn-oir svg { width: 22px; height: 22px; }
+.frase-hueco { font-size: 1.35rem; font-weight: 700; line-height: 1.4; margin: 8px 0; }
+.frase-hueco .hueco { display: inline-block; min-width: 3.2em; border-bottom: 3px solid var(--principal); color: transparent; }
+.frase-hueco.bien { color: var(--bien); }
+.frase-hueco.mal { color: var(--tinta); }
+.opciones-hueco { display: flex; flex-direction: column; gap: 10px; }
+.opcion-hueco {
+  min-height: 56px; border-radius: 16px; border: 2px solid var(--borde); background: #fff; font: inherit; font-size: 1.1rem;
+  font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 var(--borde); transition: transform 0.08s;
+}
+.opcion-hueco:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--borde); }
+.opcion-hueco:disabled { cursor: default; }
+.opcion-hueco.correcta { border-color: var(--bien); background: #e7f6ef; color: var(--bien); box-shadow: 0 3px 0 var(--bien); }
+.opcion-hueco.incorrecta { border-color: var(--mal); background: #fdeceb; color: var(--mal); box-shadow: 0 3px 0 var(--mal); }
+.pie-hueco p { margin: 4px 0; }
+.pie-hueco .bien, .pie-hueco .mal { font-weight: 800; font-size: 1.1rem; }
+.mal { color: var(--mal); }
+.objetivo-charla p { margin: 4px 0 0; }
+.chat-leccion { display: flex; flex-direction: column; gap: 10px; padding: 0; min-height: 120px; }
+.chat-leccion .burbuja { max-width: 88%; }
+.correccion-leccion p { margin: 0; }
+.controles-leccion { display: flex; flex-direction: column; gap: 8px; }
+.controles-leccion .btn-ancho { margin-top: 0; }
+.final-leccion { text-align: center; }
+.final-leccion .final-emoji { font-size: 3rem; }
+.final-leccion ul { text-align: left; }
+.numeros-leccion li { padding: 6px 0; }
+
+/* ---------- Mis palabras y repaso de vocabulario ---------- */
+.tarjeta-enlace { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.tarjeta-enlace .enlace-texto { flex: 1; display: flex; flex-direction: column; }
+.filtros-palabras { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 10px; }
+.filtros-palabras .chip.elegida { background: var(--principal); color: #fff; box-shadow: none; }
+.lista-palabras { list-style: none; margin: 0; padding: 0; }
+.palabra-fila { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--borde); }
+.palabra-texto { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.palabra-estado { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.insignia-estado { font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--vacio); color: var(--tinta); white-space: nowrap; }
+.insignia-estado.repaso { background: var(--principal-claro); color: var(--principal-osc); }
+.insignia-estado.dominada { background: #e7f6ef; color: var(--bien); }
+.ejemplo-hueco { font-style: italic; }
+
+@media (prefers-reduced-motion: reduce) { .seg-paso, .opcion-hueco { transition: none; } }

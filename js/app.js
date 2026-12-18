@@ -11,6 +11,9 @@ import { perfil } from './pantallas/perfil.js';
 import { reto, salirDelReto, retoActual } from './pantallas/reto.js';
 import { repaso, salirDelRepaso, repasoActual } from './pantallas/repaso.js';
 import { progreso } from './pantallas/progreso.js';
+import { lecciones } from './pantallas/lecciones.js';
+import { leccion, salirDeLeccion, leccionActual } from './pantallas/leccion.js';
+import { palabras } from './pantallas/palabras.js';
 import * as practica from './practica.js';
 import { mostrarCelebracion } from './celebracion.js';
 import { aviso } from './util.js';
@@ -29,6 +32,9 @@ const RUTAS = {
   reto: { pinta: reto, listo: true }, // fase 1.7
   repaso: { pinta: repaso, listo: true }, // fase 1.8
   progreso: { pinta: progreso, pestana: 'progreso', listo: true }, // fase 2A
+  lecciones: { pinta: lecciones, pestana: 'lecciones', listo: true }, // fase 3A
+  leccion: { pinta: (p) => leccion(p), listo: true }, // fase 3A
+  palabras: { pinta: palabras, pestana: 'progreso', listo: true }, // fase 3A: «Mis palabras»
 };
 
 export function ir(ruta) {
@@ -52,10 +58,13 @@ function pintar() {
   if (nombre !== 'charla') salirDeCharla();
   if (nombre !== 'reto') salirDelReto();
   if (nombre !== 'repaso') salirDelRepaso();
-  // Fase 2A: el tiempo de práctica solo corre en charla, reto (con «Dila tú») y repaso.
+  if (nombre !== 'leccion') salirDeLeccion();
+  document.querySelector('.hoja-fondo')?.remove(); // una hoja abierta no sobrevive al cambio de pantalla
+  // Fase 2A: el tiempo de práctica solo corre en charla, reto (con «Dila tú»), repaso y (3A) lecciones.
   if (PRACTICAS.includes(nombre)) practica.empezar(nombre);
   else practica.parar();
   const vista = r.pinta(param);
+  if (!vista && nombre === 'leccion') practica.parar(); // la lección redirigió (bloqueada o no existe)
   if (!vista) return; // la pantalla redirigió
   vista.classList.add('entra');
   raiz.replaceChildren(vista);
@@ -68,14 +77,15 @@ function pintar() {
 pestanas.append(
   ...[
     ['inicio', 'Inicio'],
+    ['lecciones', 'Lecciones'], // fase 3A
     ['hablar', 'Hablar'],
     ['progreso', 'Progreso'],
     ['perfil', 'Perfil'],
   ].map(([id, txt]) => h('a', { href: `#/${id}`, dataset: { pestana: id } }, icono(id, 'pestana-icono'), h('span', {}, txt)))
 );
 
-const PRACTICAS = ['charla', 'reto', 'repaso'];
-practica.registrarOcupado(() => charlaOcupada() || !!(retoActual() && retoActual().grabando) || !!(repasoActual() && repasoActual().grabando));
+const PRACTICAS = ['charla', 'reto', 'repaso', 'leccion'];
+practica.registrarOcupado(() => charlaOcupada() || !!(retoActual() && retoActual().grabando) || !!(repasoActual() && repasoActual().grabando) || !!(leccionActual() && (leccionActual().grabando || leccionActual().ocupado)));
 practica.registrarCelebracion(() => {
   mostrarCelebracion();
   // Si estás en un menú, el anillo y la racha se repintan con lo nuevo.
