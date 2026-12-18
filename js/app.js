@@ -66,13 +66,51 @@ function pintar() {
   const vista = r.pinta(param);
   if (!vista && nombre === 'leccion') practica.parar(); // la lección redirigió (bloqueada o no existe)
   if (!vista) return; // la pantalla redirigió
-  vista.classList.add('entra');
-  raiz.replaceChildren(vista);
-  raiz.dataset.ruta = nombre;
-  pestanas.hidden = !r.pestana;
-  for (const b of pestanas.querySelectorAll('a')) b.classList.toggle('activa', b.dataset.pestana === r.pestana);
-  window.scrollTo(0, 0);
+  // Fase 3B: como las pestañas de iOS, cambiar de pestaña es instantáneo (sin animación) y cada pestaña vuelve a
+  // donde la dejaste; repintar la misma pantalla no te sube arriba. Lo demás (entrar a una charla, lección…) entra
+  // con su animación y empieza arriba.
+  const anterior = raiz.dataset.ruta;
+  if (anterior && RUTAS[anterior] && RUTAS[anterior].pestana === anterior) scrollPestana[anterior] = window.scrollY;
+  const mismaPantalla = anterior === nombre;
+  const entrePestanas = r.pestana === nombre && !!anterior && !!RUTAS[anterior] && RUTAS[anterior].pestana === anterior;
+  const y = mismaPantalla ? window.scrollY : entrePestanas ? scrollPestana[nombre] || 0 : 0;
+  const cambiar = () => {
+    raiz.replaceChildren(vista);
+    raiz.dataset.ruta = nombre;
+    pestanas.hidden = !r.pestana;
+    marcarPestana(r.pestana);
+    window.scrollTo(0, y);
+  };
+  // Entrar a algo (charla, lección, reto, repaso…) llega desde la derecha y volver a una pestaña llega desde la
+  // izquierda, con resorte sin rebote, como en iOS. Solo CSS: con View Transitions, WebKit se cerraba de golpe al volver
+  // (probado el 18-dic en WebKit de Playwright), y eso en el iPhone sería peor que no animar.
+  const sentido = mismaPantalla || entrePestanas || !anterior ? null : r.pestana ? (RUTAS[anterior] && RUTAS[anterior].pestana ? null : 'regresa') : 'empuja';
+  if (sentido) {
+    vista.classList.add(sentido);
+    const quitar = (e) => e.target === vista && (vista.classList.remove(sentido), vista.removeEventListener('animationend', quitar));
+    vista.addEventListener('animationend', quitar);
+    return cambiar();
+  }
+  if (!mismaPantalla && !entrePestanas) vista.classList.add('entra');
+  cambiar();
 }
+
+const scrollPestana = {};
+const marcarPestana = (id) => {
+  for (const b of pestanas.querySelectorAll('a')) {
+    b.classList.toggle('activa', b.dataset.pestana === id);
+    if (b.dataset.pestana === id) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  }
+};
+// Fase 3B: la pestaña se marca en cuanto la tocas (respuesta en el mismo cuadro); si el dedo se va, vuelve a la de antes.
+pestanas.addEventListener('pointerdown', (e) => {
+  const a = e.target.closest('a[data-pestana]');
+  if (a && e.isPrimary) marcarPestana(a.dataset.pestana);
+});
+const marcarLaDeAhora = () => marcarPestana((RUTAS[raiz.dataset.ruta] || {}).pestana);
+pestanas.addEventListener('pointercancel', marcarLaDeAhora);
+pestanas.addEventListener('pointerup', () => setTimeout(marcarLaDeAhora, 1500));
 
 pestanas.append(
   ...[

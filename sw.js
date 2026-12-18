@@ -9,11 +9,16 @@ const ARCHIVOS = [
   'js/pantallas/onboarding.js', 'js/pantallas/inicio.js', 'js/pantallas/hablar.js',
   'js/pantallas/charla.js', 'js/pantallas/resumen.js', 'js/pantallas/perfil.js', 'js/pantallas/reto.js', 'js/pantallas/repaso.js', 'js/pantallas/progreso.js',
   'css/lecciones.css', 'js/correcciones.js', 'js/lecciones-datos.js', 'js/lecciones.js', 'js/pantallas/leccion.js', 'js/pantallas/lecciones.js', 'js/pantallas/palabras.js',
+  'js/avatar3d.js', 'js/zuri.js', // fase 3B: faltaban (los importa app.js al arrancar)
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 
+// Fase 3B: se guarda todo de una vez al instalar (pidiendo a la red, sin la caché del navegador), para que una
+// versión nunca quede a medias.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(VERSION).then((c) => c.addAll(ARCHIVOS.map((a) => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -22,19 +27,26 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Red primero (para recibir actualizaciones), caché si no hay conexión.
+// Fase 3B: lo guardado primero (abre al instante aunque la red vaya mal, como una app de App Store). La versión nueva
+// llega cuando cambia VERSION: el navegador ve un sw.js distinto, guarda la versión entera y se usa en la apertura
+// siguiente. Lo que no está en la lista (modelo 3D, three.js…) se guarda la primera vez que se pide.
+// Sin conexión y sin nada guardado: index.html para las pantallas.
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(
-    fetch(req)
-      .then((resp) => {
-        if (resp.ok) {
-          const copia = resp.clone();
-          caches.open(VERSION).then((c) => c.put(req, copia));
-        }
-        return resp;
-      })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('index.html')))
+    caches.match(req, { ignoreSearch: true }).then(
+      (guardado) =>
+        guardado ||
+        fetch(req)
+          .then((resp) => {
+            if (resp.ok && resp.status === 200) {
+              const copia = resp.clone();
+              caches.open(VERSION).then((c) => c.put(req, copia));
+            }
+            return resp;
+          })
+          .catch(() => (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))
+    )
   );
 });

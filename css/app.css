@@ -964,3 +964,18 @@ button.pildora { font: inherit; font-weight: 800; color: var(--tinta); cursor: p
 .zuri .zuri-3d, .zuri .zuri-fija { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .zuri .zuri-fija { object-fit: contain; }
 .zuri[data-modo='3d'] .zuri-fija { visibility: hidden; }
+
+/* ===== Fase 3B: sensación de app nativa en iPhone ===== */
+:root {
+  /* Resorte sin rebote (como los de iOS): arranca rápido y frena suave. */
+  --resorte: linear(0, 0.029, 0.098, 0.187, 0.283, 0.378, 0.467, 0.548, 0.62, 0.683, 0.737, 0.783, 0.822, 0.855, 0.881, 0.904, 0.922, 0.937, 0.949, 0.959, 0.967, 0.974, 0.979, 0.983, 1);
+  --t-empuje: 0.42s;
+}
+/* Entrar a una pantalla: llega desde la derecha; volver a una pestaña: llega desde la izquierda. Solo transform y
+   opacity (los mueve la tarjeta gráfica, sin recalcular la página). */
+.pantalla.empuja { animation: empuja var(--t-empuje) var(--resorte) both; }
+.pantalla.regresa { animation: regresa var(--t-empuje) var(--resorte) both; }
+@keyframes empuja { from { transform: translateX(34%); opacity: 0; } 35% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes regresa { from { transform: translateX(-18%); opacity: 0; } 35% { opacity: 1; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pantalla.empuja, .pantalla.regresa { animation: none !important; } }
+
