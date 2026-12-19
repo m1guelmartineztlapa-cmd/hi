@@ -1,15 +1,16 @@
 // Service worker: guarda la interfaz para que abra rápido y sin conexión.
 // Nunca guarda ni intercepta las llamadas a Gemini ni a la voz de Edge (son de otro dominio).
-const VERSION = 'hi-v2-1-0';
+const VERSION = 'hi-v3-0-0';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/diag.js', 'js/util.js', 'js/store.js', 'js/datos.js', 'js/gemini.js', 'js/demo.js',
-  'js/grabadora.js', 'js/voz.js', 'js/tts-google.js', 'js/tts-edge.js', 'js/frases.js', 'js/avatar.js', 'js/eva.js', 'js/aprendizaje.js', 'js/reconocimiento.js', 'js/homofonos.js', 'js/sabrina.js', 'js/tutoras.js',
+  'js/grabadora.js', 'js/voz.js', 'js/tts-google.js', 'js/tts-edge.js', 'js/frases.js', 'js/avatar.js', 'js/eva.js', 'js/aprendizaje.js', 'js/reconocimiento.js', 'js/homofonos.js', 'js/tutoras.js',
   'js/iconos.js', 'js/repeticion.js', 'js/fluidez.js', 'js/pronunciacion.js', 'js/ui-pronunciacion.js', 'js/repaso.js', 'js/rutina.js', 'js/racha.js', 'js/practica.js', 'js/componentes.js', 'js/celebracion.js', 'js/idioma.js', 'js/peldano.js', 'js/tunivel.js',
   'js/pantallas/onboarding.js', 'js/pantallas/inicio.js', 'js/pantallas/hablar.js',
   'js/pantallas/charla.js', 'js/pantallas/resumen.js', 'js/pantallas/perfil.js', 'js/pantallas/reto.js', 'js/pantallas/repaso.js', 'js/pantallas/progreso.js',
   'css/lecciones.css', 'js/correcciones.js', 'js/lecciones-datos.js', 'js/lecciones.js', 'js/pantallas/leccion.js', 'js/pantallas/lecciones.js', 'js/pantallas/palabras.js',
   'js/avatar3d.js', 'js/zuri.js', // fase 3B: faltaban (los importa app.js al arrancar)
+  'modelos/zuri.glb', 'modelos/zuri.webp', 'vendor/three-zuri.min.js', // fase 2C: Zuri aprobada (18-dic)
   'js/hojas.js', // fase 3B
   'js/sonidos.js', 'js/curva-palabras.js', // fase 3C
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
