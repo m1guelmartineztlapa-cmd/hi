@@ -139,8 +139,13 @@ export const ESQUEMA_RESUMEN = {
     temas_enganche: { type: 'array', items: STR },
     largo_ideal: { type: 'string', enum: ['corto', 'medio', 'largo'] },
     anecdotas_eva: { type: 'array', items: STR },
+    // Fase 3C: «Dilo más natural»: frases correctas pero básicas, con una versión más natural (no son errores).
+    mejor_dicho: {
+      type: 'array',
+      items: { type: 'object', properties: { dijiste: STR, natural: STR, por_que: STR }, required: ['dijiste', 'natural', 'por_que'] },
+    },
   },
-  required: ['logros', 'errores', 'palabras', 'animo', 'temas', 'nivel_sesion', 'motivo', 'pronunciacion', 'quickfix_bien', 'temas_enganche', 'largo_ideal', 'anecdotas_eva'],
+  required: ['logros', 'errores', 'palabras', 'animo', 'temas', 'nivel_sesion', 'motivo', 'pronunciacion', 'quickfix_bien', 'temas_enganche', 'largo_ideal', 'anecdotas_eva', 'mejor_dicho'],
 };
 
 // ---------- Prompt de sistema ----------
@@ -299,6 +304,7 @@ export function cuerpoResumen(sesion) {
     '"temas_enganche": 0-3 short topics where the student talked the most / gave longer answers.',
     `"largo_ideal": how long ${NOMBRE}'s replies should be for this student to keep up: "corto", "medio" or "largo".`,
     `"anecdotas_eva": short facts ${NOMBRE} told about HER OWN life in this conversation (one sentence each, in English), so she stays consistent. Empty if none.`,
+    '"mejor_dicho": 0-3 things the student said CORRECTLY but in a basic or Spanish-sounding way. "dijiste" = the student\'s words exactly as said (a short chunk of one of their messages); "natural" = how a native speaker would say the same idea, natural but still easy (A2-B1, not fancy), changing as little as possible; "por_que" = ONE line in Spanish, 15 words or fewer, saying what changed. NEVER include anything that is in "errores" or in the numbered corrections (those were mistakes; these are upgrades). Empty list if everything already sounded natural.',
   ].join('\n');
   const partes = [{ text: pedido }];
   if (AUDIO_EN_RESUMEN) for (const a of (sesion.audios || []).slice(-3)) partes.push({ inline_data: { mime_type: 'audio/wav', data: a } });

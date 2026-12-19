@@ -130,6 +130,7 @@ export async function resumen(sesion) {
     temas_enganche: ['your weekend plans'],
     largo_ideal: 'corto',
     anecdotas_eva: ['Eva has an orange cat called Mango.'],
+    mejor_dicho: [{ dijiste: 'I like watching movies a lot', natural: "I'm really into movies", por_que: '(Modo demo) «be into» es como se dice que algo te encanta.' }],
   };
 }
 

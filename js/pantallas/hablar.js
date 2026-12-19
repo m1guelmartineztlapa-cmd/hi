@@ -1,6 +1,7 @@
 // Hablar: elegir charla libre o uno de los 8 roleplays.
 import { h } from '../util.js';
-import { ESCENARIOS, LIBRE } from '../datos.js';
+import { ESCENARIOS, LIBRE, CATEGORIAS, alAzar } from '../datos.js';
+import { db } from '../store.js';
 import { desbloquear } from '../voz.js';
 import { ir } from '../app.js';
 import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js';
@@ -30,6 +31,9 @@ function chipTutora(alCambiar) {
     h('span', { class: 'chip-cambiar' }, 'Cambiar', icono('cambiar'))
   );
 }
+
+// Fase 3C: categoría elegida (null = todas); se recuerda mientras la app esté abierta.
+let categoria = null;
 
 export function hablar() {
   const vista = pantallaHablar();
@@ -68,14 +72,42 @@ function pantallaHablar() {
       h('span', { class: 'reto-tarjeta-texto' }, h('strong', {}, 'Reto de 1 minuto'), h('small', { class: 'suave' }, 'Habla sin parar de un tema, mira tu velocidad y tus pausas, y di tu versión mejorada.')),
       icono('flecha', 'ico-flecha')
     ),
-    h('h2', { class: 'titulo-seccion-solo' }, 'Practicar una situación'),
     h(
       'div',
-      { class: 'rejilla-escenarios' },
-      ESCENARIOS.map((e) =>
+      { class: 'cabecera-situaciones' },
+      h('h2', { class: 'titulo-seccion-solo' }, 'Practicar una situación'),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn-mini btn-azar',
+          id: 'al-azar',
+          'aria-label': categoria ? `Situación al azar de ${categoria}` : 'Situación al azar',
+          onclick: () => {
+            const ses = db().sesiones || [];
+            const ultima = ses.length ? ses[ses.length - 1].escenario : null;
+            abrir(alAzar(categoria, ultima).id);
+          },
+        },
+        '🎲 Al azar'
+      )
+    ),
+    filtroCategorias(() => {
+      const nueva = pantallaHablar();
+      const vieja = document.querySelector('.pantalla.hablar');
+      const x = vieja && vieja.querySelector('.chips-categorias');
+      const sl = x ? x.scrollLeft : 0;
+      vieja.replaceWith(nueva);
+      const x2 = nueva.querySelector('.chips-categorias');
+      if (x2) x2.scrollLeft = sl;
+    }),
+    h(
+      'div',
+      { class: 'rejilla-escenarios', id: 'rejilla-escenarios' },
+      ESCENARIOS.filter((e) => !categoria || e.categoria === categoria).map((e) =>
         h(
           'button',
-          { class: 'tarjeta escenario celda', onclick: () => abrir(e.id), dataset: { escenario: e.id }, title: `${t.NOMBRE}: ${e.eva} · Tú: ${e.tu}` },
+          { class: 'tarjeta escenario celda', onclick: () => abrir(e.id), dataset: { escenario: e.id, categoria: e.categoria }, title: `${t.NOMBRE}: ${e.eva} · Tú: ${e.tu}` },
           h('span', { class: 'emoji-circulo' }, e.icono),
           h('small', { class: 'categoria' }, e.categoria),
           h('strong', {}, e.nombre),
@@ -86,4 +118,28 @@ function pantallaHablar() {
       )
     )
   );
+}
+
+/** Fase 3C: pestañas de categorías (se deslizan de lado). */
+function filtroCategorias(alCambiar) {
+  const total = (c) => ESCENARIOS.filter((e) => !c || e.categoria === c).length;
+  const chip = (id, txt) =>
+    h(
+      'button',
+      {
+        type: 'button',
+        class: `chip chip-cat${categoria === id ? ' elegida' : ''}`,
+        role: 'tab',
+        'aria-selected': categoria === id ? 'true' : 'false',
+        dataset: { categoria: id || 'todas' },
+        onclick: () => {
+          if (categoria === id) return;
+          categoria = id;
+          alCambiar();
+        },
+      },
+      txt,
+      h('small', { class: 'chip-num' }, String(total(id)))
+    );
+  return h('div', { class: 'chips-categorias', role: 'tablist', 'aria-label': 'Categorías' }, chip(null, 'Todas'), CATEGORIAS.map((c) => chip(c.id, `${c.icono} ${c.id}`)));
 }

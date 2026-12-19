@@ -11,6 +11,7 @@ const ARCHIVOS = [
   'css/lecciones.css', 'js/correcciones.js', 'js/lecciones-datos.js', 'js/lecciones.js', 'js/pantallas/leccion.js', 'js/pantallas/lecciones.js', 'js/pantallas/palabras.js',
   'js/avatar3d.js', 'js/zuri.js', // fase 3B: faltaban (los importa app.js al arrancar)
   'js/hojas.js', // fase 3B
+  'js/sonidos.js', 'js/curva-palabras.js', // fase 3C
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

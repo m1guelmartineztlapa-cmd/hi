@@ -15,6 +15,7 @@ const SVG = {
   sonido: `<path ${T} d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path ${T} d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>`,
   reloj: `<circle ${T} cx="12" cy="12" r="8"/><path ${T} d="M12 7.5V12l3 2"/>`,
   flecha: `<path ${T} d="M9.5 5.5 16 12l-6.5 6.5"/>`,
+  video: `<rect ${T} x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path ${T} d="m15.5 10.5 5-3v9l-5-3"/>`, // fase 3C
   cambiar: `<path ${T} d="M4.5 9h13l-3.5-3.5M19.5 15h-13l3.5 3.5"/>`,
 };
 

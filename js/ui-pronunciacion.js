@@ -5,6 +5,7 @@ import * as diag from './diag.js';
 import { db } from './store.js';
 import { urlWorker } from './tts-edge.js';
 import { alinear, alinearAzure, evaluarAzure } from './pronunciacion.js';
+import { consejosPara } from './sonidos.js';
 
 const AYUDA = {
   bien: 'te entendió',
@@ -54,7 +55,8 @@ export function fraseColoreada(resultado, { etiqueta } = {}) {
         return [palabraTocable(p.texto, p.estado, `${AYUDA[p.estado]}${extra}`), ' '];
       })
     ),
-    resultado.porcentaje < 100 && h('small', { class: 'suave pequeno' }, 'Toca una palabra para oírla despacio. Verde: te entendió · ámbar: parecida · rojo: no la oyó.')
+    resultado.porcentaje < 100 && h('small', { class: 'suave pequeno' }, 'Toca una palabra para oírla despacio. Verde: te entendió · ámbar: parecida · rojo: no la oyó.'),
+    resultado.porcentaje < 100 && consejosSonido(resultado.palabras)
   );
 }
 
@@ -101,4 +103,26 @@ export function pronunciacionDe(modelo, dicho, audioBase64) {
     });
   }
   return caja;
+}
+
+/**
+ * Fase 3C: «cómo se pone la boca» para el sonido difícil de las palabras que no entendió el teléfono (reglas, sin
+ * nota). Devuelve null si ninguna tiene uno de los sonidos de la lista.
+ */
+export function consejosSonido(palabras, max = 2) {
+  const lista = consejosPara(palabras, max);
+  if (!lista.length) return null;
+  return h(
+    'div',
+    { class: 'consejos-sonido' },
+    lista.map((c) =>
+      h(
+        'div',
+        { class: 'consejo-sonido', dataset: { sonido: c.sonido } },
+        h('p', { class: 'consejo-titulo' }, h('span', { 'aria-hidden': 'true' }, '👄 '), 'Puede ser el sonido ', h('strong', {}, c.nombre), ' de ', palabraTocable(c.palabra, 'consejo-pal')),
+        h('p', { class: 'consejo-boca' }, c.boca),
+        c.ejemplos.length ? h('p', { class: 'consejo-ejemplos' }, h('small', { class: 'suave' }, 'Practica: '), c.ejemplos.flatMap((e) => [palabraTocable(e), ' '])) : null
+      )
+    )
+  );
 }

@@ -1,14 +1,15 @@
 // Resumen al cerrar la sesión: logros, errores (con Quick Fix si eligió «al final») y palabras nuevas.
 import { h } from '../util.js';
-import { rachaActual, progresoNivel } from '../store.js';
+import { rachaActual, progresoNivel, norm } from '../store.js';
 import * as peldano from '../peldano.js';
 import { Avatar } from '../avatar.js';
 import { escenario } from '../datos.js';
 import { ultimoResumen } from './charla.js';
 import { ir } from '../app.js';
 import { comparar, consejo } from '../fluidez.js';
-import { palabraTocable } from '../ui-pronunciacion.js';
+import { palabraTocable, consejosSonido } from '../ui-pronunciacion.js';
 import { hoyEnMeta } from '../componentes.js';
+import * as voz from '../voz.js';
 
 export function resumen() {
   const r = ultimoResumen;
@@ -44,6 +45,7 @@ export function resumen() {
         h('li', { class: 'error-resumen' }, h('div', { class: 'tachado' }, e.dijiste), h('div', { class: 'bien' }, e.mejor), h('small', { class: 'suave' }, e.por_que))
       )
     ),
+    seccionMejorDicho(mejorDicho(res)), // fase 3C
     seccionFrases(r.frases),
     seccion('Palabras nuevas', (res.palabras || []).map((p) => h('li', {}, h('strong', {}, p.en), ` — ${p.es}`))),
     h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/inicio') }, 'Volver al inicio')
@@ -137,6 +139,56 @@ export function tarjetaPracticar(lista) {
     { class: 'tarjeta practicar', id: 'practicar' },
     h('h3', {}, 'Palabras para practicar'),
     h('p', { class: 'suave pequeno' }, 'Al repetir, el teléfono no las entendió bien. Tócalas para oírlas despacio y dilas en voz alta.'),
-    h('p', { class: 'frase-pron-palabras' }, lista.flatMap((p) => [palabraTocable(p.palabra, p.estado, p.oida ? `oyó «${p.oida}»` : 'no la oyó'), ' ']))
+    h('p', { class: 'frase-pron-palabras' }, lista.flatMap((p) => [palabraTocable(p.palabra, p.estado, p.oida ? `oyó «${p.oida}»` : 'no la oyó'), ' '])),
+    consejosSonido(lista.map((p) => ({ texto: p.palabra, estado: p.estado })), 3) // fase 3C
+  );
+}
+
+/**
+ * Fase 3C: «Dilo más natural» (sale de la misma petición de resumen). Limpia lo que llega: quita las vacías, las
+ * que no cambian nada y las que repiten un error de «errores» (esas ya van en «Para mejorar»). Como mucho 3.
+ */
+export function mejorDicho(res) {
+  const errores = new Set(((res && res.errores) || []).flatMap((e) => [norm(e.dijiste), norm(e.mejor)]));
+  const vistos = new Set();
+  const out = [];
+  for (const m of (res && res.mejor_dicho) || []) {
+    if (!m || !String(m.dijiste || '').trim() || !String(m.natural || '').trim()) continue;
+    const d = norm(m.dijiste);
+    const n = norm(m.natural);
+    if (d === n || errores.has(d) || errores.has(n) || vistos.has(d)) continue;
+    vistos.add(d);
+    out.push({ dijiste: String(m.dijiste).trim(), natural: String(m.natural).trim(), por_que: String(m.por_que || '').trim() });
+    if (out.length === 3) break;
+  }
+  return out;
+}
+
+function seccionMejorDicho(lista) {
+  if (!lista.length) return null;
+  return h(
+    'div',
+    { class: 'tarjeta mejor-dicho', id: 'mejor-dicho' },
+    h('h3', {}, 'Dilo más natural'),
+    h('p', { class: 'suave pequeno' }, 'Lo dijiste bien. Así suena todavía más natural:'),
+    h(
+      'ul',
+      { class: 'lista-mejor-dicho' },
+      lista.map((m) =>
+        h(
+          'li',
+          {},
+          h('div', { class: 'md-dijiste' }, h('span', { class: 'qf-etq' }, 'Dijiste'), h('span', {}, m.dijiste)),
+          h(
+            'div',
+            { class: 'md-natural' },
+            h('span', { class: 'qf-etq' }, 'Natural'),
+            h('strong', {}, m.natural),
+            h('button', { type: 'button', class: 'btn-oir btn-oir-chico', 'aria-label': `Oír «${m.natural}»`, onclick: () => voz.hablar(m.natural) }, '🔊')
+          ),
+          m.por_que && h('small', { class: 'suave' }, m.por_que)
+        )
+      )
+    )
   );
 }

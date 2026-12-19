@@ -999,3 +999,74 @@ body { font-size: 17px; line-height: 1.38; }
   .interruptor input[type='checkbox'][switch] { -webkit-appearance: auto; appearance: auto; width: auto; height: auto; background: none; border-radius: 0; color: var(--principal); accent-color: var(--principal); }
   .interruptor input[type='checkbox'][switch]::after { content: none; }
 }
+
+/* ===== Fase 3C ===== */
+/* Situaciones por categorías: pestañas que se deslizan de lado y «Al azar». */
+.cabecera-situaciones { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 24px 2px 10px; }
+.cabecera-situaciones .titulo-seccion-solo { margin: 0; }
+.btn-azar { flex: none; min-height: 44px; padding: 0 14px; font-size: 0.9rem; color: var(--principal); background: var(--principal-claro); border: 0; box-shadow: 0 3px 0 #c4def6; }
+.btn-azar:active { transform: translateY(3px); box-shadow: none; }
+.chips-categorias { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 12px; padding: 2px 16px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
+.chips-categorias::-webkit-scrollbar { display: none; }
+.chips-categorias .chip { flex: none; white-space: nowrap; scroll-snap-align: start; font-weight: 650; cursor: pointer; font-family: inherit; color: var(--tinta); }
+.chips-categorias .chip.elegida { background: var(--tinta); color: #fff; box-shadow: none; }
+.chip-num { font-size: 0.72rem; font-weight: 700; opacity: 0.55; }
+/* Consejos de pronunciación por sonido (reglas, sin nota). */
+.consejos-sonido { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; text-align: left; }
+.consejo-sonido { background: #fff8e6; border-radius: 14px; padding: 10px 12px; color: var(--tinta); }
+.consejo-sonido p { margin: 0; }
+.consejo-titulo { font-size: 0.9rem; }
+.consejo-boca { font-size: 0.88rem; line-height: 1.4; margin-top: 4px !important; }
+.consejo-ejemplos { margin-top: 6px !important; }
+.consejo-sonido .pal-pron { font-size: 0.9rem; }
+.consejo-ejemplos .pal-pron { background: #fff; color: var(--principal); }
+.pal-pron.consejo-pal { background: #fbe1de; color: var(--mal); }
+/* «Dilo más natural» en el resumen. */
+.lista-mejor-dicho { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.lista-mejor-dicho li { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--borde); }
+.lista-mejor-dicho li:first-child { border-top: 0; padding-top: 0; }
+.md-dijiste span:last-child { color: var(--suave); }
+.md-natural { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.md-natural strong { color: var(--principal); }
+.btn-oir-chico { width: 36px; height: 36px; min-height: 36px; font-size: 1rem; }
+/* «Tus palabras»: hoy y la curva de 30 días (una sola serie, azul de la app). */
+.palabras-hoy { padding-bottom: 12px; }
+.ph-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ph-cabecera h2 { margin: 0; font-size: 1.1rem; }
+.ph-hoy { margin: 6px 0 4px; display: flex; align-items: baseline; gap: 2px; flex-wrap: wrap; }
+.ph-num { font-size: 2rem; font-weight: 800; color: var(--principal); letter-spacing: -0.02em; margin-right: 4px; }
+.cp-caja { position: relative; margin-top: 6px; }
+.curva-palabras { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.cp-eje { stroke: var(--borde); stroke-width: 1; }
+.cp-area { fill: var(--principal); opacity: 0.1; }
+.cp-linea { fill: none; stroke: var(--principal); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.cp-punto, .cp-marca { fill: var(--principal); stroke: #fff; stroke-width: 2; }
+.cp-guia { stroke: var(--suave); stroke-width: 1; stroke-dasharray: 3 3; }
+.cp-valor { font-size: 12px; font-weight: 700; fill: var(--tinta); }
+.cp-fecha { font-size: 11px; fill: var(--suave); }
+.cp-etiqueta { position: absolute; top: -6px; transform: translateX(-50%); background: var(--tinta); color: #fff; font-size: 0.75rem; font-weight: 600; padding: 3px 8px; border-radius: 8px; white-space: nowrap; pointer-events: none; }
+.ph-nota { display: block; margin-top: 4px; }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
+/* Modo videollamada en la charla: la tutora grande, su frase como subtítulo y la conversación en un panel que se baja. */
+.asa-panel, .subtitulo-video { display: none; }
+.charla.video .escena { flex: 1 1 auto; min-height: 150px; display: flex; align-items: center; justify-content: center; padding: 0 0 24px; }
+.charla.video .escena .eva-grande, .charla.video .escena.compacta .eva-grande { width: min(64vw, 34dvh, 270px); height: min(64vw, 34dvh, 270px); }
+.charla.video .escena::after { display: none; }
+.charla.video .subtitulo-video:not(:empty) {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  position: absolute; left: 14px; right: 14px; bottom: 30px; z-index: 2; pointer-events: none;
+  background: rgba(17, 20, 24, 0.74); color: #fff; border-radius: 14px; padding: 8px 12px;
+  font-size: 1rem; line-height: 1.35; font-weight: 600; text-align: center;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.charla.video .subtitulo-video .f-reto { display: inline; }
+.charla.video .asa-panel {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; border: 0; cursor: pointer;
+  background: var(--tarjeta); color: var(--suave); font: inherit; font-size: 0.8rem; font-weight: 700;
+  padding: 7px 12px 4px; border-radius: 18px 18px 0 0; margin-top: -18px; position: relative; z-index: 2; min-height: 36px;
+}
+.charla.video .asa-panel::before { content: ''; width: 38px; height: 5px; border-radius: 3px; background: #c9d1da; }
+.charla.video .chat { flex: 0 1 auto; max-height: 36dvh; }
+.charla.video.panel-bajado .chat { display: none; }
+.charla.video.panel-bajado .asa-panel { padding-bottom: 10px; }
+#modo-video[aria-pressed='true'] { background: var(--principal); color: #fff; }

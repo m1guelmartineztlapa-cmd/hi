@@ -6,6 +6,7 @@ import { ir } from '../app.js';
 import { tarjetaTuNivel } from '../tunivel.js';
 import { resumenPalabras } from './palabras.js';
 import { icono } from '../iconos.js';
+import { tarjetaPalabrasHoy } from '../curva-palabras.js';
 
 export function progreso() {
   const racha = rachaActual();
@@ -34,6 +35,7 @@ export function progreso() {
       h('div', { class: 'tarjeta dato', id: 'record-progreso' }, h('span', { class: 'dato-num' }, `🏆 ${record}`), h('span', { class: 'suave' }, 'tu récord'))
     ),
     tarjetaTuNivel(), // fase 2B
+    tarjetaPalabrasHoy(), // fase 3C
     tarjetaMisPalabras(), // fase 3A
     anioEnPuntos(),
     filaSemana(),

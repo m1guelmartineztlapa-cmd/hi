@@ -101,9 +101,10 @@ export function charla(id) {
       // Fase 1.6: como una videollamada de iPhone: cerrar a la izquierda, título al centro, sonido a la derecha.
       h('button', { class: 'btn-redondo', onclick: terminar, id: 'terminar', 'aria-label': 'Terminar la charla y ver el resumen' }, icono('cerrar')),
       h('div', { class: 'titulo-charla' }, h('strong', {}, `${esc.icono} ${esc.nombre}`), h('small', { class: 'objetivo' }, esc.objetivo)),
-      h('div', { class: 'barra-acciones' }, h('button', { class: 'btn-redondo', id: 'no-oigo', onclick: panelNoOigo, 'aria-label': 'No oigo a la tutora' }, icono('sonido')))
+      h('div', { class: 'barra-acciones' }, (ui.btnVideo = h('button', { class: 'btn-redondo', id: 'modo-video', onclick: () => modoVideo(!vista.classList.contains('video')), 'aria-label': 'Modo videollamada', 'aria-pressed': 'false' }, icono('video'))), h('button', { class: 'btn-redondo', id: 'no-oigo', onclick: panelNoOigo, 'aria-label': 'No oigo a la tutora' }, icono('sonido')))
     ),
     escenaCompacta(avatar),
+    (ui.asa = h('button', { type: 'button', class: 'asa-panel', id: 'asa-panel', 'aria-expanded': 'true', onclick: () => panelVideo(vista.classList.contains('panel-bajado')) }, '')),
     ui.lista,
     h(
       'div',
@@ -127,9 +128,59 @@ export function charla(id) {
     guardar();
     ui.lista.append(avisoSonido());
   }
+  ui.vista = vista;
+  prepararVideo(vista);
   setTimeout(abrir, 0);
   setTimeout(() => ui && ui.avatar.gesto('saludar'), 250);
   return vista;
+}
+
+// ---------- Fase 3C: modo videollamada ----------
+// La tutora grande arriba con lo que dice como subtítulo encima; la conversación pasa a un panel abajo que se baja
+// con el asa. Se recuerda en Ajustes. Cuando llega algo que hay que ver (una corrección, tu frase en colores, un
+// aviso), el panel se sube solo para no esconderlo.
+function prepararVideo(vista) {
+  ui.subtitulo = h('div', { class: 'subtitulo-video', 'aria-hidden': 'true' });
+  vista.querySelector('.escena').append(ui.subtitulo);
+  const lista = ui.lista;
+  const actualizar = (cambios) => {
+    if (!ui || ui.vista !== vista) return;
+    const ultimas = lista.querySelectorAll('.eva-dice .texto');
+    const ult = ultimas.length ? ultimas[ultimas.length - 1] : null;
+    // Cada párrafo de la burbuja (reacción, tu frase, el porqué, «Say it») va separado por un espacio.
+    const t = !ult ? '' : (ult.children.length ? [...ult.childNodes].map((n) => n.textContent.trim()).filter(Boolean).join(' ') : ult.textContent).replace(/\s+/g, ' ').trim();
+    if (ui.subtitulo.textContent !== t) ui.subtitulo.textContent = t;
+    const n = lista.querySelectorAll('.burbuja').length;
+    ui.asa.textContent = vista.classList.contains('panel-bajado') ? `Ver la conversación (${n})` : 'Bajar la conversación';
+    if (!cambios || !vista.classList.contains('panel-bajado')) return;
+    const importa = (el) => el.nodeType === 1 && (/\b(formula|quickfix|caja-pron|aclaracion-local|frase-dia|tarjeta-peldano)\b/.test(el.className) || (el.classList.contains('btn-escuchar') && !el.hidden));
+    for (const c of cambios) if ((c.type === 'attributes' && importa(c.target)) || [...c.addedNodes].some(importa)) return panelVideo(true);
+  };
+  ui.observador = new MutationObserver(actualizar);
+  ui.observador.observe(lista, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  modoVideo(!!db().ajustes.modoVideo, false);
+}
+
+function modoVideo(on, guardarlo = true) {
+  if (!ui || !ui.vista) return;
+  ui.vista.classList.toggle('video', on);
+  ui.btnVideo.setAttribute('aria-pressed', String(on));
+  if (!on) ui.vista.classList.remove('panel-bajado');
+  if (guardarlo) {
+    db().ajustes.modoVideo = on;
+    guardar();
+    diag.registrar(`charla: modo videollamada ${on ? 'encendido' : 'apagado'}`);
+  }
+  panelVideo(true);
+}
+
+/** Sube (true) o baja (false) el panel de la conversación en el modo videollamada. */
+function panelVideo(abierto) {
+  if (!ui || !ui.vista) return;
+  ui.vista.classList.toggle('panel-bajado', !abierto && ui.vista.classList.contains('video'));
+  ui.asa.setAttribute('aria-expanded', String(!ui.vista.classList.contains('panel-bajado')));
+  ui.asa.textContent = ui.vista.classList.contains('panel-bajado') ? `Ver la conversación (${ui.lista.querySelectorAll('.burbuja').length})` : 'Bajar la conversación';
+  if (abierto) bajar();
 }
 
 /** Eva pequeña arriba para dejar sitio al historial; al tocarla crece (y vuelve a encogerse con otro toque). */
@@ -227,6 +278,7 @@ export function salirDeCharla() {
   clearInterval(s.vigia);
   voz.callar();
   ui && ui.avatar.destruir();
+  if (ui && ui.observador) ui.observador.disconnect(); // fase 3C
   s = null;
 }
 

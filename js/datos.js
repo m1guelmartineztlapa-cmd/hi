@@ -169,7 +169,171 @@ export const ESCENARIOS = [
     rolEva: 'a friendly person you just met at a party',
     rolTu: 'yourself',
   },
+  // ----- Fase 3C: más situaciones (escritas por Claude), 3-5 por categoría -----
+  {
+    id: 'cafeteria', minutos: 4, categoria: 'Comida', icono: '🥐', nombre: 'Cafetería',
+    objetivo: 'Pedir un café a tu gusto (tamaño, leche, azúcar) y algo de comer para llevar.',
+    eva: 'barista de una cafetería', tu: 'cliente con prisa',
+    rolEva: 'a friendly barista at a busy coffee shop', rolTu: 'a customer ordering coffee to go',
+  },
+  {
+    id: 'comida_rapida', minutos: 4, categoria: 'Comida', icono: '🍔', nombre: 'Comida rápida',
+    objetivo: 'Pedir un combo, cambiar algo del pedido y decir si es para comer aquí o para llevar.',
+    eva: 'cajera de un restaurante de comida rápida', tu: 'cliente con hambre',
+    rolEva: 'a cashier at a fast food restaurant', rolTu: 'a hungry customer ordering a meal',
+  },
+  {
+    id: 'receta', minutos: 6, categoria: 'Comida', icono: '🥘', nombre: 'Tu plato favorito',
+    objetivo: 'Explicar qué lleva tu plato favorito y cómo se prepara, paso a paso.',
+    eva: 'amiga que quiere aprender a cocinarlo', tu: 'quien sabe la receta',
+    rolEva: "a curious friend who wants to learn to cook the student's favorite dish", rolTu: 'a friend explaining a recipe',
+  },
+  {
+    id: 'taxi', minutos: 4, categoria: 'Viajes', icono: '🚕', nombre: 'Taxi',
+    objetivo: 'Decir a dónde vas, preguntar cuánto tarda y cuánto cuesta, y pagar.',
+    eva: 'taxista', tu: 'pasajero recién llegado a la ciudad',
+    rolEva: 'a chatty taxi driver', rolTu: 'a passenger who just arrived in the city',
+  },
+  {
+    id: 'direcciones', minutos: 5, categoria: 'Viajes', icono: '🗺️', nombre: 'Pedir direcciones',
+    objetivo: 'Preguntar cómo llegar a un lugar y entender «a la derecha, todo derecho, en la esquina».',
+    eva: 'persona que vive en la ciudad', tu: 'turista perdido',
+    rolEva: 'a local person on the street who knows the city well', rolTu: 'a lost tourist asking for directions',
+  },
+  {
+    id: 'migracion', minutos: 4, categoria: 'Viajes', icono: '🛂', nombre: 'Control de pasaportes',
+    objetivo: 'Responder a qué vienes, cuántos días te quedas y dónde te vas a hospedar.',
+    eva: 'agente de migración', tu: 'viajero que llega al país',
+    rolEva: 'an immigration officer at the airport (serious but polite)', rolTu: 'a traveler arriving in the country',
+  },
+  {
+    id: 'primer_dia', minutos: 5, categoria: 'Trabajo', icono: '👋', nombre: 'Primer día de trabajo',
+    objetivo: 'Presentarte con una compañera nueva, decir qué vas a hacer y preguntar cómo funciona todo.',
+    eva: 'compañera de trabajo', tu: 'empleado nuevo',
+    rolEva: 'a friendly coworker meeting the new employee', rolTu: 'a new employee on their first day',
+  },
+  {
+    id: 'reunion', minutos: 6, categoria: 'Trabajo', icono: '🗓️', nombre: 'Reunión de equipo',
+    objetivo: 'Contar en qué trabajaste esta semana, qué te falta y pedir ayuda con algo.',
+    eva: 'jefa del equipo', tu: 'miembro del equipo',
+    rolEva: 'a team leader running a short weekly meeting', rolTu: 'a team member giving an update',
+  },
+  {
+    id: 'clase', minutos: 4, categoria: 'Escuela', icono: '🎓', nombre: 'Primer día de clase',
+    objetivo: 'Presentarte ante la clase: qué estudias, de dónde eres y qué te gusta.',
+    eva: 'profesora del curso', tu: 'estudiante nuevo',
+    rolEva: 'a university teacher on the first day of class', rolTu: 'a new student introducing themselves',
+  },
+  {
+    id: 'profesor', minutos: 5, categoria: 'Escuela', icono: '📝', nombre: 'Hablar con tu profesora',
+    objetivo: 'Explicar por qué no terminaste una tarea y pedir más tiempo con cortesía.',
+    eva: 'profesora', tu: 'estudiante que necesita más tiempo',
+    rolEva: 'a university teacher in her office hours', rolTu: 'a student asking for more time for an assignment',
+  },
+  {
+    id: 'biblioteca', minutos: 4, categoria: 'Escuela', icono: '📚', nombre: 'Biblioteca',
+    objetivo: 'Buscar un libro, preguntar por cuántos días te lo prestan y reservar una sala.',
+    eva: 'bibliotecaria', tu: 'estudiante',
+    rolEva: 'a helpful librarian at a university library', rolTu: 'a student looking for a book',
+  },
+  {
+    id: 'equipo', minutos: 6, categoria: 'Escuela', icono: '🤝', nombre: 'Trabajo en equipo',
+    objetivo: 'Repartir las partes de un proyecto con una compañera y quedar en un día para juntarse.',
+    eva: 'compañera de clase', tu: 'compañero del proyecto',
+    rolEva: 'a classmate planning a group project', rolTu: 'a classmate in the same project group',
+  },
+  {
+    id: 'farmacia', minutos: 4, categoria: 'Salud', icono: '💊', nombre: 'Farmacia',
+    objetivo: 'Pedir algo para el dolor o la gripa y entender cada cuánto tomarlo.',
+    eva: 'farmacéutica', tu: 'cliente que se siente mal',
+    rolEva: 'a pharmacist at a drugstore', rolTu: 'a customer with a cold who needs medicine',
+  },
+  {
+    id: 'gimnasio', minutos: 5, categoria: 'Salud', icono: '🏋️', nombre: 'Gimnasio',
+    objetivo: 'Inscribirte: preguntar horarios, precios y qué clases hay.',
+    eva: 'recepcionista del gimnasio', tu: 'persona que quiere inscribirse',
+    rolEva: 'a receptionist at a gym', rolTu: 'someone who wants to join the gym',
+  },
+  {
+    id: 'supermercado', minutos: 4, categoria: 'Compras', icono: '🛒', nombre: 'Supermercado',
+    objetivo: 'Preguntar dónde está algo, cuánto cuesta y pagar en la caja.',
+    eva: 'empleada del supermercado', tu: 'cliente haciendo el súper',
+    rolEva: 'a supermarket employee', rolTu: 'a customer doing the weekly shopping',
+  },
+  {
+    id: 'devolucion', minutos: 5, categoria: 'Compras', icono: '📦', nombre: 'Devolver algo',
+    objetivo: 'Explicar qué tiene de malo lo que compraste y pedir un cambio o tu dinero.',
+    eva: 'encargada de atención a clientes', tu: 'cliente con un producto que falla',
+    rolEva: 'a customer service agent at an electronics store', rolTu: 'a customer returning a broken product',
+  },
+  {
+    id: 'celular', minutos: 5, categoria: 'Compras', icono: '📱', nombre: 'Plan de celular',
+    objetivo: 'Comparar dos planes, preguntar qué incluye cada uno y elegir.',
+    eva: 'vendedora de una tienda de celulares', tu: 'cliente que busca un plan',
+    rolEva: 'a salesperson at a phone store', rolTu: 'a customer choosing a phone plan',
+  },
+  {
+    id: 'vecino', minutos: 4, categoria: 'Social', icono: '🏡', nombre: 'Tu vecina nueva',
+    objetivo: 'Saludar a tu vecina, presentarte y contarle algo del barrio.',
+    eva: 'vecina que acaba de mudarse', tu: 'vecino de toda la vida',
+    rolEva: 'a new neighbor who just moved in next door', rolTu: 'a neighbor welcoming them',
+  },
+  {
+    id: 'planes', minutos: 5, categoria: 'Social', icono: '🎬', nombre: 'Planes del fin de semana',
+    objetivo: 'Proponer un plan, ponerse de acuerdo en el día y la hora, y decir que no con cortesía.',
+    eva: 'amiga', tu: 'amigo que organiza',
+    rolEva: 'a good friend making plans for the weekend', rolTu: 'a friend organizing the plan',
+  },
+  {
+    id: 'intercambio', minutos: 6, categoria: 'Social', icono: '🌎', nombre: 'Intercambio de idiomas',
+    objetivo: 'Contar de tu país y tus costumbres a alguien que aprende español.',
+    eva: 'persona de otro país que aprende español', tu: 'tú mismo',
+    rolEva: 'a person from another country at a language exchange meetup who is learning Spanish', rolTu: 'yourself',
+  },
+  {
+    id: 'banco', minutos: 5, categoria: 'Vida diaria', icono: '🏦', nombre: 'Banco',
+    objetivo: 'Abrir una cuenta: decir tus datos, preguntar comisiones y pedir una tarjeta.',
+    eva: 'ejecutiva del banco', tu: 'cliente que abre una cuenta',
+    rolEva: 'a bank employee helping open an account', rolTu: 'a customer opening a bank account',
+  },
+  {
+    id: 'paqueteria', minutos: 4, categoria: 'Vida diaria', icono: '📮', nombre: 'Enviar un paquete',
+    objetivo: 'Mandar un paquete: decir a dónde va, qué lleva y cuándo llega.',
+    eva: 'empleada de la oficina de correos', tu: 'cliente que envía un paquete',
+    rolEva: 'a post office clerk', rolTu: 'a customer sending a package',
+  },
+  {
+    id: 'renta', minutos: 6, categoria: 'Vida diaria', icono: '🔑', nombre: 'Rentar un departamento',
+    objetivo: 'Preguntar el precio, qué incluye, si aceptan mascotas y cuándo lo puedes ver.',
+    eva: 'dueña del departamento', tu: 'persona que busca dónde vivir',
+    rolEva: 'a landlord showing an apartment for rent', rolTu: 'someone looking for an apartment',
+  },
+  {
+    id: 'peluqueria', minutos: 4, categoria: 'Vida diaria', icono: '💇', nombre: 'Corte de pelo',
+    objetivo: 'Explicar cómo quieres tu corte: más corto, de los lados, no tanto arriba.',
+    eva: 'estilista', tu: 'cliente',
+    rolEva: 'a hairdresser at a hair salon', rolTu: 'a customer getting a haircut',
+  },
 ];
+
+/** Fase 3C: categorías de las situaciones, en este orden (la pantalla Hablar las muestra como pestañas). */
+export const CATEGORIAS = [
+  { id: 'Comida', icono: '🍽️' },
+  { id: 'Viajes', icono: '✈️' },
+  { id: 'Trabajo', icono: '💼' },
+  { id: 'Escuela', icono: '🎓' },
+  { id: 'Salud', icono: '🩺' },
+  { id: 'Compras', icono: '🛍️' },
+  { id: 'Social', icono: '🎉' },
+  { id: 'Vida diaria', icono: '🏠' },
+];
+
+/** Fase 3C: «Al azar»: una situación de la categoría (o de todas), sin repetir la última que hiciste. */
+export function alAzar(categoria = null, ultima = null, azar = Math.random) {
+  const base = ESCENARIOS.filter((e) => !categoria || e.categoria === categoria);
+  const opciones = base.length > 1 ? base.filter((e) => e.id !== ultima) : base;
+  return opciones[Math.floor(azar() * opciones.length) % opciones.length];
+}
 
 export const LIBRE = {
   id: 'libre', icono: '💬', nombre: 'Charla libre',
