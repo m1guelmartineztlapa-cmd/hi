@@ -125,7 +125,7 @@ function fallo(tipo, detalle = '') {
 /** Mensaje para el aviso cuando Eva tiene que usar la voz del teléfono. */
 export function avisoRespaldo(e) {
   const motivo = ((e && e.message) || 'La voz de Edge falló.').replace(/ \(en pausa\)$/, '');
-  return `${motivo} Eva usa por ahora la voz del teléfono (con el iPhone en silencio no se oye).`;
+  return `${motivo} La tutora usa por ahora la voz del teléfono (con el iPhone en silencio no se oye).`;
 }
 
 // ---------- Fase 1.5: texto al ritmo de la voz ----------

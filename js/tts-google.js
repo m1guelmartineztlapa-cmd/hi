@@ -127,5 +127,5 @@ function fallo(tipo, detalle = '') {
 /** Mensaje para el aviso cuando Eva tiene que usar la voz del sistema. */
 export function avisoRespaldo(e) {
   const motivo = (e && e.message) || 'La voz de Google falló.';
-  return `${motivo.replace(/ \(en pausa\)$/, '')} Eva usa por ahora la voz del teléfono (con el iPhone en silencio no se oye).`;
+  return `${motivo.replace(/ \(en pausa\)$/, '')} La tutora usa por ahora la voz del teléfono (con el iPhone en silencio no se oye).`;
 }

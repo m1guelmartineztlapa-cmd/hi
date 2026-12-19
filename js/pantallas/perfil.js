@@ -136,7 +136,7 @@ export function perfil(sub) {
   const vozActual = h('p', { class: 'suave pequeno', id: 'voz-actual' }, actual ? `Ahora suena: «${actual.name}» (${actual.lang})` : 'No hay voces en inglés en este dispositivo.');
   const textoVozActual = () => {
     if (motorActivo() === 'edge') return `Ahora suena: voz de Edge «${(edge.VOCES.find(([id]) => id === edge.vozElegida()) || [, ''])[1].split(' ·')[0]}». Si falla, la del teléfono.`;
-    if ((d.ajustes.motorVoz || 'edge') === 'edge') return 'La voz de Edge no está configurada todavía: Eva usa la voz del teléfono.';
+    if ((d.ajustes.motorVoz || 'edge') === 'edge') return 'La voz de Edge no está configurada todavía: la tutora usa la voz del teléfono.';
     if (motorActivo() === 'google') return `Ahora suena: voz de Google «${google.vozElegida().replace('en-US-Chirp3-HD-', '')}». Si falla, la del teléfono.`;
     const v = mejorVoz();
     const pre = (d.ajustes.motorVoz || 'google') === 'google' ? 'Falta la clave de la voz de Google. ' : '';
@@ -334,7 +334,7 @@ export function perfil(sub) {
 function tarjetaClaveTts(probarVoz) {
   const hay = !!google.leerClaveTts();
   const entrada = h('input', { type: 'password', class: 'campo', id: 'entrada-clave-tts', placeholder: 'Pega aquí la clave de la voz', autocomplete: 'off', spellcheck: 'false', value: google.leerClaveTts() });
-  const estado = h('p', { class: 'estado-clave suave', id: 'estado-clave-tts', 'aria-live': 'polite' }, hay ? 'Hay una clave guardada en este dispositivo.' : 'Sin clave: Eva usa la voz del teléfono.');
+  const estado = h('p', { class: 'estado-clave suave', id: 'estado-clave-tts', 'aria-live': 'polite' }, hay ? 'Hay una clave guardada en este dispositivo.' : 'Sin clave: la tutora usa la voz del teléfono.');
   const probar = h('button', { class: 'btn btn-secundario', id: 'probar-clave-tts' }, 'Guardar y probar');
   probar.addEventListener('click', async () => {
     if (!entrada.value.trim()) return (estado.textContent = 'Primero pega la clave.');
@@ -459,7 +459,7 @@ function tarjetaLoQueSabe() {
     'div',
     { class: 'tarjeta', id: 'sabe' },
     h('h3', {}, 'Lo que Eva sabe de ti'),
-    h('p', { class: 'suave pequeno' }, 'Eva usa esto para elegir qué practicar contigo, cómo explicarte y qué tan largo responder. Se actualiza al terminar cada sesión.'),
+    h('p', { class: 'suave pequeno' }, 'Tu tutora usa esto para elegir qué practicar contigo, cómo explicarte y qué tan largo responder. Se actualiza al terminar cada sesión.'),
     lista
   );
 }

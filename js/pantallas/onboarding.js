@@ -180,7 +180,7 @@ export function clave() {
     { class: 'pantalla clave' },
     h('div', { class: 'barra-sup' }, h('button', { class: 'btn-icono', 'aria-label': 'Volver', onclick: () => ir('#/plan') }, '←')),
     h('h1', {}, 'Conecta a Eva'),
-    h('p', { class: 'suave' }, 'Eva usa Gemini, la IA de Google. Necesitas una clave gratis (2 minutos):'),
+    h('p', { class: 'suave' }, 'Tu tutora usa Gemini, la IA de Google. Necesitas una clave gratis (2 minutos):'),
     h(
       'ol',
       { class: 'pasos' },

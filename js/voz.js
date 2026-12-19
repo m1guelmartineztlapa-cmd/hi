@@ -382,7 +382,7 @@ export class Cola {
         this.avisada = true;
         const m = motores[this.motor];
         try {
-          avisador && avisador(m && m.aviso ? m.aviso(e) : 'La voz elegida falló; Eva usa la del teléfono.', e);
+          avisador && avisador(m && m.aviso ? m.aviso(e) : 'La voz elegida falló; la tutora usa la del teléfono.', e);
         } catch {}
       }
       if (!this.terminada) ss() ? this._sistema(f, idx) : (this._avisarFrase(idx, null), this._avisarFin(idx), this._siguiente());
@@ -442,7 +442,7 @@ export class Cola {
         if (!this.avisada) {
           this.avisada = true;
           try {
-            avisador && avisador('Este navegador no pudo reproducir la voz elegida. Eva usa por ahora la voz del teléfono.', e);
+            avisador && avisador('Este navegador no pudo reproducir la voz elegida. La tutora usa por ahora la voz del teléfono.', e);
           } catch {}
         }
         return this._sistema(f, idx);
