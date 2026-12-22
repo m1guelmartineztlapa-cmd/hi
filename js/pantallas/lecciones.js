@@ -6,6 +6,7 @@ import { LECCIONES, NIVELES_LECCION, leccion } from '../lecciones-datos.js';
 import { estado, resumenRuta, enCurso, PASOS, indice } from '../lecciones.js';
 import { ir } from '../app.js';
 import { desbloquear } from '../voz.js';
+import { icono } from '../iconos.js';
 
 const NOMBRE_PASO = ['Explicación', 'Decir en voz alta', 'Huecos', 'Mini charla'];
 
@@ -27,7 +28,7 @@ export function lecciones() {
           h('span', { class: 'suave pequeno' }, sig.estructura),
           h('span', { class: 'btn btn-principal btn-chico' }, curso && curso.id === sig.id ? `Seguir (paso ${curso.paso + 1} de 4)` : 'Empezar')
         )
-      : h('div', { class: 'tarjeta', id: 'ruta-completa' }, h('h2', {}, '🎉 ¡Terminaste la ruta A1-A2!'), h('p', { class: 'suave' }, 'Puedes repetir cualquier lección cuando quieras.')),
+      : h('div', { class: 'tarjeta', id: 'ruta-completa' }, h('h2', {}, '¡Terminaste la ruta A1-A2!'), h('p', { class: 'suave' }, 'Puedes repetir cualquier lección cuando quieras.')),
     NIVELES_LECCION.map((nivel) =>
       h(
         'section',
@@ -45,7 +46,7 @@ export function lecciones() {
               h(
                 'button',
                 { type: 'button', class: 'nodo-boton', onclick: () => abrirVistaPrevia(l.id), 'aria-label': `${l.titulo}. ${e === 'hecha' ? 'Hecha' : e === 'actual' ? 'Siguiente' : 'Bloqueada'}` },
-                h('span', { class: 'nodo-circulo', 'aria-hidden': 'true' }, e === 'hecha' ? '✓' : e === 'bloqueada' ? '🔒' : String(i + 1)),
+                h('span', { class: 'nodo-circulo', 'aria-hidden': 'true' }, e === 'hecha' ? icono('hecho') : e === 'bloqueada' ? icono('candado') : String(i + 1)),
                 h('span', { class: 'nodo-texto' }, h('strong', {}, l.titulo), h('small', { class: 'suave' }, l.estructura))
               )
             );
@@ -89,7 +90,7 @@ export function abrirVistaPrevia(id) {
       h('ol', { class: 'pasos-leccion' }, PASOS.map((_, k) => h('li', { class: curso && k < curso.paso ? 'hecho' : '' }, NOMBRE_PASO[k], k === 3 ? h('small', { class: 'suave' }, ` · ${l.charla.tema}`) : null))),
       h('p', { class: 'suave pequeno' }, 'Unos 5-7 minutos. Los pasos 1-3 no usan internet; la mini charla hace 1 petición por turno.'),
       e === 'bloqueada'
-        ? h('div', { class: 'aviso-bloqueada', id: 'leccion-bloqueada' }, h('p', {}, `🔒 Se abre cuando termines «${anterior.titulo}».`), h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', onclick: () => abrirVistaPrevia(anterior.id) }, 'Ver la anterior'))
+        ? h('div', { class: 'aviso-bloqueada', id: 'leccion-bloqueada' }, h('p', {}, `Se abre cuando termines «${anterior.titulo}».`), h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', onclick: () => abrirVistaPrevia(anterior.id) }, 'Ver la anterior'))
         : curso
           ? [
               h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'seguir-leccion', onclick: () => ir2(false) }, `Seguir donde ibas (paso ${curso.paso + 1} de 4)`),

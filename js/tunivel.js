@@ -81,7 +81,7 @@ export function queFalta(pel, barras = []) {
       gramatica: 'Repite bien las correcciones en el momento: cada una que se queda baja tus errores.',
       vocabulario: 'Contesta con frases un poco más largas (8 palabras o más) y usa las palabras que guardaste.',
       fluidez: 'Contesta sin pararte mucho: mejor una frase sencilla ya que una perfecta tarde.',
-      comprension: 'Antes de tocar «Traducir», escucha otra vez con 🔊.',
+      comprension: 'Antes de tocar «Traducir», escucha otra vez con el botón de sonido.',
     };
     if (debil) l.push(`Tu barra más baja es ${debil.nombre.toLowerCase()} (${debil.valor}): ${CONSEJO[debil.id]}`);
   }

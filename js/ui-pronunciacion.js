@@ -62,7 +62,7 @@ export function fraseColoreada(resultado, { etiqueta } = {}) {
 
 let reproductorPropio = null;
 /** «Escúchate»: reproduce tu grabación (WAV en base64). */
-export function botonEscucharme(base64, texto = '🎧 Escúchate') {
+export function botonEscucharme(base64, texto = 'Escúchate') {
   if (!base64) return null;
   return h(
     'button',
@@ -119,7 +119,7 @@ export function consejosSonido(palabras, max = 2) {
       h(
         'div',
         { class: 'consejo-sonido', dataset: { sonido: c.sonido } },
-        h('p', { class: 'consejo-titulo' }, h('span', { 'aria-hidden': 'true' }, '👄 '), 'Puede ser el sonido ', h('strong', {}, c.nombre), ' de ', palabraTocable(c.palabra, 'consejo-pal')),
+        h('p', { class: 'consejo-titulo' }, 'Puede ser el sonido ', h('strong', {}, c.nombre), ' de ', palabraTocable(c.palabra, 'consejo-pal')),
         h('p', { class: 'consejo-boca' }, c.boca),
         c.ejemplos.length ? h('p', { class: 'consejo-ejemplos' }, h('small', { class: 'suave' }, 'Practica: '), c.ejemplos.flatMap((e) => [palabraTocable(e), ' '])) : null
       )

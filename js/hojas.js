@@ -31,7 +31,7 @@ document.addEventListener(
     arr.dy = dy;
     arr.t = e.timeStamp;
     arr.hoja.style.transform = `translateY(${dy}px)`;
-    arr.fondo.style.backgroundColor = `rgba(17, 20, 24, ${(0.35 * (1 - Math.min(1, dy / arr.alto))).toFixed(3)})`;
+    arr.fondo.style.backgroundColor = `rgba(0, 0, 0, ${(0.6 * (1 - Math.min(1, dy / arr.alto))).toFixed(3)})`;
   },
   { passive: true }
 );
@@ -45,7 +45,7 @@ function soltar(e) {
   fondo.style.transition = 'background-color var(--t-empuje)';
   if (dy > alto * CIERRA || (v > RAPIDO && dy > 40)) {
     hoja.style.transform = 'translateY(100%)';
-    fondo.style.backgroundColor = 'rgba(17, 20, 24, 0)';
+    fondo.style.backgroundColor = 'rgba(0, 0, 0, 0)';
     // Se cierra igual que al tocar fuera (cada hoja tiene su propio «cerrar»).
     setTimeout(() => fondo.isConnected && fondo.dispatchEvent(new MouseEvent('click', { bubbles: true })), 180);
   } else {

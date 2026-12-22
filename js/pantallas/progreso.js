@@ -31,8 +31,8 @@ export function progreso() {
     h(
       'div',
       { class: 'fila-tarjetas' },
-      h('div', { class: 'tarjeta dato', id: 'racha-progreso' }, h('span', { class: 'dato-num' }, `🔥 ${racha}`), h('span', { class: 'suave' }, racha === 1 ? 'día seguido' : 'días seguidos')),
-      h('div', { class: 'tarjeta dato', id: 'record-progreso' }, h('span', { class: 'dato-num' }, `🏆 ${record}`), h('span', { class: 'suave' }, 'tu récord'))
+      h('div', { class: 'tarjeta dato', id: 'racha-progreso' }, h('span', { class: 'dato-num' }, icono('racha'), ` ${racha}`), h('span', { class: 'suave' }, racha === 1 ? 'día seguido' : 'días seguidos')),
+      h('div', { class: 'tarjeta dato', id: 'record-progreso' }, h('span', { class: 'dato-num' }, icono('medalla'), ` ${record}`), h('span', { class: 'suave' }, 'tu récord'))
     ),
     tarjetaTuNivel(), // fase 2B
     tarjetaPalabrasHoy(), // fase 3C
@@ -49,7 +49,7 @@ function tarjetaMisPalabras() {
   return h(
     'button',
     { type: 'button', class: 'tarjeta tarjeta-enlace', id: 'mis-palabras', onclick: () => ir('#/palabras') },
-    h('span', { class: 'enlace-texto' }, h('strong', {}, '📚 Mis palabras'), h('small', { class: 'suave' }, n.total ? `${n.total} ${n.total === 1 ? 'palabra' : 'palabras'} · ${n.dominada} dominadas · ${n.nueva} nuevas` : 'Aquí aparecen las palabras nuevas de tus charlas')),
+    h('span', { class: 'enlace-texto' }, h('strong', {}, icono('libros'), 'Mis palabras'), h('small', { class: 'suave' }, n.total ? `${n.total} ${n.total === 1 ? 'palabra' : 'palabras'} · ${n.dominada} dominadas · ${n.nueva} nuevas` : 'Aquí aparecen las palabras nuevas de tus charlas')),
     icono('flecha', 'ico-flecha')
   );
 }

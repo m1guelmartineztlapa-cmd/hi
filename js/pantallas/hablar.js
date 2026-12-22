@@ -6,7 +6,7 @@ import { desbloquear } from '../voz.js';
 import { ir } from '../app.js';
 import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js';
 import { crearAvatar } from '../avatar.js';
-import { icono } from '../iconos.js';
+import { icono, ICONO_CATEGORIA } from '../iconos.js';
 
 /** Fase 1.5: chip con la tutora elegida; al tocarlo se cambia (Eva ⇄ Zuri) y se guarda. */
 function chipTutora(alCambiar) {
@@ -68,7 +68,7 @@ function pantallaHablar() {
     h(
       'button',
       { class: 'tarjeta reto-tarjeta', id: 'abrir-reto', onclick: () => (desbloquear(false), ir('#/reto')) },
-      h('span', { class: 'emoji-circulo' }, '⏱'),
+      h('span', { class: 'emoji-circulo' }, icono('reloj')),
       h('span', { class: 'reto-tarjeta-texto' }, h('strong', {}, 'Reto de 1 minuto'), h('small', { class: 'suave' }, 'Habla sin parar de un tema, mira tu velocidad y tus pausas, y di tu versión mejorada.')),
       icono('flecha', 'ico-flecha')
     ),
@@ -89,7 +89,7 @@ function pantallaHablar() {
             abrir(alAzar(categoria, ultima).id);
           },
         },
-        '🎲 Al azar'
+        icono('dado'), 'Al azar'
       )
     ),
     filtroCategorias(() => {
@@ -108,7 +108,7 @@ function pantallaHablar() {
         h(
           'button',
           { class: 'tarjeta escenario celda', onclick: () => abrir(e.id), dataset: { escenario: e.id, categoria: e.categoria }, title: `${t.NOMBRE}: ${e.eva} · Tú: ${e.tu}` },
-          h('span', { class: 'emoji-circulo' }, e.icono),
+          h('span', { class: 'emoji-circulo' }, icono(ICONO_CATEGORIA[e.categoria])),
           h('small', { class: 'categoria' }, e.categoria),
           h('strong', {}, e.nombre),
           h('small', { class: 'objetivo-corto' }, e.objetivo),
@@ -141,5 +141,5 @@ function filtroCategorias(alCambiar) {
       txt,
       h('small', { class: 'chip-num' }, String(total(id)))
     );
-  return h('div', { class: 'chips-categorias', role: 'tablist', 'aria-label': 'Categorías' }, chip(null, 'Todas'), CATEGORIAS.map((c) => chip(c.id, `${c.icono} ${c.id}`)));
+  return h('div', { class: 'chips-categorias', role: 'tablist', 'aria-label': 'Categorías' }, chip(null, 'Todas'), CATEGORIAS.map((c) => chip(c.id, c.id)));
 }

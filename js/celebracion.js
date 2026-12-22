@@ -3,9 +3,10 @@
 import { h, hoyLocal } from './util.js';
 import { db } from './store.js';
 import { calcularRacha, calcularRecord } from './racha.js';
+import { icono } from './iconos.js';
 
 const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const COLORES = ['#0a6fd1', '#56b4ff', '#111418', '#bfe3ff', '#ffffff'];
+const COLORES = ['#3d9dff', '#9b6bff', '#30d158', '#ff8a14', '#ffffff'];
 
 export function mostrarCelebracion() {
   document.querySelector('.celebra-fondo')?.remove();
@@ -29,10 +30,10 @@ export function mostrarCelebracion() {
     h(
       'div',
       { class: 'celebra-caja' },
-      h('div', { class: 'celebra-medalla', 'aria-hidden': 'true' }, '🎯'),
+      h('div', { class: 'celebra-medalla', 'aria-hidden': 'true' }, icono('medalla')),
       h('h1', { id: 'celebra-titulo' }, '¡Meta diaria lograda!'),
       h('p', { class: 'celebra-min' }, `${min} min de práctica hoy (tu meta: ${reg.meta} min)`),
-      h('div', { class: 'celebra-racha' }, h('span', { 'aria-hidden': 'true' }, '🔥'), numero, h('span', {}, racha === 1 ? 'día seguido' : 'días seguidos')),
+      h('div', { class: 'celebra-racha' }, icono('racha'), numero, h('span', {}, racha === 1 ? 'día seguido' : 'días seguidos')),
       nuevoRecord && h('p', { class: 'celebra-record', id: 'celebra-record' }, '¡Nuevo récord!'),
       h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'celebra-seguir', onclick: cerrar }, 'Seguir')
     )

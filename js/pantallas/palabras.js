@@ -67,7 +67,7 @@ export function palabras() {
       'div',
       { class: 'fila-tarjetas' },
       h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num', id: 'n-palabras' }, String(n.total)), h('span', { class: 'suave' }, n.total === 1 ? 'palabra' : 'palabras')),
-      h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num', id: 'n-dominadas' }, `🏆 ${n.dominada}`), h('span', { class: 'suave' }, 'dominadas'))
+      h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num', id: 'n-dominadas' }, `${n.dominada}`), h('span', { class: 'suave' }, 'dominadas'))
     ),
     h('p', { class: 'suave pequeno' }, 'En el Repaso de cada día salen hasta 6 (3 nuevas como mucho): ves el español y la dices en inglés. Vuelven a 1, 3, 7 y 14 días; al acertar en la de 14 días, queda dominada.'),
     h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'repasar-todas', disabled: porRepasar === 0, onclick: () => (voz.desbloquear(false), ir('#/repaso/palabras')) }, icono('mic'), `Repasar todas (${porRepasar})`),

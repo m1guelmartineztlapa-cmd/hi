@@ -10,6 +10,8 @@ import { comparar, consejo } from '../fluidez.js';
 import { palabraTocable, consejosSonido } from '../ui-pronunciacion.js';
 import { hoyEnMeta } from '../componentes.js';
 import * as voz from '../voz.js';
+import { icono } from '../iconos.js';
+import { tutora } from '../tutoras.js';
 
 export function resumen() {
   const r = ultimoResumen;
@@ -22,18 +24,18 @@ export function resumen() {
     'section',
     { class: 'pantalla resumen' },
     h('h1', {}, '¡Sesión terminada!'),
-    h('p', { class: 'suave' }, `${esc.icono} ${esc.nombre} · ${min} min ${seg} s · ${r.turnos} turnos`),
+    h('p', { class: 'suave' }, `${esc.nombre} · ${min} min ${seg} s · ${r.turnos} turnos`),
     h(
       'div',
       { class: 'fila-tarjetas' },
-      h('div', { class: 'tarjeta dato', id: 'racha-resumen' }, h('span', { class: 'dato-num' }, `🔥 ${rachaActual()}`), h('span', { class: 'suave' }, 'racha')),
+      h('div', { class: 'tarjeta dato', id: 'racha-resumen' }, h('span', { class: 'dato-num' }, icono('racha'), ` ${rachaActual()}`), h('span', { class: 'suave' }, 'racha')),
       (() => {
         const { min, meta } = hoyEnMeta();
         return h('div', { class: 'tarjeta dato', id: 'meta-resumen' }, h('span', { class: 'dato-num' }, `${min}/${meta}`), h('small', { class: 'suave' }, min >= meta ? 'min hoy · ¡meta cumplida!' : 'min hoy · la racha sube al cumplir tu meta'));
       })()
     ),
     // Fase 1.5: repeticiones acertadas en el bucle «dilo».
-    r.corregidasVivo > 0 && h('div', { class: 'tarjeta en-vivo', id: 'en-vivo' }, h('strong', {}, `✅ Corregiste ${r.corregidasVivo} ${r.corregidasVivo === 1 ? 'error' : 'errores'} en vivo`), h('p', { class: 'suave pequeno' }, 'Los repetiste bien en el momento. Así se quedan.')),
+    r.corregidasVivo > 0 && h('div', { class: 'tarjeta en-vivo', id: 'en-vivo' }, h('strong', {}, `Corregiste ${r.corregidasVivo} ${r.corregidasVivo === 1 ? 'error' : 'errores'} en vivo`), h('p', { class: 'suave pequeno' }, 'Los repetiste bien en el momento. Así se quedan.')),
     res.animo && h('p', { class: 'animo' }, res.animo),
     res.nivel_sesion && h('div', { class: 'tarjeta', id: 'nivel-sesion' }, h('h3', {}, `Nivel de hoy: ${res.nivel_sesion}`), res.motivo && h('p', { class: 'suave pequeno' }, res.motivo), lineaProgreso()),
     tarjetaFluidez(r.fluidez, r.fluidezAnterior),
@@ -77,10 +79,10 @@ export function nivelSubido() {
   return h(
     'section',
     { class: 'pantalla centrada celebracion', id: 'celebracion' },
-    h('div', { class: 'confeti', 'aria-hidden': 'true' }, '🎉'),
+    h('div', { class: 'confeti', 'aria-hidden': 'true' }, icono('medalla')),
     eva.el,
     h('h1', {}, `¡Subiste a ${r.subida.a}!`),
-    h('p', { class: 'suave' }, `Tres sesiones seguidas hablando a nivel ${r.subida.a}. Desde ahora Eva te hablará un poco más avanzado.`),
+    h('p', { class: 'suave' }, `Tres sesiones seguidas hablando a nivel ${r.subida.a}. Desde ahora ${tutora().NOMBRE} te hablará un poco más avanzado.`),
     r.subida.motivo && h('p', { class: 'nota' }, r.subida.motivo),
     h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/resumen') }, 'Ver el resumen')
   );
@@ -89,7 +91,7 @@ export function nivelSubido() {
 /** Fase 1.3: frases nuevas y repasadas, y cuáles salieron bien. */
 function seccionFrases(fr) {
   if (!fr || (!fr.nuevas.length && !fr.repasadas.length)) return null;
-  const marca = (x) => (x.bien ? '✅ la usaste bien' : x.usada ? '🟡 la intentaste: repásala' : '⏳ aún no la usaste');
+  const marca = (x) => (x.bien ? 'la usaste bien' : x.usada ? 'la intentaste: repásala' : 'aún no la usaste');
   const item = (x) => h('li', {}, h('strong', {}, x.en), x.es ? ` — ${x.es}` : '', h('br'), h('small', { class: 'suave' }, marca(x)));
   return h(
     'div',
@@ -184,7 +186,7 @@ function seccionMejorDicho(lista) {
             { class: 'md-natural' },
             h('span', { class: 'qf-etq' }, 'Natural'),
             h('strong', {}, m.natural),
-            h('button', { type: 'button', class: 'btn-oir btn-oir-chico', 'aria-label': `Oír «${m.natural}»`, onclick: () => voz.hablar(m.natural) }, '🔊')
+            h('button', { type: 'button', class: 'btn-oir btn-oir-chico', 'aria-label': `Oír «${m.natural}»`, onclick: () => voz.hablar(m.natural) }, icono('sonido'))
           ),
           m.por_que && h('small', { class: 'suave' }, m.por_que)
         )

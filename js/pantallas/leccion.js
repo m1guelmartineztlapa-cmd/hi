@@ -130,7 +130,7 @@ function pasoExplicacion() {
       h('p', { class: 'estructura-leccion', id: 'estructura' }, l.estructura),
       texto,
       boton,
-      h('div', { class: 'ojo-leccion' }, h('strong', {}, '⚠️ Ojo: '), l.ojo),
+      h('div', { class: 'ojo-leccion' }, h('strong', {}, 'Ojo: '), l.ojo),
       h(
         'ul',
         { class: 'ejemplos-leccion' },
@@ -164,7 +164,7 @@ function escucharUna(boton, etiqueta, alTerminar) {
     .then(() => {
       if (!yo.viva) return grab.cancelar();
       yo.grabando = true;
-      boton.textContent = '⏹ Terminar';
+      boton.textContent = 'Terminar';
       boton.classList.add('grabando');
     })
     .catch((e) => {
@@ -212,7 +212,7 @@ function pasoFrases() {
       const bien = revisar(texto, { dijiste: f.en, modelo: f.en }).parecido >= 0.85;
       intentos++;
       diag.registrar(`lección ${l.id}: frase «${f.en}» ${bien ? 'bien' : 'aún no'} (intento ${intentos}), 0 peticiones a Gemini`);
-      resultado.replaceChildren(h('p', { class: 'porcentaje-dila', id: 'veredicto-frase' }, bien ? '✅ ¡Bien dicho!' : intentos >= 2 ? '👍 Seguimos. Escúchala una vez más.' : '🔁 Casi. Escucha y prueba otra vez.'), fraseColoreada(colores), audio ? botonEscucharme(audio) : null);
+      resultado.replaceChildren(h('p', { class: 'porcentaje-dila', id: 'veredicto-frase' }, bien ? '¡Bien dicho!' : intentos >= 2 ? 'Seguimos. Escúchala una vez más.' : 'Casi. Escucha y prueba otra vez.'), fraseColoreada(colores), audio ? botonEscucharme(audio) : null);
       if (bien) return setTimeout(() => x && x.viva && siguienteFrase(true), 1200);
       if (intentos >= 2) {
         // 2 intentos y sigue; las palabras que no oyó van a «Palabras para practicar» (repaso hablado).
@@ -231,7 +231,7 @@ function pasoFrases() {
       h('small', { class: 'suave' }, 'Dilo en voz alta'),
       h('h2', { lang: 'en', id: 'frase-en' }, f.en),
       h('p', { class: 'suave' }, f.es),
-      h('button', { type: 'button', class: 'btn-mini', id: 'oir-frase', onclick: () => voz.hablarDespacio(f.en, 0.85) }, '🔊 Oírla')
+      h('button', { type: 'button', class: 'btn-mini', id: 'oir-frase', onclick: () => voz.hablarDespacio(f.en, 0.85) }, 'Oírla')
     ),
     mic,
     resultado,
@@ -273,7 +273,7 @@ function pasoHuecos() {
     diag.registrar(`lección ${l.id}: hueco ${i + 1} ${bien ? 'bien' : 'mal'}, 0 peticiones a Gemini`);
     voz.hablar(completa);
     pie.replaceChildren(
-      h('p', { class: bien ? 'bien' : 'mal', id: 'veredicto-hueco' }, bien ? '✅ ¡Correcto!' : '❌ Casi.'),
+      h('p', { class: bien ? 'bien' : 'mal', id: 'veredicto-hueco' }, bien ? '¡Correcto!' : 'Casi.'),
       h('p', { class: 'suave' }, hu.porque),
       h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'siguiente-hueco', onclick: () => (lec.guardarAvance({ hueco: i + 1, huecosBien: x.av.huecosBien + (bien ? 1 : 0) }), pasoHuecos()) }, 'Siguiente')
     );
@@ -373,7 +373,7 @@ function burbujaTutora(en, es) {
       'div',
       { class: 'acciones' },
       es ? h('button', { type: 'button', class: 'btn-mini', onclick: () => (trad.hidden = !trad.hidden) }, 'Traducir') : null,
-      h('button', { type: 'button', class: 'btn-mini', 'aria-label': 'Escuchar otra vez', onclick: () => decirTutora(en, es) }, '🔊')
+      h('button', { type: 'button', class: 'btn-mini', 'aria-label': 'Escuchar otra vez', onclick: () => decirTutora(en, es) }, icono('sonido'))
     )
   );
   ui.chat.append(b);
@@ -394,7 +394,7 @@ function tarjetaCorreccion(c) {
     { class: 'quickfix correccion-leccion' },
     h('small', { class: 'qf-etq' }, c.nivel === 'almost' ? 'Casi' : c.nivel === 'se_dice' ? 'Así se dice' : 'Todavía no'),
     h('p', { class: 'tachado' }, c.dijiste),
-    h('p', { class: 'bien' }, c.modelo, ' ', h('button', { type: 'button', class: 'btn-mini', 'aria-label': 'Oír la frase bien', onclick: () => voz.hablar(c.modelo) }, '🔊')),
+    h('p', { class: 'bien' }, c.modelo, ' ', h('button', { type: 'button', class: 'btn-mini', 'aria-label': 'Oír la frase bien', onclick: () => voz.hablar(c.modelo) }, icono('sonido'))),
     partes.porque ? h('small', { class: 'suave' }, partes.porque, partes.clave ? ` ${partes.clave}` : '') : null
   );
   ui.chat.append(t);
@@ -481,14 +481,14 @@ function final() {
     h(
       'div',
       { class: 'tarjeta final-leccion', id: 'final-leccion' },
-      h('div', { class: 'final-emoji', 'aria-hidden': 'true' }, '🎉'),
+      h('div', { class: 'final-emoji', 'aria-hidden': 'true' }, icono('medalla')),
       h('h2', {}, l.titulo),
       h(
         'ul',
         { class: 'lista-simple numeros-leccion' },
-        h('li', {}, `🗣️ Frases dichas bien: ${av.frasesBien} de ${l.frases.length}`),
-        h('li', {}, `✏️ Huecos a la primera: ${av.huecosBien} de ${l.huecos.length}`),
-        h('li', {}, `💬 Respuestas en la charla: ${turnos.length}`)
+        h('li', {}, `Frases dichas bien: ${av.frasesBien} de ${l.frases.length}`),
+        h('li', {}, `Huecos a la primera: ${av.huecosBien} de ${l.huecos.length}`),
+        h('li', {}, `Respuestas en la charla: ${turnos.length}`)
       ),
       errores.length
         ? h('div', {}, h('h3', {}, 'Para repasar (ya están en tu repaso)'), h('ul', { class: 'lista-simple' }, errores.slice(0, 6).map((e) => h('li', {}, h('div', { class: 'tachado' }, e.dijiste), h('div', { class: 'bien' }, e.mejor)))))
@@ -496,10 +496,10 @@ function final() {
     ),
     ...(siguiente
       ? [
-          h('p', { class: 'suave centrado', id: 'siguiente-desbloqueada' }, `🔓 Desbloqueaste: «${siguiente.titulo}»`),
+          h('p', { class: 'suave centrado', id: 'siguiente-desbloqueada' }, `Desbloqueaste: «${siguiente.titulo}»`),
           h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'empezar-siguiente', onclick: () => ir(`#/leccion/${siguiente.id}`) }, 'Empezar la siguiente'),
         ]
-      : [h('p', { class: 'suave centrado' }, '🏁 ¡Terminaste todas las lecciones A1-A2!')]),
+      : [h('p', { class: 'suave centrado' }, '¡Terminaste todas las lecciones A1-A2!')]),
     h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'volver-ruta', onclick: () => ir('#/lecciones') }, 'Volver a la ruta')
   );
   window.scrollTo(0, 0);

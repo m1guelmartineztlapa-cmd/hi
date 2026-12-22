@@ -60,7 +60,7 @@ export function charla(id) {
   voz.alUsarRespaldo((txt) => {
     if (!s || s.avisoRespaldo) return;
     s.avisoRespaldo = true;
-    aviso(`🔈 ${txt}`, 8000);
+    aviso(txt, 8000);
   });
   const avatar = crearAvatar('grande', s.tutora);
   avatar.emocion('feliz');
@@ -100,7 +100,7 @@ export function charla(id) {
       { class: 'barra-charla' },
       // Fase 1.6: como una videollamada de iPhone: cerrar a la izquierda, título al centro, sonido a la derecha.
       h('button', { class: 'btn-redondo', onclick: terminar, id: 'terminar', 'aria-label': 'Terminar la charla y ver el resumen' }, icono('cerrar')),
-      h('div', { class: 'titulo-charla' }, h('strong', {}, `${esc.icono} ${esc.nombre}`), h('small', { class: 'objetivo' }, esc.objetivo)),
+      h('div', { class: 'titulo-charla' }, h('strong', {}, esc.nombre), h('small', { class: 'objetivo' }, esc.objetivo)),
       h('div', { class: 'barra-acciones' }, (ui.btnVideo = h('button', { class: 'btn-redondo', id: 'modo-video', onclick: () => modoVideo(!vista.classList.contains('video')), 'aria-label': 'Modo videollamada', 'aria-pressed': 'false' }, icono('video'))), h('button', { class: 'btn-redondo', id: 'no-oigo', onclick: panelNoOigo, 'aria-label': 'No oigo a la tutora' }, icono('sonido')))
     ),
     escenaCompacta(avatar),
@@ -235,7 +235,7 @@ function panelNoOigo() {
           });
           diag.registrar(`sonido: prueba desde «No oigo a Eva» (audioSession=${sesion}, motor=${voz.motorActivo()})`);
         },
-      }, '🔊 Probar sonido'),
+      }, 'Probar sonido'),
       h('button', { class: 'btn btn-secundario btn-chico', onclick: () => panel.remove() }, 'Cerrar')
     ),
     estadoPrueba
@@ -374,7 +374,7 @@ function respuestaEnCurso(medida, ctx = {}) {
     } else if (c.reto) {
       reto = c.reto.replace(/[.!?]*$/, '.');
       const b = asegurarBurbuja();
-      const l = b.querySelector('.texto').appendChild(h('p', { class: 'f-reto' }, h('span', { 'aria-hidden': 'true' }, '🎯 ')));
+      const l = b.querySelector('.texto').appendChild(h('p', { class: 'f-reto' }, icono('objetivo')));
       decir(reto, l);
     }
   };
@@ -589,7 +589,7 @@ async function enviar(entrada, burbuja) {
   }
   ocultarEstado();
   ui.sugerencias.hidden = true;
-  burbuja = burbuja || agregarMiBurbuja(entrada.audio ? '🎙 …' : entrada.dicho ? `🎙 ${entrada.texto}` : entrada.texto);
+  burbuja = burbuja || agregarMiBurbuja(entrada.audio ? '…' : entrada.texto);
   marcarNoEnviada(burbuja, false);
   const hablado = !!(entrada.dicho || entrada.audio);
   if (hablado) {
@@ -616,7 +616,7 @@ async function enviar(entrada, burbuja) {
     }
     registrarMedida(medida, r);
     const texto = entrada.dicho ? entrada.texto : r.transcripcion || (entrada.audio ? '(no se entendió el audio)' : entrada.texto);
-    burbuja.querySelector('.texto').textContent = entrada.dicho ? `🎙 ${texto}` : texto;
+    burbuja.querySelector('.texto').textContent = texto;
     // Fase 1.7: fluidez medida en el teléfono (palabras/min, pausas, muletillas) y «Escúchate». 0 peticiones extra.
     const flu = entrada.dicho && !entrada.corregido ? fluidez.medirTurno(texto, entrada.analisis) : null;
     pieHablado(burbuja, flu, entrada.audioResumen || entrada.audio);
@@ -705,7 +705,7 @@ function repetir(entrada, burbuja) {
   ocultarEstado();
   ui.sugerencias.hidden = true;
   const hablado = !!entrada.dicho;
-  burbuja = burbuja || agregarMiBurbuja(hablado ? `🎙 ${entrada.texto}` : entrada.texto);
+  burbuja = burbuja || agregarMiBurbuja(entrada.texto);
   marcarNoEnviada(burbuja, false);
   if (hablado) burbuja._foto = burbuja._foto || fotoTurno(yo);
   voz.callar();
@@ -798,9 +798,9 @@ function accionesDicho(burbuja, entrada, descartable = null) {
   const caja = h(
     'div',
     { class: 'acciones-dicho' },
-    descartable && h('button', { type: 'button', class: 'btn-mini', id: 'no-dije-eso', onclick: () => noDijeEso(burbuja, entrada, descartable) }, '🙅 No dije eso'),
-    h('button', { type: 'button', class: 'btn-mini', id: 'corregir-dicho', onclick: () => deshacerDicho(burbuja, 'corregir', entrada) }, '✏️ Corregir'),
-    h('button', { type: 'button', class: 'btn-mini', id: 'repetir-dicho', onclick: () => deshacerDicho(burbuja, 'repetir', entrada) }, '🔁 Repetir')
+    descartable && h('button', { type: 'button', class: 'btn-mini', id: 'no-dije-eso', onclick: () => noDijeEso(burbuja, entrada, descartable) }, 'No dije eso'),
+    h('button', { type: 'button', class: 'btn-mini', id: 'corregir-dicho', onclick: () => deshacerDicho(burbuja, 'corregir', entrada) }, 'Corregir'),
+    h('button', { type: 'button', class: 'btn-mini', id: 'repetir-dicho', onclick: () => deshacerDicho(burbuja, 'repetir', entrada) }, 'Repetir')
   );
   ui.lista.append(caja); // al final de la lista: debajo del último turno
   bajar();
@@ -1215,14 +1215,14 @@ function tarjetaPeldano(a) {
   return h(
     'div',
     { class: 'tarjeta-peldano', id: 'tarjeta-peldano', role: 'status' },
-    h('span', { class: 'tarjeta-peldano-icono', 'aria-hidden': 'true' }, '🎉'),
+    h('span', { class: 'tarjeta-peldano-icono', 'aria-hidden': 'true' }, icono('medalla')),
     h('div', {}, h('strong', {}, `Peldaño ${a.a} de ${peldano.TOTAL}: ${p.nombre}`), h('small', { class: 'suave' }, p.detalle))
   );
 }
 
 // ---------- Pintar ----------
 function burbujaEva() {
-  const escuchar = h('button', { class: 'btn btn-principal btn-escuchar', hidden: true }, `🔊 Toca para escuchar a ${tutora().NOMBRE}`);
+  const escuchar = h('button', { class: 'btn btn-principal btn-escuchar', hidden: true }, `Toca para escuchar a ${tutora().NOMBRE}`);
   const burbuja = h('div', { class: 'burbuja eva-dice' }, h('div', { class: 'texto' }, ''), escuchar);
   return { burbuja, escuchar };
 }
@@ -1261,7 +1261,7 @@ function completarBurbujaEva(burbuja, escuchar, r, cola) {
     decir(); // dentro del toque: iPhone deja hablar
   };
   burbuja.querySelector('.texto').after(trad);
-  burbuja.append(h('div', { class: 'acciones' }, h('button', { class: 'btn-mini', 'aria-label': 'Escuchar otra vez', onclick: decir }, '🔊'), r.respuesta_es ? btnTrad : null));
+  burbuja.append(h('div', { class: 'acciones' }, h('button', { class: 'btn-mini', 'aria-label': 'Escuchar otra vez', onclick: decir }, icono('sonido')), r.respuesta_es ? btnTrad : null));
   if (ui) ui.avatar.emocion(r.emocion);
   bajar();
 }
@@ -1283,11 +1283,11 @@ function tarjetaFrase(f, tipo) {
   return h(
     'div',
     { class: 'frase-dia', dataset: { en: String(f.en).toLowerCase() } },
-    h('span', { class: 'fd-etq' }, tipo === 'repaso' ? '🔁 Repaso de hoy' : '✨ Frase del día'),
+    h('span', { class: 'fd-etq' }, tipo === 'repaso' ? 'Repaso de hoy' : 'Frase del día'),
     h('span', { class: 'fd-en' }, f.en),
     h('span', {}, [f.es, f.explicacion].filter(Boolean).join(' · ')),
     f.ejemplo && h('span', { class: 'fd-ej' }, f.ejemplo),
-    h('button', { class: 'btn-mini', 'aria-label': `Escuchar ${f.en}`, onclick: () => voz.hablar(f.ejemplo || f.en) }, '🔊')
+    h('button', { class: 'btn-mini', 'aria-label': `Escuchar ${f.en}`, onclick: () => voz.hablar(f.ejemplo || f.en) }, icono('sonido'))
   );
 }
 
@@ -1313,7 +1313,7 @@ function agregarMiBurbuja(texto) {
 function marcarNoEnviada(burbuja, si) {
   burbuja.classList.toggle('fallida', si);
   const ya = burbuja.querySelector('.no-enviada');
-  if (si && !ya) burbuja.append(h('small', { class: 'no-enviada' }, '⚠ No enviada'));
+  if (si && !ya) burbuja.append(h('small', { class: 'no-enviada' }, 'No enviada'));
   if (!si && ya) ya.remove();
 }
 

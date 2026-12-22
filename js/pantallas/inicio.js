@@ -36,7 +36,7 @@ export function inicio() {
         'span',
         { class: 'fila-pildoras' },
         modoDemo() && h('span', { class: 'etiqueta-demo' }, 'Demo'),
-        h('button', { type: 'button', class: 'pildora racha', id: 'racha', onclick: () => ir('#/progreso'), 'aria-label': `${racha} ${racha === 1 ? 'día seguido' : 'días seguidos'} con tu meta` }, `🔥 ${racha}`)
+        h('button', { type: 'button', class: 'pildora racha', id: 'racha', onclick: () => ir('#/progreso'), 'aria-label': `${racha} ${racha === 1 ? 'día seguido' : 'días seguidos'} con tu meta` }, icono('racha'), ` ${racha}`)
       )
     ),
     h('h1', { class: 'titulo-grande' }, `${saludo()}${nombre ? `, ${nombre}` : ''}`),
@@ -165,7 +165,7 @@ function tarjetaRutina() {
   const abrirCharla = () => (desbloquear(true), ir(`#/charla/${e.charla}`));
   const DETALLE = {
     repaso: e.quedan ? `${e.quedan} ${e.quedan === 1 ? 'cosa' : 'cosas'} de otros días, en voz alta` : 'Hoy no toca nada: tu tiempo pasa a la charla',
-    charla: e.charla === 'libre' ? 'Charla libre con tu tutora' : `Situación: ${esc.icono} ${esc.nombre}`,
+    charla: e.charla === 'libre' ? 'Charla libre con tu tutora' : `Situación: ${esc.nombre}`,
     reto: 'Reto de 1 minuto y «Dila tú»',
     leccion: e.leccion ? `«${e.leccion.titulo}»` : 'Ruta de lecciones', // fase 3A
   };
@@ -175,7 +175,7 @@ function tarjetaRutina() {
     'div',
     { class: `tarjeta rutina ${e.completa ? 'completa' : ''}`, id: 'rutina', dataset: { completa: String(e.completa) } },
     h('div', { class: 'rutina-cabecera' }, h('h2', {}, 'Tu práctica de hoy'), h('small', { class: 'suave' }, `${Math.min(e.total, e.meta)}/${e.meta} min`)),
-    e.completa && h('p', { class: 'rutina-hecha' }, '🎉 Rutina completa. ¡Mañana más!'),
+    e.completa && h('p', { class: 'rutina-hecha' }, 'Rutina completa. ¡Mañana más!'),
     h(
       'ol',
       { class: 'pasos-rutina' },
@@ -186,7 +186,7 @@ function tarjetaRutina() {
           h(
             'button',
             { type: 'button', class: 'paso-boton', onclick: ACCION[p.id], 'aria-label': `${p.titulo}, ${p.minutos} minutos${p.hecho ? ', hecho' : ''}` },
-            h('span', { class: 'paso-num' }, p.hecho ? '✓' : String(i + 1)),
+            h('span', { class: 'paso-num' }, p.hecho ? icono('hecho') : String(i + 1)),
             h('span', { class: 'paso-texto' }, h('strong', {}, p.titulo), h('small', { class: 'suave' }, DETALLE[p.id])),
             h('span', { class: 'paso-min' }, p.minutos ? `${Math.min(p.hechos, p.minutos)}/${p.minutos} min` : '—')
           )

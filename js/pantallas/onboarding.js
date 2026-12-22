@@ -6,6 +6,7 @@ import { probarClave } from '../gemini.js';
 import { Avatar } from '../avatar.js';
 import { ir } from '../app.js';
 import { entradaImportar } from './perfil.js';
+import { icono, ICONO_CATEGORIA } from '../iconos.js';
 
 let borrador = {};
 
@@ -125,7 +126,7 @@ export function plan() {
       'div',
       { class: 'tarjeta' },
       h('h3', {}, 'Para empezar'),
-      h('ul', { class: 'lista-escenarios' }, pl.escenarios.map((e) => h('li', {}, h('span', { class: 'emoji' }, e.icono), h('span', {}, h('strong', {}, e.nombre), h('br'), h('small', { class: 'suave' }, e.objetivo)))))
+      h('ul', { class: 'lista-escenarios' }, pl.escenarios.map((e) => h('li', {}, h('span', { class: 'emoji' }, icono(ICONO_CATEGORIA[e.categoria] || 'hablar')), h('span', {}, h('strong', {}, e.nombre), h('br'), h('small', { class: 'suave' }, e.objetivo)))))
     ),
     h('div', { class: 'tarjeta' }, h('h3', {}, 'Cuándo practicar'), h('p', {}, `Te conviene ${pl.cuando}.`)),
     h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/clave') }, 'Continuar')
@@ -144,12 +145,12 @@ export function bloqueClave({ alGuardar } = {}) {
     estado.textContent = 'Probando…';
     try {
       await probarClave();
-      estado.textContent = '✅ La clave funciona.';
+      estado.textContent = 'La clave funciona.';
       db().ajustes.demo = false;
       guardar();
       alGuardar && alGuardar();
     } catch (e) {
-      estado.textContent = `❌ ${e.message}`;
+      estado.textContent = `${e.message}`;
     } finally {
       probar.disabled = false;
     }

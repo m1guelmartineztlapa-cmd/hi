@@ -14,6 +14,7 @@ import { METAS, META_POR_DEFECTO, metaMinutos, cambiarMeta } from '../rutina.js'
 import { anilloMeta } from '../componentes.js';
 import { LISTA as TUTORAS, tutoraId, elegirTutora } from '../tutoras.js';
 import * as peldano from '../peldano.js';
+import { icono } from '../iconos.js';
 
 export function perfil(sub) {
   const d = db();
@@ -178,7 +179,7 @@ export function perfil(sub) {
     h(
       'div',
       { class: 'fila-tarjetas' },
-      h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, `🔥 ${rachaActual()}`), h('span', { class: 'suave' }, `racha · récord ${recordRacha()}`)),
+      h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, icono('racha'), ` ${rachaActual()}`), h('span', { class: 'suave' }, `racha · récord ${recordRacha()}`)),
       h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, d.sesiones.length), h('span', { class: 'suave' }, 'sesiones')),
       h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, d.vocabulario.length), h('span', { class: 'suave' }, 'palabras'))
     ),
@@ -250,7 +251,7 @@ export function perfil(sub) {
       h('label', { class: 'etiqueta-campo' }, 'Velocidad de la voz ', velTxt),
       vel,
       vozActual,
-      h('button', { class: 'btn btn-secundario', id: 'probar-voz', onclick: probarVoz }, '🔊 Probar voz'),
+      h('button', { class: 'btn btn-secundario', id: 'probar-voz', onclick: probarVoz }, 'Probar voz'),
       h('p', { class: 'suave pequeno' }, 'Elige una voz de la lista: Eva dice una frase con ella para que la compares con el oído. La voz del teléfono solo se usa si la elegida falla (y con el iPhone en silencio no se oye).'),
       h('div', { class: 'nota pequeno', id: 'voz-mejorada' }, h('strong', {}, 'Voz más natural gratis (iPhone): '), 'Ajustes › Accesibilidad › Contenido leído › Voces › Inglés › elige «Ava (Premium)» o «Ava (Mejorada)» y descárgala. hi la usa sola si la encuentra; si no, elígela aquí en «Voz de Eva».')
     ),
@@ -345,12 +346,12 @@ function tarjetaClaveTts(probarVoz) {
     const t0 = performance.now();
     try {
       await google.sintetizar("Hi! I'm Eva. Let's practice English together. How was your day?", { forzar: true });
-      estado.textContent = `✅ La clave funciona (la voz tardó ${((performance.now() - t0) / 1000).toFixed(1)} s).`;
+      estado.textContent = `La clave funciona (la voz tardó ${((performance.now() - t0) / 1000).toFixed(1)} s).`;
       if (!db().ajustes.motorVoz) db().ajustes.motorVoz = 'google';
       guardar();
       probarVoz();
     } catch (e) {
-      estado.textContent = `❌ ${e.message}`;
+      estado.textContent = `${e.message}`;
     } finally {
       probar.disabled = false;
     }

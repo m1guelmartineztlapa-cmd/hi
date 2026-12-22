@@ -83,8 +83,8 @@ function pintarElegir() {
       h('small', { class: 'suave' }, 'Tu tema'),
       h('h2', {}, tema.en),
       h('p', {}, tema.es),
-      h('small', { class: 'suave' }, `💡 ${tema.ayuda}`),
-      h('button', { type: 'button', class: 'btn-mini', id: 'otro-tema', onclick: () => ((r.tema = temaAzar(r.tema)), pintarElegir()) }, '🔀 Otro tema')
+      h('small', { class: 'suave' }, `${tema.ayuda}`),
+      h('button', { type: 'button', class: 'btn-mini', id: 'otro-tema', onclick: () => ((r.tema = temaAzar(r.tema)), pintarElegir()) }, 'Otro tema')
     ),
     h(
       'div',
@@ -234,7 +234,7 @@ async function pedirMejora() {
   ui.mejora.replaceChildren(
     h('small', { class: 'suave' }, 'Tu versión mejorada'),
     h('p', { class: 'version-mejorada', id: 'version-mejorada' }, m.version_mejorada),
-    h('button', { type: 'button', class: 'btn-mini', id: 'oir-version', onclick: () => voz.hablar(m.version_mejorada) }, '🔊 Escúchala'),
+    h('button', { type: 'button', class: 'btn-mini', id: 'oir-version', onclick: () => voz.hablar(m.version_mejorada) }, 'Escúchala'),
     m.correcciones.length
       ? h('ul', { class: 'lista-simple correcciones-reto' }, m.correcciones.map((c) => h('li', { class: 'error-resumen' }, h('div', { class: 'tachado' }, c.dijiste), h('div', { class: 'bien' }, c.mejor), h('small', { class: 'suave' }, c.por_que))))
       : null,
@@ -257,12 +257,12 @@ function dila() {
     .then(() => {
       if (!yo.viva) return grab.cancelar();
       yo.grabando = true;
-      ui.botonDila.textContent = '⏹ Terminar';
+      ui.botonDila.textContent = 'Terminar';
       ui.botonDila.classList.add('grabando');
     })
     .catch((e) => {
       diag.registrar('reto: no se pudo abrir el micrófono para «dila»', { error: e });
-      ui.botonDila.textContent = '🎙 Dila tú';
+      ui.botonDila.textContent = 'Dila tú';
       aviso('No pude abrir el micrófono.');
     });
 }
@@ -284,10 +284,10 @@ async function pararDila() {
   yo.intentos = (yo.intentos || 0) + 1;
   yo.mejor = Math.max(yo.mejor || 0, res.porcentaje);
   ui.resultadoDila.replaceChildren(
-    h('p', { class: 'porcentaje-dila', id: 'porcentaje-dila' }, res.porcentaje >= 90 ? `✅ ${res.porcentaje} % entendido` : `${res.porcentaje} % entendido`),
+    h('p', { class: 'porcentaje-dila', id: 'porcentaje-dila' }, res.porcentaje >= 90 ? `${res.porcentaje} % entendido` : `${res.porcentaje} % entendido`),
     caja,
-    botonEscucharme(fin.res.base64, '🎧 Escúchate'),
-    h('button', { type: 'button', class: 'btn-mini', onclick: () => voz.hablar(yo.mejora.version_mejorada) }, '🔊 La tutora')
+    botonEscucharme(fin.res.base64, 'Escúchate'),
+    h('button', { type: 'button', class: 'btn-mini', onclick: () => voz.hablar(yo.mejora.version_mejorada) }, 'La tutora')
   );
   registrarPronunciacion(practicar.map((p) => ({ palabra: p.palabra, consejo: p.estado === 'parecida' ? `En el reto, el teléfono oyó «${p.oida}».` : 'En el reto, el teléfono no la oyó.', origen: 'telefono' })));
   actualizarSesion(yo.sesion, {
