@@ -11,10 +11,10 @@ import { bloqueClave } from './onboarding.js';
 import { ir } from '../app.js';
 import * as diag from '../diag.js';
 import { METAS, META_POR_DEFECTO, metaMinutos, cambiarMeta } from '../rutina.js';
-import { anilloMeta } from '../componentes.js';
+import { barraMeta } from '../componentes.js';
 import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js';
 import * as peldano from '../peldano.js';
-import { icono } from '../iconos.js';
+import { icono, macizo } from '../iconos.js';
 
 export function perfil(sub) {
   const d = db();
@@ -119,7 +119,7 @@ export function perfil(sub) {
     (v) => {
       cambiarMeta(v);
       const viejo = document.querySelector('.pantalla.perfil #minutos-perfil');
-      if (viejo) viejo.replaceWith(anilloMeta({ tamano: 'chico', id: 'minutos-perfil', alCambiar: () => ir('#/perfil') }));
+      if (viejo) viejo.replaceWith(barraMeta({ id: 'minutos-perfil', alCambiar: () => ir('#/perfil') }));
     }
   );
   selMeta.querySelector('select').id = 'meta-minutos';
@@ -172,17 +172,19 @@ export function perfil(sub) {
       'div',
       { class: 'tarjeta meta-perfil', id: 'meta-diaria' },
       h('h3', {}, 'Meta diaria'),
-      h('div', { class: 'meta-perfil-fila' }, anilloMeta({ tamano: 'chico', id: 'minutos-perfil', alCambiar: () => ir('#/perfil') }), h('p', { class: 'suave pequeno' }, 'Cuenta el tiempo practicando de verdad: charla, reto y repaso, con la app abierta. La racha sube cada día que la cumples.')),
+      h('div', { class: 'meta-perfil-fila' }, barraMeta({ id: 'minutos-perfil', alCambiar: () => ir('#/perfil') }), h('p', { class: 'suave pequeno' }, 'Cuenta el tiempo practicando de verdad: charla, reto y repaso, con la app abierta. La racha sube cada día que la cumples.')),
       selMeta
     ),
 
     h(
       'div',
       { class: 'fila-tarjetas' },
-      h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, icono('racha'), ` ${rachaActual()}`), h('span', { class: 'suave' }, `racha · récord ${recordRacha()}`)),
+      h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, macizo('racha'), ` ${rachaActual()}`), h('span', { class: 'suave' }, `racha · récord ${recordRacha()}`)),
       h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, d.sesiones.length), h('span', { class: 'suave' }, 'sesiones')),
       h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, d.vocabulario.length), h('span', { class: 'suave' }, 'palabras'))
     ),
+
+    h('div', { class: 'tarjeta', id: 'aspecto' }, h('h3', {}, 'Aspecto'), selectorAspecto()),
 
     h('details', { class: 'tarjeta seccion-perfil', id: 'respuestas' }, h('summary', {}, h('h3', {}, 'Tus respuestas')), h('p', { class: 'suave pequeno' }, `Nivel ${p.nivel} · ${etiqueta('meta', p.meta)} · ${metaMinutos()} min al día`), campos),
 
@@ -191,7 +193,7 @@ export function perfil(sub) {
       { class: 'tarjeta', id: 'ajustes' },
       h('h3', {}, 'Conversación'),
       // Eva (cálida) o Zuri (cebra 3D con humor seco; fase 2C, reemplaza a Sabrina).
-      h('div', { id: 'elegir-tutora' }, selector('Tutora', TUTORAS.map((t) => [t.ID, `${t.NOMBRE} · ${t.DESCRIPCION}`]), tutoraId(), (v) => elegirTutora(v))),
+      h('div', { id: 'elegir-tutora' }, selector('Tutora', TUTORAS.map((t) => [t.ID, t.NOMBRE]), tutoraId(), (v) => elegirTutora(v))),
       selectorPeldano(),
       selector('Corrección', PREGUNTAS.find((q) => q.id === 'correccion').opciones.map((o) => [o.v, o.t]), p.correccion, (v) => {
         p.correccion = v;
@@ -340,7 +342,7 @@ export function perfil(sub) {
         },
       }, 'Borrar todo')
     ),
-    h('p', { class: 'suave pequeno centrado' }, 'hi · versión 3.2')
+    h('p', { class: 'suave pequeno centrado' }, 'hi · versión 3.4')
   );
   if (sub === 'ajustes') setTimeout(() => document.getElementById('clave')?.scrollIntoView(), 50);
   return vista;
@@ -406,6 +408,16 @@ function selectorPeldano() {
   );
   sel.querySelector('select').id = 'peldano';
   return h('div', { id: 'elegir-peldano' }, sel, nota);
+}
+
+/** Automático sigue al teléfono. Se guarda en este aparato y cambia al momento (js/tema.js). */
+function selectorAspecto() {
+  const botones = [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([v, t]) =>
+    h('button', { type: 'button', 'data-aspecto': v, onclick: () => (window.hiTema.poner(v), marcar()) }, t)
+  );
+  const marcar = () => botones.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.aspecto === window.hiTema.leer())));
+  marcar();
+  return h('div', { class: 'segmentado', role: 'group', 'aria-label': 'Aspecto de la app' }, botones);
 }
 
 function selector(titulo, opciones, valor, alCambiar) {

@@ -64,7 +64,7 @@ export function charla(id) {
     s.avisoRespaldo = true;
     aviso(txt, 8000);
   });
-  const avatar = crearAvatar('grande', s.tutora);
+  const avatar = crearAvatar('escena', s.tutora);
   avatar.emocion('feliz');
   ui = { avatar };
 

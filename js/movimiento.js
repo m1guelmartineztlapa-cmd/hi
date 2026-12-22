@@ -155,13 +155,5 @@ window.addEventListener('online', mirarRed);
 window.addEventListener('offline', mirarRed);
 mirarRed();
 
-/** Aviso con botón (p. ej. «Hay una versión nueva · Actualizar»). */
-export function avisoAccion(texto, boton, fn) {
-  document.querySelector('.aviso-accion')?.remove();
-  const a = h('div', { class: 'aviso-accion', role: 'status' }, h('span', {}, texto), h('button', { type: 'button', class: 'btn-mini', onclick: () => (a.remove(), fn()) }, boton));
-  document.body.append(a);
-  setTimeout(() => a.remove(), 15000); // no se queda tapando la pantalla: al volver a abrir ya entra la versión nueva
-}
-
 // Lo que se elige con el dedo vibra un poco, como los controles del iPhone.
 document.addEventListener('click', (e) => e.isTrusted && e.target.closest && e.target.closest('.pestanas a, .opcion, .opcion-hueco, .chip-cat, .meta-op, .chip-tutora, .punto') && vibrar(), { passive: true });

@@ -9,6 +9,8 @@
 import { db, NIVELES, progresoNivel } from './store.js';
 import { h } from './util.js';
 import * as peldano from './peldano.js';
+import { segmentos } from './componentes.js';
+import { macizo } from './iconos.js';
 
 export const CHARLAS_MIN = 3;
 const recorte = (x) => Math.max(0, Math.min(100, Math.round(x)));
@@ -63,7 +65,7 @@ export function calcular(d = db()) {
     { id: 'gramatica', nombre: 'Gramática', valor: gramatica, porque: `${correcciones} correcciones en ${turnos} turnos tuyos` },
     { id: 'vocabulario', nombre: 'Vocabulario', valor: vocabulario, porque: `${ppt.toFixed(1)} palabras por turno${guardadas ? ` · usas bien ${bien} de ${guardadas} palabras guardadas` : ''}` },
     { id: 'fluidez', nombre: 'Fluidez', valor: fluidez, porque: ppm == null ? 'Aún sin medida: habla con el micrófono' : `${ppm} palabras/min${pausas ? ` · pausas largas en ${pausas} de ${flus.length} charlas` : ''}` },
-    { id: 'comprension', nombre: 'Comprensión', valor: comprension, porque: comprension == null ? 'Se mide desde esta versión: «Traducir» y «Más español»' : `${usos} ${usos === 1 ? 'ayuda' : 'ayudas'} («Traducir» / «Más español») en ${respuestas} respuestas de la tutora` },
+    { id: 'comprension', nombre: 'Comprensión', valor: comprension, porque: comprension == null ? 'Se mide en tu próxima charla' : `${usos} ${usos === 1 ? 'ayuda' : 'ayudas'} («Traducir» / «Más español») en ${respuestas} respuestas de la tutora` },
   ];
   return { ...base, pocos: false, barras, mediana, motivo: ultimaCon ? ultimaCon.resumen.motivo : '', falta: queFalta(pel, barras) };
 }
@@ -92,44 +94,34 @@ export function queFalta(pel, barras = []) {
   return l.slice(0, 3);
 }
 
-/** Tarjeta de Progreso. */
+/** Progreso: el nivel en grande, las cuatro medidas en fichas de color y lo que falta para subir. */
 export function tarjetaTuNivel(d = db()) {
   const t = calcular(d);
   const p = peldano.PELDANOS[t.peldano];
   const escalera = h('div', { class: 'peldanos-escalera', 'aria-hidden': 'true' }, [1, 2, 3, 4, 5].map((n) => h('span', { class: n <= t.peldano ? 'hecho' : '' })));
-  const lineaPeldano = h('p', { class: 'pequeno', id: 'tn-peldano' }, h('strong', {}, `Peldaño ${t.peldano} de ${peldano.TOTAL}: ${p.nombre}. `), h('span', { class: 'suave' }, p.detalle));
+  const pel = h('div', { class: 'tn-peldano' }, escalera, h('p', { id: 'tn-peldano' }, h('strong', {}, `Peldaño ${t.peldano} de ${peldano.TOTAL}: ${p.nombre}. `), h('span', { class: 'suave' }, p.detalle)));
+  const cabeza = (porque) => h('div', { class: 'tn-cabeza' }, h('h2', {}, 'Tu nivel'), h('span', { class: 'tn-nivel', id: 'tn-nivel' }, t.nivel), porque);
   if (t.pocos) {
-    return h(
-      'div',
-      { class: 'tarjeta tu-nivel', id: 'tu-nivel' },
-      h('div', { class: 'tn-cabeza' }, h('h2', {}, 'Tu nivel'), h('span', { class: 'tn-nivel' }, t.nivel)),
-      h('p', { class: 'suave', id: 'tn-pocos' }, `Después de ${CHARLAS_MIN} charlas verás tus barras (llevas ${t.charlas}).`),
-      escalera,
-      lineaPeldano
-    );
+    return h('div', { class: 'tu-nivel', id: 'tu-nivel' }, cabeza(h('p', { class: 'suave', id: 'tn-pocos' }, `Después de ${CHARLAS_MIN} charlas verás tus barras (llevas ${t.charlas}).`)), h('div', { class: 'tarjeta' }, pel));
   }
   return h(
     'div',
-    { class: 'tarjeta tu-nivel', id: 'tu-nivel' },
-    h('div', { class: 'tn-cabeza' }, h('h2', {}, 'Tu nivel'), h('span', { class: 'tn-nivel', id: 'tn-nivel' }, t.nivel)),
-    h('p', { class: 'suave pequeno', id: 'tn-porque' }, `Por qué: ${t.mediana ? `tus últimas charlas van en ${t.mediana}` : 'aún no hay nivel de tus charlas'}${t.motivo ? `. ${t.motivo}` : '.'}`),
+    { class: 'tu-nivel', id: 'tu-nivel' },
+    cabeza(h('p', { class: 'suave', id: 'tn-porque' }, `${t.mediana ? `Tus últimas charlas van en ${t.mediana}` : 'Aún no hay nivel de tus charlas'}${t.motivo ? `. ${t.motivo}` : '.'}`)),
     h(
       'ul',
       { class: 'barras-nivel' },
       t.barras.map((b) =>
         h(
           'li',
-          { class: 'barra-nivel', id: `barra-${b.id}`, dataset: { valor: b.valor == null ? '' : String(b.valor) } },
-          h('span', {}, b.nombre),
-          h('span', { class: 'bn-pista', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': b.valor == null ? '0' : String(b.valor), 'aria-label': b.nombre }, h('span', { class: 'bn-relleno', style: `width:${b.valor || 0}%` })),
-          h('span', { class: 'bn-num' }, b.valor == null ? '—' : String(b.valor)),
+          { class: 'ficha barra-nivel', id: `barra-${b.id}`, dataset: { valor: b.valor == null ? '' : String(b.valor) } },
+          h('span', { class: 'ficha-arriba' }, macizo(b.id), h('span', { class: 'bn-num' }, b.valor == null ? '—' : String(b.valor))),
+          h('strong', {}, b.nombre),
+          h('span', { class: 'bn-pista', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': b.valor == null ? '0' : String(b.valor), 'aria-label': b.nombre }, segmentos((b.valor || 0) / 100, 5)),
           h('small', {}, b.porque)
         )
       )
     ),
-    escalera,
-    lineaPeldano,
-    h('h3', {}, 'Qué te falta'),
-    h('ul', { class: 'lista-falta', id: 'tn-falta' }, t.falta.map((x) => h('li', {}, x)))
+    h('div', { class: 'tarjeta tn-falta' }, h('h3', {}, 'Para subir'), h('ul', { class: 'lista-falta', id: 'tn-falta' }, t.falta.map((x) => h('li', {}, x))), pel)
   );
 }

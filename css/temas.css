@@ -1,0 +1,53 @@
+/* hi — los dos aspectos. Aquí viven TODOS los colores que cambian entre oscuro y claro; el resto de hojas solo los nombra.
+   js/tema.js pone data-tema="oscuro" o "claro" en <html> (Perfil > Aspecto: automático, claro u oscuro).
+   Las escenas de Zuri (portada, charla, celebración y bienvenida) son de noche en los dos: por eso repiten el juego oscuro. */
+:root, .heroe-tutora, .barra-charla, .charla .escena, .celebra-fondo, .aviso, body:has(.bienvenida) {
+  color-scheme: dark;
+  --principal: #3d9dff;        /* azul de texto, avance y selección (7,3:1 sobre negro) */
+  --principal-osc: #8cc4ff;    /* azul claro para texto pequeño sobre azul oscuro */
+  --principal-claro: #0e2136;  /* superficie azul apagada */
+  --acento: #3d9dff; --acento-claro: #0e2136; --azul-medio: #3d9dff;
+  --tinta: #ffffff; --suave: #98989f; --sub: #b3b3ba; --sub-fuerte: #d0d0d6;
+  --fondo: #000000; --tarjeta: #101013; --hoja: #101013; --relleno: #1c1c20; --pieza: #202024; --burbuja: #212126;
+  --velo: 255 255 255;         /* se mezcla con transparencia: rellenos, separadores y huecos */
+  --borde: rgba(255, 255, 255, 0.10); --vacio: rgba(255, 255, 255, 0.10); --separador: rgba(255, 255, 255, 0.07);
+  --boton: #ffffff; --boton-texto: #000000;
+  --cristal: rgba(44, 44, 48, 0.72); --cristal-barra: rgba(10, 10, 12, 0.88); --pastilla: rgba(0, 0, 0, 0.62); --sombra-flota: rgba(0, 0, 0, 0.5);
+  /* color(srgb …) como los demás degradados: así la gráfica reutiliza el mismo y la primera vez no da un tirón */
+  --neutra: linear-gradient(180deg, color(srgb 0.1098 0.1059 0.1216) 0%, color(srgb 0.0471 0.0471 0.0549) 55%, color(srgb 0.0196 0.0196 0.0235) 100%);
+  --filo: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --m0: #1b1b1f; --m1: #0b0b0d; --m2: #08080a; --p0: 11%; --p1: 10%; --p2: 25%; --m-hueco: #151518; --realce: #ffffff;
+  --bien: #30d158; --bien-f: #0f3a1d; --bien-t: #5fe07f; --bien-suave: linear-gradient(180deg, color(srgb 0.0784 0.1451 0.102), color(srgb 0.051 0.102 0.0706)); --sobre-bien: #00210a;
+  --mal: #ff7d76; --mal-f: #42161a; --mal-t: #ff9d97; --casi-f: #3d2c06; --casi-t: #ffcf5c; --ojo-f: #261a08; --pista: #1d4f80;
+  --grafica: #30d158;
+}
+.aviso { --pieza: #2a2a2f; }
+.heroe-tutora, .barra-charla, .celebra-fondo, .aviso, body:has(.bienvenida) { color: var(--tinta); }
+
+/* La hoja que asoma bajo la escena de la charla sigue el aspecto de la app, no el de la escena. */
+:root { --hoja-app: #101013; --globo: #1c1c20; --globo-sombra: none; }
+
+/* Claro: página gris muy suave, tarjetas blancas y el mismo color con significado. Contrastes medidos por fase-4a/auditar.mjs. */
+html[data-tema='claro'] {
+  color-scheme: light;
+  --principal: #0a66c2; --principal-osc: #0753a0; --principal-claro: #e3f0ff;
+  --acento: #0a66c2; --acento-claro: #e3f0ff; --azul-medio: #0a66c2;
+  --tinta: #0d0d10; --suave: #62626b; --sub: #55555e; --sub-fuerte: #3c3c44;
+  --fondo: #f2f2f7; --tarjeta: #ffffff; --hoja: #ffffff; --relleno: #ececf1; --pieza: #ffffff; --burbuja: #ececf1;
+  --velo: 18 18 28;
+  --borde: rgba(18, 18, 28, 0.12); --vacio: rgba(18, 18, 28, 0.10); --separador: rgba(18, 18, 28, 0.09);
+  --boton: #0d0d10; --boton-texto: #ffffff;
+  --cristal: rgba(255, 255, 255, 0.80); --cristal-barra: rgba(249, 249, 252, 0.90); --pastilla: rgba(18, 18, 28, 0.10); --sombra-flota: rgba(18, 18, 40, 0.16);
+  --neutra: linear-gradient(180deg, color(srgb 1 1 1) 0%, color(srgb 1 1 1) 55%, color(srgb 0.9843 0.9843 0.9922) 100%);
+  --filo: inset 0 0 0 1px rgba(18, 18, 28, 0.06), 0 1px 2px rgba(18, 18, 40, 0.04), 0 8px 22px rgba(18, 18, 40, 0.05);
+  --m0: #ffffff; --m1: #ffffff; --m2: #ffffff; --p0: 8%; --p1: 13%; --p2: 30%; --m-hueco: #ffffff; --realce: #14141c;
+  --bien: #15803d; --bien-f: #dcf5e3; --bien-t: #0f6b2f; --bien-suave: linear-gradient(180deg, color(srgb 0.9255 0.9804 0.9412), color(srgb 0.8667 0.9569 0.8941)); --sobre-bien: #ffffff;
+  --mal: #b92c24; --mal-f: #fde8e6; --mal-t: #a8261f; --casi-f: #fff0cc; --casi-t: #7a5200; --ojo-f: #fff3dd; --pista: #cfe5ff;
+  --grafica: #1f9d47; --hoja-app: #ffffff; --globo: #ffffff; --globo-sombra: inset 0 0 0 1px rgba(18, 18, 28, 0.06), 0 6px 18px rgba(18, 18, 40, 0.05);
+}
+
+/* Perfil > Aspecto */
+.segmentado { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 3px; border-radius: 16px; background: rgb(var(--velo) / 0.09); }
+.segmentado button { min-height: 44px; border: 0; border-radius: 13px; background: none; color: var(--sub); font: inherit; font-size: 15px; font-weight: 600; }
+.segmentado button[aria-pressed='true'] { background: var(--boton); color: var(--boton-texto); }
+.segmentado button:active { opacity: 0.7; }

@@ -17,7 +17,7 @@ import { palabras } from './pantallas/palabras.js';
 import * as practica from './practica.js';
 import { mostrarCelebracion } from './celebracion.js';
 import { aviso } from './util.js';
-import { alMostrar, moverPastilla, pantallaEncendida, avisoAccion } from './movimiento.js';
+import { alMostrar, moverPastilla, pantallaEncendida } from './movimiento.js';
 import './hojas.js'; // fase 3B: cerrar las hojas deslizando hacia abajo
 
 const RUTAS = {
@@ -80,6 +80,7 @@ function pintar() {
   const cambiar = () => {
     raiz.replaceChildren(vista);
     raiz.dataset.ruta = nombre;
+    window.hiTema.barra();
     pestanas.hidden = !r.pestana;
     marcarPestana(r.pestana);
     window.scrollTo(0, y);
@@ -147,20 +148,42 @@ if (db().avisoRacha !== undefined && db().perfil && db().perfil.listo) {
 }
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  // Versión nueva ya descargada: se ofrece actualizar (nunca se recarga sola: podrías estar a media charla).
+  // La app se actualiza sola al abrirla o al volver a ella. Nunca a media práctica, ni con una hoja abierta o escribiendo:
+  // en ese caso espera a que estés en una de las cinco pestañas.
+  let lista = false;
+  let mirado = Date.now();
+  const enPestana = () => !!(RUTAS[raiz.dataset.ruta] || {}).pestana && !PRACTICAS.includes(raiz.dataset.ruta);
+  const ocupada = () => document.querySelector('.hoja-fondo, .celebra-fondo') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+  const actualizar = () => {
+    if (!lista || !enPestana() || ocupada()) return;
+    lista = false;
+    sessionStorage.setItem('hi.actualizada', '1');
+    location.reload();
+  };
+  window.addEventListener('hashchange', () => setTimeout(actualizar, 600));
+  if (sessionStorage.getItem('hi.actualizada')) {
+    sessionStorage.removeItem('hi.actualizada');
+    setTimeout(() => aviso('hi se actualizó. Ya tienes lo último.', 3500), 500);
+  }
   navigator.serviceWorker
     .register('./sw.js')
-    .then((reg) =>
+    .then((reg) => {
+      // El iPhone suele conservar la app abierta de fondo: al volver, se pregunta si hay algo nuevo (como mucho cada 30 min).
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        actualizar();
+        if (Date.now() - mirado > 30 * 60e3) (mirado = Date.now()), reg.update().catch(() => {});
+      });
       reg.addEventListener('updatefound', () => {
         const nuevo = reg.installing;
         if (!nuevo || !navigator.serviceWorker.controller) return;
         nuevo.addEventListener('statechange', () => {
           if (nuevo.state !== 'activated') return;
-          const ofrecer = () => (PRACTICAS.includes(raiz.dataset.ruta) ? window.addEventListener('hashchange', () => setTimeout(ofrecer, 600), { once: true }) : avisoAccion('Hay una versión nueva', 'Actualizar', () => location.reload()));
-          ofrecer();
+          lista = true;
+          actualizar();
         });
-      })
-    )
+      });
+    })
     .catch(() => {});
 }
 

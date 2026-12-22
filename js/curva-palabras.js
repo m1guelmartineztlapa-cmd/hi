@@ -37,7 +37,7 @@ const svg = (tag, attrs = {}) => {
 const fechaCorta = (f) => new Date(`${f}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 
 /** La tarjeta: número grande de hoy, total y la curva (tocar o pasar el dedo muestra el día). */
-export function tarjetaPalabrasHoy() {
+export function tarjetaPalabrasHoy(pie) {
   const serie = seriePalabras();
   const hoy = serie[serie.length - 1];
   const semana = serie.slice(-7).reduce((t, d) => t + d.nuevas, 0);
@@ -54,11 +54,12 @@ export function tarjetaPalabrasHoy() {
     )
   );
   if (!hoy.total) {
-    caja.append(h('p', { class: 'suave pequeno' }, 'Aquí verás cómo crecen. La tutora guarda las palabras nuevas que aparecen en tus charlas y lecciones.'));
+    caja.append(h('p', { class: 'suave pequeno' }, 'Habla un rato y aquí verás cómo crecen.'));
+    if (pie) caja.append(pie);
     return caja;
   }
   caja.append(curva(serie));
-  caja.append(h('small', { class: 'suave pequeno ph-nota' }, 'Cuenta las palabras que se guardan en «Mis palabras» el día que llegan.'));
+  if (pie) caja.append(pie);
   return caja;
 }
 

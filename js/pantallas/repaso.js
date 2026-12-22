@@ -11,6 +11,7 @@ import { alinear } from '../pronunciacion.js';
 import { fraseColoreada, botonEscucharme } from '../ui-pronunciacion.js';
 import { pendientes, registrar, vocabPendiente } from '../repaso.js';
 import { icono } from '../iconos.js';
+import { comenta, fraseRepaso, VACIO } from '../anfitriona.js';
 import { ir } from '../app.js';
 
 let r = null;
@@ -46,6 +47,7 @@ export function repaso(param) {
   );
   if (!r.items.length) {
     ui.cuerpo.append(
+      comenta(VACIO.repaso),
       h('div', { class: 'tarjeta', id: 'repaso-vacio' }, h('h2', {}, todas ? 'No hay palabras por repasar' : 'Nada que repasar hoy'), h('p', { class: 'suave' }, todas ? 'Todas tus palabras están dominadas o aún no guardas ninguna. Las nuevas salen de tus charlas.' : 'Tus errores y palabras vuelven solos cuando toca (a 1, 3, 7 y 14 días). Hoy, a charlar.')),
       h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir(volver) }, 'Volver')
     );
@@ -194,6 +196,7 @@ function final() {
   const rs = r.resultados;
   const bien = rs.filter((x) => x.bien).length;
   ui.cuerpo.replaceChildren(
+    comenta(fraseRepaso(bien, rs.length), { emocion: bien ? 'feliz' : 'neutral' }),
     h('div', { class: 'tarjeta', id: 'final-repaso' }, h('h2', {}, `${bien} de ${rs.length} bien`), h(
       'ul',
       { class: 'lista-simple' },

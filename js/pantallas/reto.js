@@ -14,6 +14,7 @@ import { alinear, paraPracticar } from '../pronunciacion.js';
 import { pronunciacionDe, botonEscucharme } from '../ui-pronunciacion.js';
 import { tarjetaFluidez } from './resumen.js';
 import { icono } from '../iconos.js';
+import { comenta } from '../anfitriona.js';
 import { ir } from '../app.js';
 
 // Temas propios, fáciles para A1-A2 (en inglés lo que se dice; en español la ayuda).
@@ -76,7 +77,7 @@ export function reto() {
 function pintarElegir() {
   const tema = r.tema;
   ui.cuerpo.replaceChildren(
-    h('p', { class: 'suave' }, 'Habla sin parar sobre el tema. No importa equivocarte: lo que medimos es que sigas hablando.'),
+    comenta('Habla sin parar. Equivocarse vale; quedarse callado, no tanto. En la radio eso cuesta caro.'),
     h(
       'div',
       { class: 'tarjeta tema-reto', id: 'tema-reto' },

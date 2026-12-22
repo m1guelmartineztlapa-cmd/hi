@@ -3,7 +3,7 @@ import { h, aviso } from '../util.js';
 import { PREGUNTAS, armarPlan } from '../datos.js';
 import { db, guardar, guardarPerfil, leerClave, guardarClave } from '../store.js';
 import { probarClave } from '../gemini.js';
-import { Avatar } from '../avatar.js';
+import { crearAvatar } from '../avatar.js';
 import { ir } from '../app.js';
 import { cambiarMeta } from '../rutina.js';
 import { entradaImportar } from './perfil.js';
@@ -13,19 +13,22 @@ let borrador = {};
 
 export function bienvenida() {
   borrador = { ...(db().perfil || {}) };
-  const eva = new Avatar('grande');
-  eva.emocion('feliz');
+  const zuri = crearAvatar('escena', 'zuri');
+  setTimeout(() => zuri.gesto('saludar'), 700);
   const archivo = entradaImportar();
   return h(
     'section',
     { class: 'pantalla centrada bienvenida' },
-    h('img', { class: 'marca-icono', src: 'icons/icon.svg', alt: 'hi', width: 84, height: 84 }),
-    eva.el,
-    h('h1', {}, 'Practica inglés hablando'),
-    h('p', { class: 'suave' }, 'Soy Eva. Conversamos en inglés, te corrijo en español y llevamos tu progreso. Todo se guarda en este dispositivo.'),
-    h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/cuestionario/1') }, 'Empezar'),
-    archivo,
-    h('button', { class: 'btn btn-texto btn-ancho', id: 'importar-inicio', onclick: () => archivo.click() }, 'Ya tengo un respaldo: importarlo')
+    h('div', { class: 'zuri-saluda' }, zuri.el),
+    h(
+      'div',
+      { class: 'bienvenida-texto' },
+      h('h1', {}, 'Aprende inglés hablando conmigo'),
+      h('p', { class: 'suave' }, 'Soy Zuri. De noche trabajo en la radio y de día te corrijo sin prisa. Tú hablas, yo escucho; todo se queda en este teléfono.'),
+      h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/cuestionario/1') }, 'Empezar'),
+      archivo,
+      h('button', { class: 'btn btn-texto btn-ancho', id: 'importar-inicio', onclick: () => archivo.click() }, 'Ya tengo un respaldo: importarlo')
+    )
   );
 }
 
@@ -60,7 +63,7 @@ export function cuestionario(num) {
       'section',
       { class: 'pantalla cuestionario' },
       barraCuestionario(i, total),
-      h('h1', {}, p.titulo),
+      preguntaZuri(p.titulo),
       p.ayuda && h('p', { class: 'suave' }, p.ayuda),
       form
     );
@@ -95,12 +98,15 @@ export function cuestionario(num) {
     'section',
     { class: 'pantalla cuestionario' },
     barraCuestionario(i, total),
-    h('h1', {}, p.titulo),
+    preguntaZuri(p.titulo),
     p.ayuda && h('p', { class: 'suave' }, p.ayuda),
     h('div', { class: `opciones${p.multiple ? ' rejilla' : ''}` }, opciones),
     p.multiple && h('div', { class: 'pie-fijo' }, btnSeguir)
   );
 }
+
+/** Las preguntas las hace Zuri. */
+const preguntaZuri = (t) => h('div', { class: 'comenta pregunta' }, crearAvatar('chico', 'zuri').el, h('h1', {}, t));
 
 function barraCuestionario(i, total) {
   return h(
@@ -182,7 +188,7 @@ export function clave() {
     'section',
     { class: 'pantalla clave' },
     h('div', { class: 'barra-sup' }, h('button', { class: 'btn-icono', 'aria-label': 'Volver', onclick: () => ir('#/plan') }, '←')),
-    h('h1', {}, 'Conecta a Eva'),
+    h('h1', {}, 'Conecta a tu tutora'),
     h('p', { class: 'suave' }, 'Tu tutora usa Gemini, la IA de Google. Necesitas una clave gratis (2 minutos):'),
     h(
       'ol',

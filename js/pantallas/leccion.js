@@ -99,10 +99,10 @@ function avanzarPaso() {
 }
 
 // ---------- Tiempo y sesión (para la rutina) ----------
-function guardarTiempo() {
+function guardarTiempo(alTerminar = false) { // al terminar se guarda siempre, aunque el último tramo dure un momento
   if (!x) return;
-  const segundos = Math.round((Date.now() - x.inicio) / 1000);
-  if (segundos < 5 && !x.sesion) return;
+  const segundos = Math.max(1, Math.round((Date.now() - x.inicio) / 1000));
+  if (segundos < 5 && !x.sesion && !alTerminar) return;
   const datos = { segundos, minutos: Math.round(segundos / 60), leccion: { id: x.l.id, paso: x.av.paso } };
   if (!x.sesion) x.sesion = guardarSesion({ inicio: new Date(x.inicio).toISOString(), tipo: 'leccion', escenario: `leccion:${x.l.id}`, turnos: 0, categorias: {}, resumen: { temas: [] }, ...datos });
   else actualizarSesion(x.sesion, datos);
@@ -471,7 +471,7 @@ function final() {
   const av = yo.av;
   const turnos = av.turnos.filter((t) => t.quien === 'yo');
   const correcciones = turnos.filter((t) => t.correccion).map((t) => t.correccion);
-  guardarTiempo();
+  guardarTiempo(true);
   if (yo.sesion) actualizarSesion(yo.sesion, { turnos: turnos.length, leccion: { id: l.id, paso: 4, completa: true } });
   const siguiente = lec.terminar(l.id, { frasesBien: av.frasesBien, frasesTotal: l.frases.length, huecosBien: av.huecosBien, huecosTotal: l.huecos.length, turnos: turnos.length });
   ui.barra.querySelectorAll('.seg-paso').forEach((s) => (s.classList.remove('actual'), s.classList.add('hecho')));

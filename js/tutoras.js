@@ -4,7 +4,7 @@ import * as eva from './eva.js';
 import * as zuri from './zuri.js';
 
 export const TUTORAS = { eva, zuri };
-export const LISTA = [eva, zuri];
+export const LISTA = [zuri, eva]; // Zuri primero: es la anfitriona (fase 5)
 
 export const tutoraId = () => (db().ajustes.tutora === 'zuri' ? 'zuri' : 'eva');
 /** El módulo de la tutora (nombre, personalidad, banco de frases). */

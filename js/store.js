@@ -19,7 +19,7 @@ function vacio() {
   return {
     version: VERSION,
     perfil: null, // respuestas del cuestionario; null = primer uso
-    ajustes: { demo: false, voz: '', velocidad: 1, traduccion: false, traduccion2b: true, entradaVoz: 'telefono', tutora: 'eva' }, // entradaVoz: 'telefono' | 'audio'; tutora: 'eva' | 'zuri' (fase 2C: 'sabrina' pasa a 'zuri')
+    ajustes: { demo: false, voz: '', velocidad: 1, traduccion: false, traduccion2b: true, entradaVoz: 'telefono', tutora: 'zuri', anfitriona: true }, // entradaVoz: 'telefono' | 'audio'; tutora: 'eva' | 'zuri' (fase 2C: 'sabrina' pasa a 'zuri')
     errores: [], // {categoria, mejor, dijiste, por_que, importancia, veces, ultima}
     vocabulario: [], // {en, es, ejemplo, fecha, usada}
     pronunciacion: [], // {palabra, consejo, fecha} (se usará en la fase 2)
@@ -75,6 +75,9 @@ function ajustesMigrados(base, guardados) {
   // Fase 2C: Sabrina se retira y Zuri ocupa su lugar: quien la tenía elegida pasa a Zuri.
   // (Lo guardado en «sabrina», como sus anécdotas, se conserva tal cual; Zuri no las hereda porque contradirían su historia.)
   if (a.tutora === 'sabrina') a.tutora = 'zuri';
+  // Fase 5: Zuri pasa a ser la anfitriona. Se cambia una sola vez; después manda lo que elijas (Inicio, Hablar o Perfil).
+  // Se mira lo guardado, no «a»: «a» ya trae el valor de fábrica y el cambio no se haría nunca.
+  if (guardados && !guardados.anfitriona) (a.tutora = 'zuri'), (a.anfitriona = true);
   return a;
 }
 

@@ -60,7 +60,6 @@ a { color: var(--principal-osc); }
 /* Marca */
 .marca { font-weight: 800; font-size: 1.6rem; letter-spacing: -0.04em; color: var(--principal); }
 .marca::after { content: '.'; color: var(--acento); }
-.marca-grande { font-size: 3.4rem; }
 
 /* Botones (mínimo 44 px) */
 .btn {
@@ -141,7 +140,7 @@ a { color: var(--principal-osc); }
 /* Inicio */
 .saludo { display: flex; align-items: center; gap: 12px; margin: 8px 0 16px; }
 .globo { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 18px 18px 18px 4px; padding: 12px 14px; box-shadow: var(--sombra); }
-.btn-hablar { width: 100%; min-height: 72px; font-size: 1.3rem; border-radius: 24px; margin: 6px 0 16px; box-shadow: 0 6px 18px rgba(10, 111, 209, 0.25); }
+
 .repaso ul, .lista-simple { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 10px; }
 .repaso li { border-top: 1px solid var(--borde); padding-top: 10px; }
 .tachado { text-decoration: line-through; color: var(--mal); }
@@ -228,95 +227,13 @@ a { color: var(--principal-osc); }
 .deslizador { width: 100%; accent-color: var(--principal); min-height: 44px; }
 .peligro { border-color: #f3c6c2; }
 
-/* ---------- Avatar Eva ---------- */
+/* ---------- Avatar ---------- */
 .eva { display: inline-block; flex: none; --nivel: 0; }
-.eva svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .eva-grande { width: 150px; height: 150px; }
 .eva-chico { width: 64px; height: 64px; }
-.eva-fondo { fill: var(--acento-claro); }
-.eva-piel { fill: #e9b48c; }
-.eva-pelo { fill: #5b2a4a; }
-.eva-pinza { fill: #f2c14e; }
-.eva-arete { fill: #f2c14e; }
-.eva-ropa { fill: #14a89a; }
-.eva-cuello-ropa { fill: none; stroke: #0d7e73; stroke-width: 4; stroke-linejoin: round; }
-.eva-tinta { fill: #2a2335; }
-.eva-brillo { fill: #fff; }
-.eva-ceja { fill: none; stroke: #4a2140; stroke-width: 3.5; stroke-linecap: round; transform-box: fill-box; transform-origin: center; transition: transform 0.3s ease; }
-.eva-linea { fill: none; stroke: #2a2335; stroke-width: 4; stroke-linecap: round; }
-.eva-lengua { fill: #e8786a; }
-.eva-mejilla { fill: #f08f84; opacity: 0.45; transition: opacity 0.3s; }
-.eva-nube { fill: #fff; stroke: var(--borde); stroke-width: 2; }
-.eva-punto { fill: var(--acento); }
-.eva-chispa { fill: #f2c14e; }
-.eva-chispas { opacity: 0; transition: opacity 0.3s; transform-origin: 100px 100px; }
-
-/* Ojos y bocas: todas las variantes están dibujadas; se ve solo la activa (con fundido suave). */
-.eva [data-ojos], .eva-boca [data-forma] { opacity: 0; transition: opacity 0.12s ease; }
-.eva[data-ojos='abiertos'] [data-ojos='abiertos'],
-.eva[data-ojos='cerrados'] [data-ojos='cerrados'],
-.eva[data-ojos='guino'] [data-ojos='guino'] { opacity: 1; }
-.eva[data-boca='sonrisa'] [data-forma='sonrisa'],
-.eva[data-boca='sonrisa-grande'] [data-forma='sonrisa-grande'],
-.eva[data-boca='risa'] [data-forma='risa'],
-.eva[data-boca='o'] [data-forma='o'],
-.eva[data-boca='torcida'] [data-forma='torcida'],
-.eva[data-boca='pensando'] [data-forma='pensando'],
-.eva[data-boca='media'] [data-forma='media'],
-.eva[data-boca='abierta'] [data-forma='abierta'] { opacity: 1; }
-.eva[data-estado='hablando'] .eva-boca [data-forma] { transition-duration: 0.05s; }
-
-.eva-ojo { transform-box: fill-box; transform-origin: center; transition: transform 0.07s; }
-.eva.parpadea .eva-ojo { transform: scaleY(0.1); }
-.eva-ojos, .eva-cabeza, .eva-cuerpo { transition: transform 0.35s ease; }
-.eva-cabeza { transform-origin: 100px 150px; }
-.eva-cuerpo { transform-origin: 100px 200px; animation: respira 4.2s ease-in-out infinite; }
-@keyframes respira { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.018); } }
-
-/* Emociones */
-.eva[data-emocion='feliz'] .eva-mejilla, .eva[data-emocion='risa'] .eva-mejilla, .eva[data-emocion='celebrando'] .eva-mejilla { opacity: 0.75; }
-.eva[data-emocion='feliz'] .eva-ceja { transform: translateY(-1.5px); }
-.eva[data-emocion='sorprendida'] .eva-ceja { transform: translateY(-5px); }
-.eva[data-emocion='sorprendida'] .eva-ojo { transform: scale(1.15); }
-.eva[data-emocion='duda'] .eva-ceja-d { transform: translateY(-5px) rotate(-6deg); }
-.eva[data-emocion='duda'] .eva-ceja-i { transform: translateY(1px) rotate(4deg); }
-.eva[data-emocion='duda'] .eva-cabeza { transform: rotate(-5deg); }
-.eva[data-emocion='duda'] .eva-ojos { transform: translate(3px, -2px); }
-.eva[data-emocion='animo'] .eva-ceja-d { transform: translateY(-3px); }
-.eva[data-emocion='risa'] .eva-cabeza { animation: risita 0.5s ease-in-out 3; }
-.eva[data-emocion='celebrando'] .eva-chispas { opacity: 1; animation: gira 2.4s linear infinite; }
-.eva[data-emocion='celebrando'] .eva-cuerpo { animation: salta 0.7s ease-in-out 3, respira 4.2s ease-in-out 2.1s infinite; }
-.eva[data-emocion='sorprendida'] .eva-cuerpo { animation: brinco 0.4s ease-out 1, respira 4.2s ease-in-out 0.4s infinite; }
-@keyframes risita { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
-@keyframes salta { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px); } }
-@keyframes brinco { 0% { transform: translateY(0); } 40% { transform: translateY(-5px); } 100% { transform: translateY(0); } }
-@keyframes gira { from { transform: rotate(0); } to { transform: rotate(360deg); } }
-
-/* Inclinar la cabeza de vez en cuando (en reposo) */
-.eva.inclina-i .eva-cabeza { transform: rotate(-6deg); transition-duration: 0.6s; }
-.eva.inclina-d .eva-cabeza { transform: rotate(5deg); transition-duration: 0.6s; }
-
-/* Pensando */
-.eva-burbuja { opacity: 0; transition: opacity 0.2s; }
-.eva[data-estado='pensando'] .eva-burbuja { opacity: 1; }
-.eva[data-estado='pensando'] .eva-punto { animation: punto 1s infinite; }
-.eva[data-estado='pensando'] .eva-punto:nth-child(3) { animation-delay: 0.15s; }
-.eva[data-estado='pensando'] .eva-punto:nth-child(4) { animation-delay: 0.3s; }
-.eva[data-estado='pensando'] .eva-ojos { transform: translate(4px, -4px); }
-
-/* Hablando: cabeceo suave */
-.eva[data-estado='hablando'] .eva-cabeza { animation: cabeceo 0.9s ease-in-out infinite; }
-/* Escuchando: asiente con el nivel del micrófono y se inclina hacia ti */
-.eva[data-estado='escuchando'] .eva-cabeza {
-  transform: rotate(calc(-3deg + var(--nivel) * 7deg)) translateY(calc(var(--nivel) * 4px));
-  transition: transform 0.12s linear;
-}
-.eva[data-estado='escuchando'] .eva-ceja { transform: translateY(-2px); }
-@keyframes cabeceo { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(-2deg) translateY(1px); } 70% { transform: rotate(2deg); } }
-@keyframes punto { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .eva-cuerpo, .eva-cabeza, .eva-chispas, .btn-mic.grabando { animation: none !important; }
+  .btn-mic.grabando { animation: none !important; }
 }
 @media (max-height: 700px) {
   .eva-grande { width: 110px; height: 110px; }
@@ -345,8 +262,7 @@ button, .btn, .pestanas a, .opcion, .chip, .btn-mic {
 }
 details.tarjeta summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 .progreso-nivel { margin: 0; font-weight: 650; }
-.nivel-inicio { padding: 12px 16px; }
-.situacion { align-items: center; }
+
 .celebracion .confeti { font-size: 3.4rem; animation: salto 0.9s ease-out 2; }
 @keyframes salto { 0% { transform: scale(0.4); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
 
@@ -391,16 +307,9 @@ details.tarjeta summary { min-height: 44px; display: flex; align-items: center; 
 
 /* Avatar: boca cerrada (labios sincronizados) y hacia dónde mira */
 .eva[data-boca='cerrada'] [data-forma='cerrada'] { opacity: 1; }
-.eva[data-mira='izq'] .eva-ojos { transform: translate(-4px, 0); }
-.eva[data-mira='der'] .eva-ojos { transform: translate(4px, 0); }
-.eva[data-mira='arriba'] .eva-ojos { transform: translate(4px, -4px); }
-.eva[data-mira='tu'] .eva-ojos { transform: none; }
 
 /* Manos: escondidas abajo; cada gesto sube la suya */
-.eva-brazo { fill: none; stroke: #e9b48c; stroke-width: 11; stroke-linecap: round; }
-.eva-manga { fill: none; stroke: #14a89a; stroke-width: 15; stroke-linecap: round; }
-.eva-dedos { fill: none; stroke: #c98d68; stroke-width: 1.4; stroke-linecap: round; }
-.eva-mano { opacity: 0; transform: translateY(70px); transition: transform 0.35s cubic-bezier(.3,1.4,.5,1), opacity 0.2s; }
+
 .eva[data-mano='ola'] [data-mano='ola'],
 .eva[data-mano='barbilla'] [data-mano='barbilla'],
 .eva[data-mano='pulgar'] [data-mano='pulgar'],
@@ -409,36 +318,16 @@ details.tarjeta summary { min-height: 44px; display: flex; align-items: center; 
 .eva[data-mano='palmas'] [data-mano='palmas'],
 .eva[data-mano='oreja'] [data-mano='oreja'],
 .eva[data-estado='pensando']:not([data-mano]) [data-mano='barbilla'] { opacity: 1; transform: none; }
-.eva-palma-ola { transform-box: fill-box; transform-origin: 50% 100%; }
-.eva[data-mano='ola'] .eva-palma-ola { animation: ola 0.45s ease-in-out infinite alternate; }
+
 @keyframes ola { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
 .eva[data-mano='arriba'] [data-mano='arriba'] { animation: festejo 0.5s ease-in-out infinite alternate; }
 @keyframes festejo { from { transform: translateY(0); } to { transform: translateY(-5px); } }
 
 /* Gestos de cabeza y cuerpo */
-.eva[data-gesto='asentir'] .eva-cabeza { animation: asiente 0.5s ease-in-out 2; }
+
 @keyframes asiente { 0%, 100% { transform: rotate(0); } 45% { transform: translateY(5px) rotate(1deg); } }
-.eva[data-gesto='reir'] .eva-cuerpo { animation: carcajada 0.22s ease-in-out 6; }
-.eva[data-gesto='reir'] .eva-mejilla { opacity: 0.8; }
-@keyframes carcajada { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-2px, -2px) rotate(-1.5deg); } 75% { transform: translate(2px, -1px) rotate(1.5deg); } }
-.eva[data-gesto='sorpresa'] .eva-ceja { transform: translateY(-6px); }
-.eva[data-gesto='sorpresa'] .eva-cuerpo { animation: brinco 0.4s ease-out 1; }
-.eva[data-gesto='duda'] .eva-hombros { transform: translateY(-5px); transition: transform 0.25s; }
-.eva[data-gesto='duda'] .eva-cabeza { transform: rotate(-7deg); }
-.eva[data-gesto='atento'] .eva-cuerpo { animation: none; transform: scale(1.05) translateY(2px); }
-.eva[data-gesto='atento'] .eva-cabeza { transform: rotate(6deg); }
-.eva[data-gesto='celebrar'] .eva-chispas { opacity: 1; animation: gira 2.4s linear infinite; }
-.eva[data-gesto='celebrar'] .eva-cuerpo { animation: salta 0.55s ease-in-out 4; }
-.eva[data-gesto='pulgar'] .eva-cabeza { transform: rotate(-4deg); }
-.eva[data-gesto='despedirse'] .eva-cabeza { transform: rotate(5deg); }
-.eva[data-gesto='saludar'] .eva-cabeza { transform: rotate(4deg); }
+
 /* Escuchando: se inclina hacia ti (además de asentir con tu voz) */
-.eva[data-estado='escuchando'] .eva-cuerpo { animation: none; transform: scale(1.03) translateY(1px); transition: transform 0.4s; }
-.eva-hombros { transition: transform 0.25s; }
-.eva-chico .eva-mano { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  .eva-palma-ola, .eva-mano, .eva-cuerpo { animation: none !important; }
-}
 
 /* Frase del día */
 .frase-dia {
@@ -464,10 +353,6 @@ details.tarjeta summary { min-height: 44px; display: flex; align-items: center; 
 .aclaracion-local { align-self: flex-end; max-width: 84%; background: var(--principal-claro); border: 1px solid var(--borde); border-radius: 12px; padding: 6px 10px; font-size: 0.85rem; color: var(--tinta); }
 
 /* Gesto «ceja levantada» (ironía): una ceja muy arriba, la otra baja, cabeza ladeada. */
-.eva[data-gesto='ceja'] .eva-ceja-d { transform: translateY(-10px) rotate(-16deg); }
-.eva[data-gesto='ceja'] .eva-ojo:not(.eva-ojo-d) { transform: scaleY(0.55); }
-.eva[data-gesto='ceja'] .eva-ceja-i { transform: translateY(3px) rotate(8deg); }
-.eva[data-gesto='ceja'] .eva-cabeza { transform: rotate(-4deg); }
 
 /* Fase 1.5: bucle «dilo», destello, retos, texto al ritmo de la voz y tutora */
 .pal { transition: opacity 0.12s; }
@@ -490,7 +375,7 @@ details.tarjeta summary { min-height: 44px; display: flex; align-items: center; 
 .chip-tutora { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; padding: 8px 12px; margin: 0 0 12px; box-shadow: var(--sombra); cursor: pointer; font: inherit; color: inherit; }
 .chip-tutora .eva-chico { width: 48px; height: 48px; }
 .chip-tutora > span:nth-child(2) { flex: 1; }
-.chip-cambiar { font-size: 0.85rem; font-weight: 700; color: var(--principal); white-space: nowrap; }
+
 .en-vivo strong { font-size: 1.05rem; }
 
 /* ======================================================================
@@ -522,8 +407,8 @@ body {
 /* Títulos grandes de iOS */
 .titulo-grande { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin: 6px 0 2px; }
 .subtitulo { margin: 0 0 16px; color: var(--suave); font-size: 1.02rem; }
-.titulo-seccion { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 2px 10px; }
-.titulo-seccion h2, .titulo-seccion-solo { font-size: 1.3rem; font-weight: 750; letter-spacing: -0.01em; margin: 0; }
+
+.titulo-seccion-solo { font-size: 1.3rem; font-weight: 750; letter-spacing: -0.01em; margin: 0; }
 .titulo-seccion-solo { margin: 24px 2px 10px; }
 .enlace { border: 0; background: none; color: var(--principal); font-weight: 600; font-size: 1rem; min-height: 44px; padding: 0 2px; }
 
@@ -538,13 +423,7 @@ body {
 .pestanas a.activa .pestana-icono svg * { stroke-width: 2.4; }
 
 /* Inicio */
-.barra-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 6px; }
-.pildora {
-  display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 12px; border-radius: 999px;
-  background: var(--tarjeta); box-shadow: var(--sombra); font-weight: 700; font-size: 0.92rem;
-}
-.fila-pildoras { display: inline-flex; align-items: center; gap: 6px; }
-.marca-chica { font-size: 1.35rem; }
+
 .heroe-tutora {
   position: relative; border-radius: 28px; padding: 18px 18px 14px; margin: 4px 0 14px; color: #fff; text-align: center;
   background: radial-gradient(120% 80% at 50% 0%, var(--noche-3) 0%, var(--noche-2) 45%, var(--noche-1) 100%);
@@ -565,33 +444,20 @@ body {
 .punto { width: 28px; height: 28px; border: 0; background: none; padding: 0; position: relative; }
 .punto::after { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: rgba(255, 255, 255, 0.4); transition: width 0.2s; }
 .punto.activo::after { background: #fff; width: 18px; margin-left: -9px; border-radius: 4px; }
-.meta-hoy { display: flex; align-items: center; gap: 14px; }
-.anillo {
-  --lleno: 0; width: 58px; height: 58px; border-radius: 50%; flex: none; display: grid; place-items: center;
-  background: conic-gradient(var(--principal) calc(var(--lleno) * 1%), var(--vacio) 0);
-}
-.anillo span { width: 44px; height: 44px; border-radius: 50%; background: var(--tarjeta); display: grid; place-items: center; font-weight: 800; }
-.meta-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.meta-texto .progreso-nivel { font-weight: 500; color: var(--suave); font-size: 0.9rem; }
+
 .carrusel {
   display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 10px;
   scrollbar-width: none; -webkit-overflow-scrolling: touch;
 }
 .carrusel::-webkit-scrollbar { display: none; }
-.mini-escenario {
-  flex: 0 0 146px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
-  margin: 0; padding: 14px; min-height: 150px; border: 0;
-}
-.mini-escenario strong { font-size: 0.98rem; line-height: 1.25; }
-.emoji-circulo { width: 44px; height: 44px; border-radius: 14px; background: var(--relleno); display: grid; place-items: center; font-size: 1.4rem; margin-bottom: 6px; flex: none; }
+
 .categoria { text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.66rem; font-weight: 700; color: var(--suave); }
 .duracion { display: inline-flex; align-items: center; gap: 3px; color: var(--suave); font-size: 0.78rem; margin-top: auto; padding-top: 6px; }
 .duracion .ico { width: 14px; height: 14px; }
 
 /* Hablar */
 .chip-tutora { border: 0; box-shadow: var(--sombra); border-radius: 16px; min-height: 64px; }
-.chip-cambiar { display: inline-flex; align-items: center; gap: 4px; }
-.chip-cambiar .ico { width: 18px; height: 18px; }
+
 .escenario.libre.heroe-libre {
   position: relative; display: flex; align-items: center; gap: 10px; color: #fff; border: 0; min-height: 132px; padding: 18px 16px;
   border-radius: 24px; background: radial-gradient(130% 120% at 100% 0%, var(--noche-3) 0%, var(--noche-2) 45%, var(--noche-1) 100%);
@@ -615,7 +481,7 @@ body {
 }
 .objetivo-corto { -webkit-line-clamp: 2; margin-top: 2px; }
 .celda .roles { -webkit-line-clamp: 1; color: var(--acento); font-weight: 600; margin-top: 2px; }
-.pie-celda { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: auto; }
+
 .ico-flecha { width: 18px; height: 18px; color: #9aa3ad; }
 
 /* Charla: videollamada */
@@ -734,10 +600,10 @@ body {
 .pasos-rutina { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .paso-boton { width: 100%; display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(0, 0, 0, 0.08); background: #fff; color: var(--tinta); font: inherit; cursor: pointer; }
 .paso-texto { display: grid; gap: 2px; }
-.paso-num { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: rgba(0, 0, 0, 0.06); }
+
 .paso-min { font-size: 0.85rem; font-variant-numeric: tabular-nums; color: var(--suave, #667); }
 .paso-rutina.siguiente .paso-boton { border-color: var(--principal); box-shadow: 0 0 0 2px rgba(10, 111, 209, 0.15); }
-.paso-rutina.hecho .paso-num { background: #22c55e; color: #fff; }
+
 .paso-rutina.hecho .paso-texto strong { text-decoration: line-through; opacity: 0.7; }
 .repaso .tachado { text-decoration: line-through; color: #b91c1c; margin: 0; }
 .repaso .bien { color: #15803d; font-weight: 600; margin: 0; }
@@ -751,7 +617,7 @@ body {
   font-family: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   background: var(--fondo); color: var(--tinta); letter-spacing: 0;
 }
-h1, h2, h3, .titulo-grande, .titulo-seccion h2, .titulo-seccion-solo, .dato-num { font-weight: 800; letter-spacing: -0.01em; }
+h1, h2, h3, .titulo-grande, .titulo-seccion-solo, .dato-num { font-weight: 800; letter-spacing: -0.01em; }
 .titulo-grande { font-weight: 900; }
 a { color: var(--principal); }
 .marca { color: var(--tinta); font-weight: 900; }
@@ -781,14 +647,12 @@ a { color: var(--principal); }
 .nota { background: var(--principal-claro); }
 .etiqueta-demo { background: var(--principal-claro); color: var(--principal-osc); }
 .aviso { background: var(--tinta); border-radius: 16px; font-weight: 600; }
-.pildora { background: #fff; border: 2px solid var(--borde); box-shadow: none; font-weight: 800; min-height: 36px; }
-button.pildora { font: inherit; font-weight: 800; color: var(--tinta); cursor: pointer; }
+
 .progreso-lleno { background: var(--principal); }
 .btn-dur.activa { background: var(--principal); border-color: var(--principal); }
 .paso-boton { border: 2px solid var(--borde); border-radius: 16px; }
 .paso-rutina.siguiente .paso-boton { border-color: var(--principal); box-shadow: 0 3px 0 var(--principal); }
-.paso-num { background: var(--relleno); }
-.paso-rutina.hecho .paso-num { background: var(--bien); }
+
 .rutina-hecha { color: var(--bien); }
 .interruptor input[type='checkbox']:checked { background: var(--principal); }
 
@@ -803,10 +667,7 @@ button.pildora { font: inherit; font-weight: 800; color: var(--tinta); cursor: p
 
 /* Inicio */
 .inicio .titulo-grande { margin-bottom: 12px; }
-.meta-hoy { display: flex; align-items: center; gap: 16px; padding: 14px 16px; background: var(--principal-claro); border-color: transparent; }
-.meta-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.meta-texto strong { font-size: 1.15rem; font-weight: 800; }
-.meta-texto .progreso-nivel { margin-top: 4px; font-weight: 600; color: var(--suave); font-size: 0.85rem; }
+
 .heroe-tutora { color: var(--tinta); border-radius: 24px; box-shadow: none; border: 2px solid var(--borde);
   background: radial-gradient(120% 80% at 50% 0%, var(--noche-3) 0%, var(--noche-2) 55%, var(--noche-1) 100%); }
 .heroe-nombre span { color: var(--suave); }
@@ -817,18 +678,6 @@ button.pildora { font: inherit; font-weight: 800; color: var(--tinta); cursor: p
 .punto.activo::after { background: var(--tinta); }
 
 /* Anillo de la meta (SVG) */
-.anillo-meta { position: relative; flex: none; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; color: var(--tinta); border-radius: 50%; }
-.anillo-grande { width: 104px; height: 104px; }
-.anillo-chico { width: 76px; height: 76px; }
-.anillo-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.anillo-fondo { fill: #fff; stroke: var(--vacio); stroke-width: 10; }
-.anillo-lleno { fill: none; stroke: var(--principal); stroke-width: 10; stroke-linecap: round; transition: stroke-dasharray 0.4s ease; }
-.anillo-meta.logrado .anillo-lleno { stroke: var(--principal); }
-.anillo-texto { position: relative; display: flex; flex-direction: column; align-items: center; line-height: 1; }
-.anillo-min { font-size: 1.7rem; font-weight: 900; }
-.anillo-chico .anillo-min { font-size: 1.25rem; }
-.anillo-meta-txt { font-size: 0.72rem; font-weight: 700; color: var(--suave); margin-top: 3px; }
-.anillo-meta:active { transform: scale(0.97); }
 
 /* Hoja de abajo (meta diaria) */
 .hoja-fondo { position: fixed; inset: 0; z-index: 60; background: rgba(17, 20, 24, 0.35); display: flex; align-items: flex-end; justify-content: center; animation: aparece 0.16s ease-out; }
@@ -847,37 +696,9 @@ button.pildora { font: inherit; font-weight: 800; color: var(--tinta); cursor: p
 @keyframes sube { from { transform: translateY(40px); } to { transform: none; } }
 
 /* El año en puntos */
-.anio-puntos { display: block; text-align: left; }
-.anio-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.anio-titulo { margin: 0 0 10px; font-size: 0.95rem; color: var(--suave); line-height: 1.35; }
-.anio-titulo strong { color: var(--tinta); font-size: 1.05rem; }
-.anio-rejilla { display: grid; grid-template-columns: repeat(21, 1fr); gap: 4px; }
-.anio-rejilla .dia { aspect-ratio: 1; width: 100%; padding: 0; border: 0; border-radius: 50%; background: #eef1f5; display: block; }
-.anio-rejilla .dia.logrado { background: var(--principal); }
-.anio-rejilla .dia.hoy { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--tinta); }
-.anio-rejilla button.dia { cursor: pointer; min-height: 0; }
-.anio-rejilla .dia.tocado { outline: 2px solid var(--azul-medio); outline-offset: 1px; }
-.anio-puntos.pequeno { padding: 12px 14px; cursor: pointer; font: inherit; color: inherit; background: #fff; }
-.anio-puntos.pequeno .anio-titulo { font-size: 0.82rem; margin-bottom: 8px; }
-.anio-puntos.pequeno .anio-rejilla { grid-template-columns: repeat(31, 1fr); gap: 2.5px; }
-.anio-puntos.pequeno .dia.hoy { box-shadow: 0 0 0 1.5px var(--tinta); }
-.anio-info { margin: 10px 0 0; min-height: 1.4em; font-size: 0.9rem; font-weight: 600; }
-.anio-flechas { display: flex; gap: 6px; flex: none; }
-.btn-flecha { width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--borde); background: #fff; font-size: 1.3rem; font-weight: 800; color: var(--tinta); line-height: 1; cursor: pointer; }
-.btn-flecha:disabled { opacity: 0.35; cursor: default; }
 
 /* Progreso */
-.hoy-progreso { display: flex; align-items: center; gap: 16px; background: var(--principal-claro); border-color: transparent; }
-.hoy-texto h2 { margin: 0 0 2px; font-size: 1.3rem; }
-.hoy-texto p { margin: 0 0 4px; }
-.semana-fila { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.semana-dia { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.semana-min { font-size: 0.78rem; font-weight: 800; min-height: 1.1em; }
-.semana-barra { width: 100%; max-width: 30px; height: 64px; border-radius: 10px; background: #eef1f5; display: flex; align-items: flex-end; overflow: hidden; }
-.semana-barra span { width: 100%; background: var(--azul-medio); border-radius: 10px; }
-.semana-dia.logrado .semana-barra span { background: var(--principal); }
-.semana-nombre { font-size: 0.75rem; font-weight: 700; color: var(--suave); }
-.semana-dia.hoy .semana-nombre { color: var(--tinta); text-decoration: underline 2px; text-underline-offset: 3px; }
+
 .dato .dato-num { font-size: 1.45rem; }
 
 /* Perfil */
@@ -886,14 +707,14 @@ button.pildora { font: inherit; font-weight: 800; color: var(--tinta); cursor: p
 
 /* Hablar */
 .chip-tutora { border: 2px solid var(--borde); box-shadow: none; }
-.chip-cambiar { color: var(--principal); }
+
 .escenario.libre.heroe-libre { color: var(--tinta); box-shadow: none; border: 2px solid var(--borde);
   background: radial-gradient(130% 120% at 100% 0%, var(--noche-3) 0%, var(--noche-2) 55%, var(--noche-1) 100%); }
 .heroe-libre-texto small { color: var(--suave); }
 .mic-redondo { background: var(--principal); color: #fff; box-shadow: 0 3px 0 var(--principal-osc); }
-.escenario.celda, .reto-tarjeta, .mini-escenario { box-shadow: 0 3px 0 var(--borde); transition: transform 0.08s, box-shadow 0.08s; }
-.escenario.celda:active, .reto-tarjeta:active, .mini-escenario:active { transform: translateY(3px); box-shadow: none; }
-.emoji-circulo { background: var(--principal-claro); }
+.escenario.celda, .reto-tarjeta{ box-shadow: 0 3px 0 var(--borde); transition: transform 0.08s, box-shadow 0.08s; }
+.escenario.celda:active, .reto-tarjeta:active{ transform: translateY(3px); box-shadow: none; }
+
 .celda .roles { color: var(--principal); }
 .duracion { font-weight: 700; }
 
@@ -922,7 +743,7 @@ button.pildora { font: inherit; font-weight: 800; color: var(--tinta); cursor: p
 .celebra-fondo { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(230, 244, 255, 0.97); animation: aparece 0.18s ease-out; }
 .confeti-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .celebra-caja { position: relative; width: 100%; max-width: 380px; text-align: center; background: #fff; border: 2px solid var(--borde); border-radius: 28px; padding: 26px 22px 22px; }
-.celebra-medalla { font-size: 3.6rem; line-height: 1; animation: salto 0.7s ease-out 1; }
+
 .celebra-caja h1 { font-size: 1.8rem; font-weight: 900; margin: 10px 0 6px; }
 .celebra-min { margin: 0 0 14px; color: var(--suave); font-weight: 600; }
 .celebra-racha { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.05rem; background: var(--principal-claro); border-radius: 999px; padding: 8px 16px; }
@@ -932,12 +753,12 @@ button.pildora { font: inherit; font-weight: 800; color: var(--tinta); cursor: p
 .celebra-record { margin: 12px 0 0; font-weight: 900; font-size: 1.15rem; color: var(--principal); }
 
 @media (prefers-reduced-motion: reduce) {
-  .pantalla.entra, .hoja-fondo, .hoja, .celebra-fondo, .celebra-medalla, .celebra-racha-num.sube { animation: none !important; }
-  .btn, .btn-heroe, .btn-mic, .meta-op, .anillo-lleno, .escenario.celda, .reto-tarjeta { transition: none !important; }
+  .pantalla.entra, .hoja-fondo, .hoja, .celebra-fondo, .celebra-racha-num.sube { animation: none !important; }
+  .btn, .btn-heroe, .btn-mic, .meta-op, .escenario.celda, .reto-tarjeta { transition: none !important; }
   .hoja-fondo.saliendo { transition: none; }
 }
 .btn:focus { outline: none; }
-.btn:focus-visible, .meta-op:focus-visible, .anillo-meta:focus-visible, .dia:focus-visible { outline: 3px solid var(--azul-medio); outline-offset: 2px; }
+.btn:focus-visible, .meta-op:focus-visible, .dia:focus-visible { outline: 3px solid var(--azul-medio); outline-offset: 2px; }
 
 /* Fase 2B: escalera de español */
 .btn-mas-espanol { display: block; margin: 0 auto 8px; color: var(--principal); border: 1px solid var(--borde); background: #fff; font-weight: 700; }
@@ -949,7 +770,7 @@ button.pildora { font: inherit; font-weight: 800; color: var(--tinta); cursor: p
 .barras-nivel { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
 .barra-nivel { display: grid; grid-template-columns: 7.2em 1fr 2.6em; align-items: center; gap: 8px; font-size: 0.9rem; }
 .barra-nivel .bn-pista { display: block; height: 12px; border-radius: 999px; background: var(--vacio); overflow: hidden; }
-.barra-nivel .bn-relleno { display: block; height: 100%; border-radius: 999px; background: var(--principal); }
+
 .barra-nivel .bn-num { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
 .barra-nivel small { grid-column: 1 / -1; color: var(--suave); font-size: 0.75rem; margin-top: -6px; }
 .peldanos-escalera { display: flex; gap: 4px; margin: 8px 0 4px; }
@@ -1045,7 +866,7 @@ body { font-size: 17px; line-height: 1.38; }
 .cp-valor { font-size: 12px; font-weight: 700; fill: var(--tinta); }
 .cp-fecha { font-size: 11px; fill: var(--suave); }
 .cp-etiqueta { position: absolute; top: -6px; transform: translateX(-50%); background: var(--tinta); color: #fff; font-size: 0.75rem; font-weight: 600; padding: 3px 8px; border-radius: 8px; white-space: nowrap; pointer-events: none; }
-.ph-nota { display: block; margin-top: 4px; }
+
 .solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
 /* Modo videollamada en la charla: la tutora grande, su frase como subtítulo y la conversación en un panel que se baja. */
 .asa-panel, .subtitulo-video { display: none; }

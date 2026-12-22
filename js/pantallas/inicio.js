@@ -1,17 +1,17 @@
-// Inicio (fase 2A): nivel, racha y el anillo de la meta arriba; la tutora con «Hablar ahora» a un toque
-// (se cambia deslizando o con los puntos); «Tu práctica de hoy»; el año en puntos en pequeño; el repaso.
-import { h, aviso } from '../util.js';
+// Inicio (fase 5): la tutora en grande con «Hablar ahora», los minutos de hoy y la práctica del día en tarjetas de color.
+// La tutora se cambia deslizando o con los puntos. Sin adornos que no ayuden a decidir qué hacer ahora.
+import { h, aviso, hoyLocal } from '../util.js';
 import { db, rachaActual, erroresTop, modoDemo, guardarPerfil, apodo } from '../store.js';
-import { anilloMeta, anioEnPuntos, hoyEnMeta } from '../componentes.js';
-import { Avatar, crearAvatar } from '../avatar.js';
+import { barraMeta, hoyEnMeta, fechaLarga, segmentos, tiraDias } from '../componentes.js';
+import { crearAvatar } from '../avatar.js';
 import { ir } from '../app.js';
 import { desbloquear } from '../voz.js';
-import { lineaProgreso } from './resumen.js';
 import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js';
-import { icono } from '../iconos.js';
+import { icono, macizo } from '../iconos.js';
 import { estadoHoy } from '../rutina.js';
 import { escenario } from '../datos.js';
 import { carrusel, entrarDeLado } from '../movimiento.js';
+import { fraseInicio } from '../anfitriona.js';
 
 function saludo() {
   const hora = new Date().getHours();
@@ -19,64 +19,27 @@ function saludo() {
 }
 
 export function inicio() {
-  const racha = rachaActual();
-  const repaso = erroresTop(3);
+  const repaso = erroresTop(2);
   const nombre = apodo();
-  const { min, meta } = hoyEnMeta();
-  const repintar = () => ir('#/inicio');
-
   return h(
     'section',
     { class: 'pantalla inicio' },
     h(
       'header',
-      { class: 'barra-top' },
-      h('span', { class: 'pildora', id: 'nivel-pill', title: 'Tu nivel' }, db().perfil.nivel || 'A1'),
-      h('span', { class: 'marca marca-chica' }, 'hi'),
-      h(
-        'span',
-        { class: 'fila-pildoras' },
-        modoDemo() && h('span', { class: 'etiqueta-demo' }, 'Demo'),
-        h('button', { type: 'button', class: 'pildora racha', id: 'racha', onclick: () => ir('#/progreso'), 'aria-label': `${racha} ${racha === 1 ? 'día seguido' : 'días seguidos'} con tu meta` }, icono('racha'), ` ${racha}`)
-      )
-    ),
-    h('h1', { class: 'titulo-grande' }, `${saludo()}${nombre ? `, ${nombre}` : ''}`),
-    // Fase 2A: la meta de hoy arriba, con el anillo (tocarlo cambia la meta).
-    h(
-      'div',
-      { class: 'tarjeta meta-hoy' },
-      anilloMeta({ alCambiar: repintar }),
-      h(
-        'div',
-        { class: 'meta-texto' },
-        h('strong', {}, min >= meta ? '¡Meta de hoy cumplida!' : min ? `Llevas ${min} de ${meta} min` : `Tu meta: ${meta} min al día`),
-        h('small', { class: 'suave' }, min >= meta ? 'Lo que sumes ahora también cuenta.' : 'Cuenta el tiempo en charla, reto y repaso.'),
-        h('div', { id: 'nivel' }, lineaProgreso())
-      )
+      { class: 'cabeza' },
+      h('p', { class: 'cabeza-fecha' }, fechaLarga(hoyLocal()), modoDemo() && h('span', { class: 'etiqueta-demo' }, 'Demo')),
+      h('button', { type: 'button', class: 'cabeza-nivel', id: 'nivel-pill', onclick: () => ir('#/progreso'), 'aria-label': `Tu nivel: ${db().perfil.nivel || 'A1'}. Ver progreso` }, db().perfil.nivel || 'A1'),
+      h('h1', { class: 'titulo-grande' }, `${saludo()}${nombre ? `, ${nombre}` : ''}`)
     ),
     tarjetaApodo(),
     heroeTutora(),
     tarjetaRutina(),
-    anioEnPuntos({ pequeno: true, alTocar: () => ir('#/progreso') }),
     repaso.length > 0 &&
       h(
-        'div',
-        { class: 'tarjeta repaso', id: 'repaso' },
-        h('h3', {}, 'Tus errores más repetidos'),
-        h('p', { class: 'suave pequeno' }, `${tutora().NOMBRE} te los hará practicar.`),
-        h(
-          'ul',
-          {},
-          repaso.map((e) =>
-            h(
-              'li',
-              {},
-              h('div', { class: 'tachado' }, e.dijiste),
-              h('div', { class: 'bien' }, e.mejor),
-              h('small', { class: 'suave' }, `${e.categoria} · ${e.veces} ${e.veces === 1 ? 'vez' : 'veces'}`)
-            )
-          )
-        )
+        'button',
+        { type: 'button', class: 'tarjeta repaso', id: 'repaso', onclick: () => ir('#/repaso') },
+        h('h2', {}, 'Se te repite'),
+        repaso.map((e) => h('p', { class: 'error-corto' }, h('span', { class: 'tachado' }, e.dijiste), h('span', { class: 'bien' }, e.mejor)))
       )
   );
 }
@@ -84,7 +47,7 @@ export function inicio() {
 /** La tutora grande con su botón para hablar. Deslizar (o tocar los puntos) cambia de tutora. */
 function heroeTutora() {
   const t = tutora();
-  const av = crearAvatar('grande', t.ID);
+  const av = crearAvatar('escena', t.ID);
   const cambiar = (paso) => {
     const i = TUTORAS.findIndex((x) => x.ID === tutoraId());
     elegirTutora(TUTORAS[(i + paso + TUTORAS.length) % TUTORAS.length].ID);
@@ -98,7 +61,7 @@ function heroeTutora() {
   const caja = h(
     'div',
     { class: `heroe-tutora tutora-${t.ID}`, dataset: { tutora: t.ID } },
-    h('div', { class: 'heroe-pieza' }, h('div', { class: 'heroe-escena' }, av.el), h('div', { class: 'heroe-nombre' }, h('strong', {}, t.NOMBRE), h('span', {}, t.DESCRIPCION))),
+    h('div', { class: 'heroe-pieza' }, h('div', { class: 'heroe-escena' }, av.el), h('div', { class: 'heroe-nombre' }, h('strong', {}, t.NOMBRE), h('span', { class: 'heroe-dice' }, fraseInicio(t.ID, hoyEnMeta())))),
     h(
       'button',
       { class: 'btn btn-heroe', id: 'hablar-eva', onclick: () => (desbloquear(true), ir('#/charla/libre')) },
@@ -152,41 +115,53 @@ function tarjetaApodo() {
   return tarjeta;
 }
 
-/** Fase 1.8: «Tu práctica de hoy»: 3 pasos con sus minutos; cada uno se marca solo al cumplirlo. */
+const CORTO = { repaso: 'Repaso', leccion: 'Lección', charla: 'Charla', reto: 'Reto' };
+
+/** «Tu práctica de hoy»: los pasos del día en tarjetas de color; cada una se llena sola al cumplirla. La cuarta es la racha. */
 function tarjetaRutina() {
   const e = estadoHoy();
-  const esc = escenario(e.charla);
-  const abrirCharla = () => (desbloquear(true), ir(`#/charla/${e.charla}`));
+  const racha = rachaActual();
   const DETALLE = {
-    repaso: e.quedan ? `${e.quedan} ${e.quedan === 1 ? 'cosa' : 'cosas'} de otros días, en voz alta` : 'Hoy no toca nada: tu tiempo pasa a la charla',
-    charla: e.charla === 'libre' ? 'Charla libre con tu tutora' : `Situación: ${esc.nombre}`,
-    reto: 'Reto de 1 minuto y «Dila tú»',
-    leccion: e.leccion ? `«${e.leccion.titulo}»` : 'Ruta de lecciones', // fase 3A
+    repaso: e.quedan ? `${e.quedan} ${e.quedan === 1 ? 'cosa' : 'cosas'} por repasar` : 'Hoy no toca nada',
+    charla: e.charla === 'libre' ? 'De lo que quieras' : escenario(e.charla).nombre,
+    reto: 'Un minuto sin parar',
+    leccion: e.leccion ? e.leccion.titulo : 'La ruta completa', // fase 3A
   };
-  const ACCION = { repaso: () => ir('#/repaso'), charla: abrirCharla, reto: () => (desbloquear(false), ir('#/reto')), leccion: () => (desbloquear(false), ir(e.leccion ? `#/leccion/${e.leccion.id}` : '#/lecciones')) };
+  const ACCION = { repaso: () => ir('#/repaso'), charla: () => (desbloquear(true), ir(`#/charla/${e.charla}`)), reto: () => (desbloquear(false), ir('#/reto')), leccion: () => (desbloquear(false), ir(e.leccion ? `#/leccion/${e.leccion.id}` : '#/lecciones')) };
   const siguiente = e.pasos.find((p) => !p.hecho);
   return h(
     'div',
-    { class: `tarjeta rutina ${e.completa ? 'completa' : ''}`, id: 'rutina', dataset: { completa: String(e.completa) } },
-    h('div', { class: 'rutina-cabecera' }, h('h2', {}, 'Tu práctica de hoy'), h('small', { class: 'suave' }, `${Math.min(e.total, e.meta)}/${e.meta} min`)),
+    { class: `rutina${e.completa ? ' completa' : ''}`, id: 'rutina', dataset: { completa: String(e.completa) } },
+    h('div', { class: 'rutina-cabecera' }, h('h2', {}, 'Tu práctica de hoy'), barraMeta({ alCambiar: () => ir('#/inicio') })),
     e.completa && h('p', { class: 'rutina-hecha' }, 'Rutina completa. ¡Mañana más!'),
     h(
       'ol',
       { class: 'pasos-rutina' },
-      e.pasos.map((p, i) =>
+      e.pasos.map((p) =>
         h(
           'li',
           { class: `paso-rutina ${p.hecho ? 'hecho' : ''} ${siguiente === p ? 'siguiente' : ''}`, dataset: { paso: p.id } },
           h(
             'button',
-            { type: 'button', class: 'paso-boton', onclick: ACCION[p.id], 'aria-label': `${p.titulo}, ${p.minutos} minutos${p.hecho ? ', hecho' : ''}` },
-            h('span', { class: 'paso-num' }, p.hecho ? icono('hecho') : String(i + 1)),
-            h('span', { class: 'paso-texto' }, h('strong', {}, p.titulo), h('small', { class: 'suave' }, DETALLE[p.id])),
-            h('span', { class: 'paso-min' }, p.minutos ? `${Math.min(p.hechos, p.minutos)}/${p.minutos} min` : '—')
+            { type: 'button', class: 'ficha paso-boton', onclick: ACCION[p.id], 'aria-label': `${p.titulo}, ${p.minutos} minutos${p.hecho ? ', hecho' : ''}` },
+            h('span', { class: 'ficha-arriba' }, macizo(p.id), p.hecho && h('span', { class: 'ficha-hecho' }, icono('hecho'))),
+            h('span', { class: 'paso-texto' }, h('strong', {}, CORTO[p.id]), h('small', {}, DETALLE[p.id])),
+            segmentos(p.hecho ? 1 : p.hechos / p.minutos, 5),
+            h('span', { class: 'paso-min' }, p.minutos ? `${Math.min(p.hechos, p.minutos)}/${p.minutos} min` : 'Libre')
           )
         )
+      ),
+      h(
+        'li',
+        { class: 'paso-racha' },
+        h(
+          'button',
+          { type: 'button', class: 'ficha', id: 'racha', onclick: () => ir('#/progreso'), 'aria-label': `${racha} ${racha === 1 ? 'día seguido' : 'días seguidos'} con tu meta. Ver progreso` },
+          h('span', { class: 'ficha-arriba' }, macizo('racha')),
+          h('span', { class: 'paso-texto' }, h('strong', { class: 'racha-num' }, String(racha)), h('small', {}, racha === 1 ? 'día seguido' : 'días seguidos')),
+          tiraDias()
+        )
       )
-    ),
-    h('small', { class: 'suave pequeno', id: 'dias-rutina' }, `Días con la rutina completa: ${e.dias}`)
+    )
   );
 }

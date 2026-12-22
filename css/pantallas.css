@@ -1,0 +1,230 @@
+/* Fase 5: Zuri protagonista y pantallas con el lenguaje de Disciplinas. Se carga la última.
+   Una ficha = una cosa: icono macizo, título, una línea y su avance en segmentos. Apagada mientras falta; llena de color y con ✓ al cumplirla. */
+.ficha {
+  --apagada: linear-gradient(180deg, color-mix(in srgb, var(--tono) var(--p0), var(--m0)) 0%, color-mix(in srgb, var(--tono) var(--p1), var(--m1)) 52%, color-mix(in srgb, var(--tono) var(--p2), var(--m2)) 100%);
+  --llena: linear-gradient(180deg, color-mix(in srgb, var(--tono) 92%, #fff) 0%, var(--tono) 45%, color-mix(in srgb, var(--tono) 72%, #000) 100%);
+  --hueco: color-mix(in srgb, var(--tono) 12%, var(--m-hueco));
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; margin: 0; padding: 14px; border: 0; border-radius: 24px;
+  background: var(--apagada); box-shadow: var(--filo); color: var(--tinta); font: inherit; text-align: left; transition: transform 0.12s ease-out, opacity 0.12s ease-out;
+}
+button.ficha { cursor: pointer; }
+button.ficha:active { transform: scale(0.96); opacity: 0.85; }
+.ficha strong { font-size: 18px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+.ficha small { font-size: 14px; line-height: 1.3; color: var(--sub); }
+.ficha-arriba { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; min-height: 34px; }
+.macizo { color: color-mix(in srgb, var(--tono) 80%, var(--realce)); }
+.macizo, .macizo svg { width: 30px; height: 30px; display: block; }
+.ficha-hecho { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #000; }
+.ficha-hecho .ico, .ficha-hecho svg { width: 17px; height: 17px; display: block; }
+.segmentos { display: flex; gap: 4px; width: 100%; }
+.segmentos i { flex: 1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--tono) 82%, var(--realce)) var(--f), rgb(var(--velo) / 0.13) var(--f)); }
+
+/* ---------- Zuri: capas de cine ---------- */
+.eva.zuri { overflow: hidden; }
+.eva-escena { position: relative; width: 100% !important; height: auto !important; aspect-ratio: 4 / 5; border-radius: 0 !important; background: none !important; }
+.eva-escena .av-fondo, .eva-escena .zuri-fija { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.eva.eva-chico.zuri { background: linear-gradient(180deg, color(srgb 0.2902 0.2471 0.4902) 0%, color(srgb 0.1647 0.1373 0.3137) 60%, color(srgb 0.102 0.0863 0.1922) 100%); flex: none; }
+.eva .av-3d:not(.zuri-3d) { width: 100%; height: 100%; display: block; }
+.eva:not(.zuri) { position: relative; border-radius: 50%; background: radial-gradient(circle at 50% 42%, #3a3450 0%, #241f35 58%, #17141f 100%); overflow: hidden; }
+.eva:not(.zuri) .av-3d, .eva:not(.zuri) .av-fija { position: absolute; inset: 0; width: 100%; height: 100%; }
+.eva:not(.zuri)[data-modo='3d'] .av-fija { visibility: hidden; }
+
+/* Zuri comenta: su cara y un globo */
+.comenta { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+.eva-chico .zuri-fija { transform: translateY(5%) scale(0.92); }
+.comenta .eva-chico { width: 72px; height: 72px; }
+.comenta p { position: relative; margin: 0; padding: 12px 16px; border-radius: 20px 20px 20px 6px; background: var(--globo); box-shadow: var(--globo-sombra); font-size: 16px; line-height: 1.35; }
+
+/* ---------- Inicio ---------- */
+.cabeza { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; margin-bottom: 14px; }
+.cabeza-fecha { margin: 0; color: var(--suave); font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+.cabeza-fecha::first-letter { text-transform: uppercase; }
+.inicio .titulo-grande { margin: 0; line-height: 1.1; }
+.cabeza h1 { grid-column: 1 / -1; }
+.cabeza-nivel { min-width: 44px; height: 44px; padding: 0 12px; border: 0; border-radius: 22px; background: var(--pieza); box-shadow: var(--filo); color: var(--tinta); font: inherit; font-weight: 600; font-size: 16px; }
+.cabeza-nivel:active { transform: scale(0.94); }
+.heroe-tutora { padding: 0 0 6px; margin: 0 0 26px; border-radius: 32px; overflow: hidden; background: #07060b; }
+.heroe-tutora:not(.tutora-zuri) { --tono: var(--t-azul); background: radial-gradient(120% 70% at 50% 18%, #1f3d63 0%, #101a2b 48%, #07060b 100%); }
+.heroe-pieza { position: relative; }
+.heroe-escena { display: block; text-align: left; aspect-ratio: 1 / 1.13; overflow: hidden; -webkit-mask-image: linear-gradient(#000 58%, transparent 96%); mask-image: linear-gradient(#000 58%, transparent 96%); }
+.heroe-escena .eva-grande:not(.eva-escena) { width: 122%; height: auto; aspect-ratio: 1; margin: 2% 0 0 -11%; background: none; border-radius: 0; }
+.heroe-nombre { position: relative; margin: -92px 20px 14px; text-align: left; gap: 3px; }
+.heroe-nombre strong { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.heroe-nombre .heroe-dice { color: var(--sub-fuerte); font-size: 16px; line-height: 1.35; }
+.heroe-tutora .btn-heroe { width: calc(100% - 28px); margin: 0 14px; min-height: 56px; border-radius: 28px; }
+.puntos { margin-top: 4px; }
+
+.rutina { display: block; margin-bottom: 22px; }
+.rutina-cabecera { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.rutina-cabecera h2, .tn-cabeza h2, .palabras-hoy h2, button.repaso h2, .cabecera-situaciones h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.015em; }
+.barra-meta { --tono: var(--t-azul); display: grid; gap: 6px; width: 124px; min-height: 44px; align-content: end; flex: none; padding: 0; border: 0; background: none; color: var(--tinta); font: inherit; text-align: right; cursor: pointer; }
+.barra-meta:active { opacity: 0.7; }
+.barra-meta.logrado { --tono: var(--bien); }
+.bm-num strong { font-size: 20px; font-weight: 700; }
+.bm-num span { color: var(--suave); font-size: 15px; }
+.barra-meta .segmentos { gap: 3px; }
+.pasos-rutina { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.pasos-rutina > li { display: flex; min-width: 0; }
+.paso-rutina[data-paso='repaso'] { --tono: var(--t-rojo); }
+.paso-rutina[data-paso='leccion'] { --tono: var(--t-azul); }
+.paso-rutina[data-paso='charla'] { --tono: var(--t-morado); }
+.paso-rutina[data-paso='reto'] { --tono: var(--t-verde); }
+.paso-racha { --tono: var(--t-naranja); }
+.pasos-rutina .ficha { min-height: 168px; padding: 16px; background: var(--apagada); border-radius: 24px; box-shadow: var(--filo); grid-template-columns: none; }
+.paso-rutina.siguiente .paso-boton { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tono) 85%, var(--realce)); }
+.paso-texto { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 auto; min-width: 0; }
+.paso-texto small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ficha .segmentos { margin: 8px 0 4px; }
+.paso-min { font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.paso-rutina.hecho .paso-boton { background: var(--llena); box-shadow: none; }
+.paso-rutina.hecho { --hueco: var(--tono); }
+.paso-rutina.hecho .ficha { --hueco: var(--tono); }
+.paso-rutina.hecho .paso-texto strong { text-decoration: none; opacity: 1; }
+.paso-rutina.hecho :is(.macizo, small, .paso-min, strong) { color: #fff; }
+.paso-rutina.hecho .segmentos i { background: #fff; }
+.paso-rutina.hecho[data-paso='reto'] :is(.macizo, small, .paso-min, strong) { color: #0b1a00; }
+.paso-rutina.hecho[data-paso='reto'] .segmentos i { background: #0b1a00; }
+.rutina-hecha { margin: 0 0 10px; }
+.racha-num { font-size: 34px !important; font-weight: 700 !important; line-height: 1 !important; font-variant-numeric: tabular-nums; }
+
+/* Los últimos 7 días */
+.tira-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; width: 100%; list-style: none; margin: 10px 0 0; padding: 0; }
+.tira-dias li { display: grid; justify-items: center; gap: 5px; }
+.td-ficha { width: 100%; max-width: 36px; aspect-ratio: 1; border-radius: 34%; display: grid; place-items: center; background: rgb(var(--velo) / 0.10); font-size: 13px; font-weight: 600; color: var(--sub-fuerte); }
+.tira-dias .logrado .td-ficha { background: var(--tono); color: #1c0d00; }
+.td-ficha .ico, .td-ficha svg { width: 18px; height: 18px; display: block; }
+.tira-dias .hoy .td-ficha { box-shadow: 0 0 0 1.5px var(--hoja), 0 0 0 3px var(--tinta); }
+.tira-dias small { font-size: 12px; color: var(--suave); }
+.tira-dias .hoy small { color: var(--tinta); }
+.paso-racha .tira-dias { gap: 3px; margin-top: 12px; }
+.paso-racha .tira-dias small, .paso-racha .td-ficha > * { display: none; }
+.paso-racha .td-ficha { font-size: 0; border-radius: 3px; aspect-ratio: auto; height: 6px; }
+.paso-racha .tira-dias .hoy .td-ficha { box-shadow: none; }
+
+button.repaso { display: block; width: 100%; padding: 18px; text-align: left; color: var(--tinta); font: inherit; cursor: pointer; }
+button.repaso:active { transform: scale(0.98); }
+.error-corto { display: grid; gap: 2px; margin: 12px 0 0; font-size: 16px; line-height: 1.35; }
+.repaso .error-corto .tachado { color: var(--suave); text-decoration-color: var(--mal); }
+.repaso .error-corto .bien { color: var(--tinta); font-weight: 600; }
+
+/* ---------- Progreso ---------- */
+.tarjeta-racha { --tono: var(--t-naranja); padding: 18px; margin-bottom: 26px; }
+.tr-datos { display: flex; justify-content: space-between; align-items: flex-end; width: 100%; }
+.tr-datos > div { display: grid; gap: 2px; }
+.tr-datos > div:last-child { text-align: right; }
+.tr-datos .dato-num { display: inline-flex; align-items: center; gap: 8px; font-size: 26px; font-weight: 700; line-height: 1; color: var(--sub-fuerte); justify-content: flex-end; }
+#racha-progreso .dato-num { font-size: 52px; color: var(--tinta); letter-spacing: -0.03em; justify-content: flex-start; }
+#racha-progreso .macizo, #racha-progreso .macizo svg { width: 42px; height: 42px; }
+.tarjeta-racha .tira-dias { margin-top: 16px; }
+.tr-pie { margin: 12px 0 0; font-size: 15px; color: var(--sub-fuerte); }
+.tu-nivel .tn-cabeza { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; margin-bottom: 12px; }
+.tn-cabeza p { grid-column: 1 / -1; margin: 0; font-size: 15px; line-height: 1.4; }
+.tu-nivel { margin-bottom: 26px; }
+.tu-nivel .tn-nivel { font-size: 34px; line-height: 1; background: none; padding: 0; color: var(--tinta); }
+.barras-nivel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; list-style: none; margin: 0 0 10px; padding: 0; }
+#barra-gramatica { --tono: var(--t-azul); } #barra-vocabulario { --tono: var(--t-morado); } #barra-fluidez { --tono: var(--t-verde); } #barra-comprension { --tono: var(--t-menta); }
+.barra-nivel { display: flex; min-height: 158px; }
+.barra-nivel .bn-num { font-size: 30px; font-weight: 700; line-height: 1; text-align: right; width: auto; color: var(--tinta); }
+.barra-nivel .bn-pista { display: block; width: 100%; height: auto; background: none; border-radius: 0; overflow: visible; }
+.barra-nivel small { font-size: 13px; }
+.tn-falta { padding: 18px; }
+.tn-falta h3 { margin: 0 0 8px; font-size: 18px; }
+.lista-falta { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 15.5px; line-height: 1.4; }
+.lista-falta li { position: relative; padding-left: 20px; }
+.lista-falta li::before { content: ''; position: absolute; left: 0; top: 0.42em; width: 8px; height: 8px; border-radius: 3px; background: var(--principal); }
+.tn-peldano { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--separador); font-size: 15px; line-height: 1.4; }
+.tu-nivel > .tarjeta > .tn-peldano:first-child { margin: 0; padding: 0; border: 0; }
+.tn-peldano p { margin: 10px 0 0; }
+.palabras-hoy { padding: 18px; }
+.palabras-hoy .tarjeta-enlace { margin: 14px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--separador); border-radius: 0; background: none; min-height: 44px; }
+
+/* ---------- Hablar ---------- */
+.caja-libre { position: relative; margin-bottom: 10px; }
+.caja-libre .escenario.libre.heroe-libre { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 164px; padding: 18px 16px 0; margin: 0; }
+.caja-libre .eva-chico { width: 104px; height: 104px; align-self: flex-end; margin-bottom: 18px; }
+.caja-libre .heroe-libre-texto { align-self: flex-start; padding-top: 4px; }
+.caja-libre .heroe-libre-texto strong { font-size: 24px; font-weight: 700; letter-spacing: -0.015em; }
+.caja-libre .heroe-libre-texto small { font-size: 16px; }
+.caja-libre .mic-redondo { width: 52px; height: 52px; right: 16px; bottom: 16px; }
+.caja-libre .mic-redondo .ico, .caja-libre .mic-redondo svg { width: 26px; height: 26px; }
+.caja-libre .chip-tutora { position: absolute; left: 134px; bottom: 16px; width: auto; min-height: 44px; margin: 0; padding: 0 14px 0 10px; display: inline-flex; align-items: center; gap: 6px; border-radius: 22px; background: rgb(var(--velo) / 0.12); box-shadow: none; font-size: 15px; font-weight: 600; color: var(--tinta); }
+.chip-tutora .ico, .chip-tutora svg { width: 20px; height: 20px; display: block; }
+.reto-tarjeta { flex-direction: row; align-items: center; gap: 14px; margin-bottom: 26px; padding: 16px; }
+.reto-tarjeta-texto { flex: 1; display: grid; gap: 2px; }
+.escenario.celda { min-height: 172px; padding: 16px; gap: 3px; }
+.celda .objetivo-corto { color: var(--sub); font-size: 14px; -webkit-line-clamp: 3; }
+.celda .roles { margin-top: auto; padding-top: 8px; font-size: 13px; font-weight: 500; color: var(--sub-fuerte); }
+.celda .duracion { margin: 0; padding: 0; font-size: 13px; font-weight: 500; }
+.chip-num { background: none; }
+
+/* ---------- Lecciones ---------- */
+.leccion-actual { --tono: var(--t-azul); padding: 18px; gap: 4px; border: 0; margin-bottom: 30px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tono) 80%, var(--realce)); }
+.leccion-actual .titulo-leccion { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.leccion-actual .btn { width: 100%; margin-top: 10px; }
+.titulo-tramo { justify-content: space-between; align-items: baseline; margin: 0 0 10px; font-size: 22px; font-weight: 700; }
+.titulo-tramo small { font-size: 15px; font-weight: 500; color: var(--suave); }
+.ruta { margin: 0 0 30px; border-radius: 24px; background: var(--neutra); box-shadow: var(--filo); overflow: hidden; }
+.ruta::before { display: none; }
+.nodo-ruta { margin: 0; }
+.nodo-ruta + .nodo-ruta { border-top: 1px solid var(--separador); }
+.nodo-ruta .nodo-boton, .nodo-ruta.hecha .nodo-boton, .nodo-ruta.actual .nodo-boton, .nodo-ruta.bloqueada .nodo-boton { width: 100%; min-height: 68px; padding: 12px 16px; gap: 14px; border-radius: 0; background: none; box-shadow: none; }
+.nodo-ruta .nodo-boton:active { background: rgb(var(--velo) / 0.06); transform: none; }
+.nodo-circulo { width: 36px; height: 36px; font-size: 15px; background: rgb(var(--velo) / 0.10); }
+.nodo-circulo .ico, .nodo-circulo svg { width: 18px; height: 18px; display: block; }
+.nodo-ruta.hecha .nodo-circulo { background: var(--bien); color: var(--sobre-bien); }
+.nodo-ruta.actual .nodo-circulo { background: var(--boton); color: var(--boton-texto); }
+.nodo-texto strong { font-size: 17px; font-weight: 500; }
+.nodo-ruta.actual .nodo-texto strong { font-weight: 600; }
+.nodo-texto small { font-size: 14px; -webkit-line-clamp: 1; }
+
+/* ---------- Charla: Zuri en su cabina ---------- */
+.charla .escena:has(.eva-escena) { display: block; flex: none; height: min(46dvh, 380px); padding: 0; overflow: hidden; transition: height 0.38s var(--frena, ease); }
+.charla .escena.compacta:has(.eva-escena) { height: min(28dvh, 240px); }
+/* Con poco alto Zuri se aleja, para que siempre se le vea la boca: es quien habla. */
+.charla .escena .zuri-3d { transition: transform 0.38s var(--frena, ease); transform-origin: 50% 0; }
+.charla .escena:is(.compacta) .zuri-3d { transform: translateY(-1.5%) scale(0.67); }
+.charla.video:not(.panel-bajado) .escena .zuri-3d { transform: translateY(0) scale(0.72); }
+.charla.video.panel-bajado .escena .zuri-3d { transform: none; }
+.charla.video:not(.panel-bajado) .subtitulo-video { display: none; } /* la frase ya se lee justo debajo */
+.charla .escena .eva-escena { transition: margin-top 0.38s var(--frena, ease); margin-top: -3%; }
+.charla .escena.compacta .eva-escena { margin-top: 0; }
+.charla.video .escena:has(.eva-escena), .charla.video .escena.compacta:has(.eva-escena) { flex: 1 1 auto; height: auto; min-height: 220px; }
+.charla.video .escena .eva-escena { margin-top: 0; }
+.charla .escena:has(.eva-escena)::before { content: ''; position: absolute; z-index: 1; inset: auto 0 0; height: 70px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.55)); pointer-events: none; }
+.charla .escena::after { z-index: 2; }
+
+/* ---------- Celebración, bienvenida y botones de abajo ---------- */
+.celebra-caja { padding: 0 20px 20px; overflow: hidden; border-radius: 32px; background: var(--hoja); }
+.celebra-zuri { margin: 0 -20px; aspect-ratio: 1 / 0.86; overflow: hidden; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.celebra-zuri .eva-escena { margin-top: -6%; }
+.celebra-caja h1 { font-size: 28px; margin: 4px 0 4px; }
+.celebra-dice { margin: 0 0 12px; font-size: 16px; color: var(--sub-fuerte); }
+.celebra-racha { --tono: var(--t-naranja); }
+.bienvenida .eva { margin: 0; }
+.pantalla.centrada.bienvenida { padding: 0; margin: calc(var(--sup) * -1) -16px 0; text-align: left; align-items: stretch; justify-content: flex-start; }
+.bienvenida .zuri-saluda { width: 100%; aspect-ratio: 4 / 4.7; overflow: hidden; flex: none; -webkit-mask-image: linear-gradient(#000 66%, transparent); mask-image: linear-gradient(#000 66%, transparent); }
+.bienvenida-texto { width: 100%; margin-top: -70px; padding: 0 20px; position: relative; }
+.bienvenida-texto h1 { font-size: 38px; line-height: 1.05; letter-spacing: -0.025em; margin: 0 0 10px; }
+.bienvenida-texto p { font-size: 17px; line-height: 1.4; margin: 0 0 20px; }
+
+/* ---------- Pantallas de una sola tarea (repaso, reto, lección): lo que se lee arriba, lo que se toca abajo, a mano del pulgar ---------- */
+#app:has(.pantalla.reto, .pantalla.leccion) { padding-bottom: calc(var(--inf) + 20px); }
+.pantalla.reto, .pantalla.leccion { display: flex; flex-direction: column; min-height: calc(100dvh - var(--sup) - var(--inf) - 40px); }
+.reto-cuerpo, .leccion-cuerpo { flex: 1; }
+.reto-cuerpo > #decir-repaso, .reto-cuerpo > #empezar-reto, .reto-cuerpo > #fin-repaso, .leccion-cuerpo > #entendido { margin-top: auto; }
+.tema-reto { padding: 20px; }
+.tema-reto .btn-mini { display: flex; width: fit-content; align-items: center; margin-top: 14px; }
+.dato .macizo { --tono: var(--t-naranja); }
+.dato .dato-num:has(.macizo) { display: flex; align-items: center; gap: 6px; }
+.dato .macizo, .dato .macizo svg { width: 26px; height: 26px; }
+.tema-reto h2 { font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; margin: 6px 0; }
+#saltar-repaso { background: none; color: var(--suave); min-height: 44px; }
+.btn-mini, .charla .eva-dice .btn-mini { min-height: 36px; padding: 6px 14px; font-size: 14px; font-weight: 600; }
+.comenta.pregunta { align-items: flex-end; margin: 10px 0 14px; }
+.comenta.pregunta .eva-chico { width: 84px; height: 84px; }
+.comenta.pregunta h1 { flex: 1; margin: 0; padding: 16px 18px; border-radius: 24px 24px 24px 6px; background: var(--globo); box-shadow: var(--globo-sombra); font-size: 22px; line-height: 1.2; }
+.meta-perfil-fila { flex-direction: column; align-items: stretch; gap: 10px; }
+.meta-perfil-fila .barra-meta { width: 100%; text-align: left; }
+.meta-perfil-fila .bm-num strong { font-size: 30px; }
+
+@media (prefers-reduced-motion: reduce) { .ficha, .charla .escena, .charla .escena .zuri-3d, .charla .escena .eva-escena { transition: none !important; } }

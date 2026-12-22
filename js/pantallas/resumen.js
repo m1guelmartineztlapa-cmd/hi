@@ -2,7 +2,7 @@
 import { h } from '../util.js';
 import { rachaActual, progresoNivel, norm } from '../store.js';
 import * as peldano from '../peldano.js';
-import { Avatar } from '../avatar.js';
+import { crearAvatar } from '../avatar.js';
 import { escenario } from '../datos.js';
 import { ultimoResumen } from './charla.js';
 import { ir } from '../app.js';
@@ -10,7 +10,8 @@ import { comparar, consejo } from '../fluidez.js';
 import { palabraTocable, consejosSonido } from '../ui-pronunciacion.js';
 import { hoyEnMeta } from '../componentes.js';
 import * as voz from '../voz.js';
-import { icono } from '../iconos.js';
+import { icono, macizo } from '../iconos.js';
+import { comenta, fraseResumen } from '../anfitriona.js';
 import { tutora } from '../tutoras.js';
 
 export function resumen() {
@@ -25,10 +26,11 @@ export function resumen() {
     { class: 'pantalla resumen' },
     h('h1', {}, '¡Sesión terminada!'),
     h('p', { class: 'suave' }, `${esc.nombre} · ${min} min ${seg} s · ${r.turnos} turnos`),
+    comenta(fraseResumen(r.corregidasVivo), { id: 'zuri-resumen', emocion: 'feliz' }),
     h(
       'div',
       { class: 'fila-tarjetas' },
-      h('div', { class: 'tarjeta dato', id: 'racha-resumen' }, h('span', { class: 'dato-num' }, icono('racha'), ` ${rachaActual()}`), h('span', { class: 'suave' }, 'racha')),
+      h('div', { class: 'tarjeta dato', id: 'racha-resumen' }, h('span', { class: 'dato-num' }, macizo('racha'), ` ${rachaActual()}`), h('span', { class: 'suave' }, 'racha')),
       (() => {
         const { min, meta } = hoyEnMeta();
         return h('div', { class: 'tarjeta dato', id: 'meta-resumen' }, h('span', { class: 'dato-num' }, `${min}/${meta}`), h('small', { class: 'suave' }, min >= meta ? 'min hoy · ¡meta cumplida!' : 'min hoy · la racha sube al cumplir tu meta'));
@@ -72,7 +74,7 @@ export function lineaProgreso() {
 export function nivelSubido() {
   const r = ultimoResumen;
   if (!r || !r.subida) return ir('#/inicio');
-  const eva = new Avatar('grande');
+  const eva = crearAvatar('escena', tutora().ID);
   eva.emocion('celebrando');
   setTimeout(() => eva.estado('hablando'), 300);
   setTimeout(() => eva.estado('reposo'), 1800);

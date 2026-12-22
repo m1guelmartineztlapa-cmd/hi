@@ -1,17 +1,17 @@
-// Fase 2C: Zuri en 3D (three.js + modelo propio modelos/zuri.glb, hecho en Blender por código: app/dev/zuri/zuri.py).
-// Misma interfaz que Avatar (avatar.js): estado, gesto, emocion, nivelVoz, nivel, antifaz, destruir; además frase(info)
+// Eva y Zuri en 3D (three.js + modelos propios hechos en Blender por código: app/dev/personajes/eva.py y zuri.py).
+// Las dos tienen las mismas piezas y formas de boca; lo que cambia (cara, encuadre, modelo) está en PERSONAJES.
+// Interfaz: estado, gesto, emocion, nivelVoz, nivel, antifaz, destruir; además frase(info)
 // para mover la boca con los tiempos por palabra de Edge. Mismos data-* en el elemento (las pruebas los leen).
-// Imagen fija (modelos/zuri.webp) cuando: tamaño chico, «reducir movimiento», teléfono lento, sin WebGL,
+// Imagen fija (modelos/<personaje>.webp) cuando: tamaño chico, «reducir movimiento», teléfono lento, sin WebGL,
 // el modelo no carga, o va a < 30 imágenes/s durante 3 s seguidos.
-// three.js se carga solo cuando hace falta (import dinámico): quien usa a Eva no lo descarga.
+// three.js se carga solo cuando hace falta (import dinámico) y cada modelo, solo si se usa.
 
-const URL_GLB = new URL('../modelos/zuri.glb', import.meta.url).href;
-const URL_FIJA = new URL('../modelos/zuri.webp', import.meta.url).href;
+const url = (a) => new URL(`../modelos/${a}`, import.meta.url).href;
 const FPS_MIN = 30;
 const SEG_LENTO = 3;
 
 let threeP = null; // promesa del módulo three (una sola vez)
-let gltfP = null; // promesa del modelo (una sola vez; cada avatar clona la escena)
+const gltfP = {}; // promesa de cada modelo (una sola vez; cada avatar clona la escena)
 export const medidas = { cargaMs: null, fps: [], motivoFija: null };
 
 function cargarThree() {
@@ -19,30 +19,30 @@ function cargarThree() {
 }
 
 /** Descarga del modelo: empieza a la vez que three.js (en paralelo), no después. Una sola vez. */
-let bytesP = null;
-function descargarModelo() {
-  if (!bytesP) {
-    bytesP = fetch(URL_GLB).then((r) => {
+const bytesP = {};
+function descargarModelo(id) {
+  if (!bytesP[id]) {
+    bytesP[id] = fetch(url(`${id}.glb`)).then((r) => {
       if (!r.ok) throw new Error('GLB ' + r.status);
       return r.arrayBuffer();
     });
-    bytesP.catch(() => (bytesP = null)); // otro intento la próxima vez
+    bytesP[id].catch(() => delete bytesP[id]); // otro intento la próxima vez
   }
-  return bytesP;
+  return bytesP[id];
 }
 
-function cargarModelo(T, t0 = performance.now()) {
-  if (gltfP) return gltfP;
+function cargarModelo(T, id, t0 = performance.now()) {
+  if (gltfP[id]) return gltfP[id];
   const loader = new T.GLTFLoader();
   loader.setMeshoptDecoder(T.MeshoptDecoder);
-  gltfP = descargarModelo()
-    .then((buf) => new Promise((ok, mal) => loader.parse(buf, URL_GLB.replace(/[^/]*$/, ''), ok, mal)))
+  gltfP[id] = descargarModelo(id)
+    .then((buf) => new Promise((ok, mal) => loader.parse(buf, url(''), ok, mal)))
     .then((g) => {
       medidas.cargaMs = Math.round(performance.now() - t0);
       return g;
     });
-  gltfP.catch(() => (gltfP = null));
-  return gltfP;
+  gltfP[id].catch(() => delete gltfP[id]);
+  return gltfP[id];
 }
 
 /** ¿Hay que usar la imagen fija desde el principio? Devuelve el motivo o null. */
@@ -64,31 +64,46 @@ export function motivoImagenFija(tamano) {
 
 // Caras: pesos de la boca (shape keys), cejas [sube I, sube D, giro I, giro D], párpados [I, D] (0 abierto, 0,5 a medio
 // cerrar = mirada de humor seco, 1 cerrado), mirada [arriba, lado] (giro de los ojos) y orejas (giro adelante/atrás).
-// Su cara de siempre ya es de humor seco: párpados algo caídos y media sonrisa ladeada.
-const CARA = {
-  neutral: { boca: { media: 0.45 }, ceja: [0, 0, 0, 0], parp: [0.4, 0.4], mira: [0, 0], oreja: [0, 0] },
-  feliz: { boca: { sonrisa: 1 }, ceja: [0.04, 0.04, 0, 0], parp: [0.25, 0.25], mira: [0, 0], oreja: [-0.15, -0.15] },
-  risa: { boca: { risa: 1 }, ceja: [0.06, 0.06, 0, 0], parp: [0.62, 0.62], mira: [0, 0], oreja: [-0.25, -0.25] },
-  sorprendida: { boca: { o: 1 }, ceja: [0.1, 0.1, 0, 0], parp: [0.05, 0.05], mira: [0, 0], oreja: [-0.35, -0.35] },
-  duda: { boca: { duda: 1 }, ceja: [0.11, -0.03, 0.16, -0.12], parp: [0.25, 0.62], mira: [0.05, -0.25], oreja: [-0.1, 0.5] },
-  animo: { boca: { sonrisa: 1 }, ceja: [0.07, 0.07, 0, 0], parp: [0.2, 0.2], mira: [0, 0], oreja: [-0.3, -0.3] },
-  celebrando: { boca: { risa: 1 }, ceja: [0.07, 0.07, 0, 0], parp: [0.62, 0.62], mira: [0, 0], oreja: [-0.4, -0.4] },
+// La cara de siempre de Zuri ya es de humor seco: párpados algo caídos y media sonrisa ladeada.
+const CARA_ZURI = {
+  neutral: { boca: { media: 0.9 }, ceja: [0.03, -0.015, 0.08, 0], parp: [0.11, 0.11], mira: [0, 0], oreja: [0, 0] },
+  feliz: { boca: { sonrisa: 1 }, ceja: [0.07, 0.07, 0, 0], parp: [0.08, 0.08], mira: [0, 0], oreja: [-0.15, -0.15] },
+  risa: { boca: { risa: 1 }, ceja: [0.11, 0.11, 0, 0], parp: [0.3, 0.3], mira: [0, 0], oreja: [-0.25, -0.25] },
+  sorprendida: { boca: { o: 1 }, ceja: [0.1, 0.1, 0, 0], parp: [0, 0], mira: [0, 0], oreja: [-0.35, -0.35] },
+  duda: { boca: { duda: 1 }, ceja: [0.11, -0.03, 0.16, -0.12], parp: [0.08, 0.3], mira: [0.05, -0.25], oreja: [-0.1, 0.5] },
+  animo: { boca: { sonrisa: 1 }, ceja: [0.09, 0.05, 0, 0], parp: [0.08, 1], mira: [0, 0], oreja: [-0.3, -0.3] },
+  celebrando: { boca: { risa: 1 }, ceja: [0.13, 0.13, 0, 0], parp: [0.11, 0.11], mira: [0, 0], oreja: [-0.4, -0.4] },
+};
+// Eva: ojos bien abiertos y sonrisa suave; al reír los entrecierra.
+const CARA_EVA = {
+  neutral: { boca: {}, ceja: [0, 0, 0, 0], parp: [0.2, 0.2], mira: [0, 0], oreja: [0, 0] },
+  feliz: { boca: { sonrisa: 0.85 }, ceja: [0.02, 0.02, 0, 0], parp: [0.22, 0.22], mira: [0, 0], oreja: [0, 0] },
+  risa: { boca: { risa: 1 }, ceja: [0.05, 0.05, 0, 0], parp: [0.3, 0.3], mira: [0, 0], oreja: [0, 0] },
+  sorprendida: { boca: { o: 1 }, ceja: [0.06, 0.06, 0, 0], parp: [0.08, 0.08], mira: [0, 0], oreja: [0, 0] },
+  duda: { boca: { duda: 1 }, ceja: [0.055, -0.012, 0.14, -0.1], parp: [0.16, 0.34], mira: [0.08, -0.16], oreja: [0, 0] },
+  animo: { boca: { sonrisa: 1 }, ceja: [0.035, 0.035, 0, 0], parp: [0.18, 1], mira: [0, 0], oreja: [0, 0] },
+  celebrando: { boca: { risa: 1 }, ceja: [0.06, 0.06, 0, 0], parp: [0.28, 0.28], mira: [0, 0], oreja: [0, 0] },
+};
+// giro: de tres cuartos. cam: [altura, distancia, a dónde mira]. ceja/mira: cuánto se nota cada gesto en su cara.
+export const PERSONAJES = {
+  eva: { etiqueta: 'Eva, tu tutora', cara: CARA_EVA, giro: -0.22, cam: [1.86, 6.9, 1.62], pensando: { ceja: [0.045, 0.02, 0.06, 0], mira: [0.22, 0.14] }, gestoCeja: { ceja: [0.075, -0.015, 0.16, -0.1], parp: [0.12, 0.4] } },
+  zuri: { etiqueta: 'Zuri, tu tutora cebra', cara: CARA_ZURI, giro: 0.38, cam: [1.78, 7.6, 1.66], pensando: { ceja: [0.08, 0.04, 0.06, 0], mira: [0.42, 0.15] }, gestoCeja: { ceja: [0.16, -0.04, 0.2, -0.14], parp: [0.22, 0.66] } },
 };
 const BOCA_FORMA = { neutral: 'sonrisa', feliz: 'sonrisa-grande', risa: 'risa', sorprendida: 'o', duda: 'torcida', animo: 'sonrisa-grande', celebrando: 'risa' };
 const OJOS = { risa: 'cerrados', celebrando: 'cerrados', animo: 'guino' };
 
-/** Gestos de un momento (mismos nombres que avatar.js). mov = movimiento de cabeza/cuerpo. */
+/** Gestos de un momento. mov = movimiento de cabeza/cuerpo. */
 export const GESTOS = {
-  saludar: { ms: 1900, emocion: 'feliz', mov: 'ladeo' },
+  saludar: { ms: 1900, emocion: 'feliz', mov: 'ladeo', brazo: [0, 1] }, // brazo: cuánto levanta el [izquierdo, derecho]
   asentir: { ms: 1100, mov: 'si' },
   pensar: { ms: 1800, mov: 'arriba' },
   reir: { ms: 1500, emocion: 'risa', mov: 'rebote' },
   sorpresa: { ms: 1400, emocion: 'sorprendida', mov: 'atras' },
   pulgar: { ms: 1500, emocion: 'feliz', mov: 'si' },
-  celebrar: { ms: 2200, emocion: 'celebrando', mov: 'salto' },
+  celebrar: { ms: 2200, emocion: 'celebrando', mov: 'salto', brazo: [1, 1] },
   duda: { ms: 1500, emocion: 'duda', mov: 'ladeo' },
   atento: { ms: 1600, mov: 'atento' },
-  despedirse: { ms: 2000, emocion: 'risa', mov: 'ladeo' },
+  despedirse: { ms: 2000, emocion: 'risa', mov: 'ladeo', brazo: [0, 1] },
   ceja: { ms: 1700, emocion: 'duda', mov: 'ceja' },
 };
 
@@ -106,18 +121,19 @@ function visema(letra) {
 }
 
 export class Avatar3D {
-  constructor(tamano = 'grande') {
-    this.personaje = 'zuri';
+  constructor(tamano = 'grande', personaje = 'eva') {
+    this.personaje = PERSONAJES[personaje] ? personaje : 'eva';
+    this.p = PERSONAJES[this.personaje];
     this.tamano = tamano;
     this.el = document.createElement('div');
-    this.el.className = `eva eva-${tamano} zuri`;
+    this.el.className = `eva eva-${tamano === 'escena' ? 'grande eva-escena' : tamano}${this.personaje === 'eva' ? '' : ` ${this.personaje}`}`;
     this.el.setAttribute('role', 'img');
-    this.el.setAttribute('aria-label', 'Zuri, tu tutora cebra');
+    this.el.setAttribute('aria-label', this.p.etiqueta);
     this.el.dataset.antifaz = 'no';
     this.fija = document.createElement('img');
-    this.fija.className = 'zuri-fija';
+    this.fija.className = `av-fija ${this.personaje}-fija`;
     this.fija.alt = '';
-    this.fija.src = URL_FIJA;
+    this.fija.src = url(`${this.personaje}.webp`);
     this.fija.decoding = 'async';
     this.el.append(this.fija);
     this.boca = 'sonrisa';
@@ -131,12 +147,16 @@ export class Avatar3D {
     this._frase = null;
     this._gesto = null;
     this.estado('reposo');
-    const motivo = motivoImagenFija(tamano);
+    const motivo = this.motivo(tamano);
     if (motivo) this._aFija(motivo);
     else this._iniciar3D();
   }
 
-  // ---------- interfaz común con Avatar ----------
+  motivo(tamano) {
+    return motivoImagenFija(tamano);
+  }
+
+  // ---------- interfaz común ----------
   estado(e, opciones = {}) {
     this.el.dataset.estado = e;
     this._sincronizada = !!(opciones && opciones.sincronizada);
@@ -163,7 +183,7 @@ export class Avatar3D {
   }
 
   emocion(nombre) {
-    const e = CARA[nombre] ? nombre : 'neutral';
+    const e = this.p.cara[nombre] ? nombre : 'neutral';
     this._emocion = e;
     this.el.dataset.emocion = e;
     if (!this.el.dataset.gesto) this.el.dataset.ojos = OJOS[e] || 'abiertos';
@@ -239,17 +259,17 @@ export class Avatar3D {
     let T, gltf;
     try {
       const t0 = performance.now();
-      descargarModelo().catch(() => {}); // en paralelo con three.js
+      descargarModelo(this.personaje).catch(() => {}); // en paralelo con three.js
       T = await cargarThree();
-      gltf = await cargarModelo(T, t0);
+      gltf = await cargarModelo(T, this.personaje, t0);
     } catch (e) {
       return this._vivo && this._aFija('no-carga');
     }
     if (!this._vivo) return;
     this.T = T;
-    const lado = window.__zuriLado || (this.tamano === 'chico' ? 64 : 180);
+    const lado = window.__zuriLado || (this.tamano === 'chico' ? 64 : 300);
     const canvas = document.createElement('canvas');
-    canvas.className = 'zuri-3d';
+    canvas.className = `av-3d ${this.personaje}-3d`;
     let renderer;
     try {
       renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -264,18 +284,18 @@ export class Avatar3D {
     this.canvas = canvas;
 
     const escena = new T.Scene();
-    escena.add(new T.HemisphereLight(0xffffff, 0x9fb4c8, 2.2));
-    const sol = new T.DirectionalLight(0xffffff, 1.6);
-    sol.position.set(1.5, 2.5, 3);
-    escena.add(sol);
-    const contra = new T.DirectionalLight(0xcfe6ff, 0.8);
-    contra.position.set(-2, 1, -2);
-    escena.add(contra);
+    // Luz de estudio: ambiente frío y bajo, principal cálida desde la izquierda, relleno y dos contraluces que recortan la silueta.
+    escena.add(new T.HemisphereLight(0xffffff, 0xc9a9a4, 1.75));
+    for (const [color, fuerza, x, y, z] of [[0xfff2e2, 2.3, -2.4, 3, 4], [0xd9ccff, 0.55, 3.2, 0.6, 3], [0xb79bff, 3.2, 3.2, 2.6, -3], [0x8fc4ff, 1.8, -3.4, 1.6, -3]]) {
+      const luz = new T.DirectionalLight(color, fuerza);
+      luz.position.set(x, y, z);
+      escena.add(luz);
+    }
     const modelo = gltf.scene.clone(true);
     escena.add(modelo);
-    const cam = new T.PerspectiveCamera(25, 1, 0.1, 50);
-    cam.position.set(0, 1.78, 7.6);
-    cam.lookAt(0, 1.66, 0);
+    const cam = new T.PerspectiveCamera(25, 1, 3, 14);
+    cam.position.set(0, this.p.cam[0], this.p.cam[1]);
+    cam.lookAt(0, this.p.cam[2], 0);
     this.escena = escena;
     this.cam = cam;
 
@@ -291,11 +311,11 @@ export class Avatar3D {
       ojoI: base(nodo('OjoI')), ojoD: base(nodo('OjoD')),
       orejaI: base(nodo('OrejaI')), orejaD: base(nodo('OrejaD')),
     };
-    [nodo('ParpadoI'), nodo('ParpadoD')].forEach((p) => p && p.scale.multiplyScalar(1.06)); // que el iris no asome
+    for (const l of ['I', 'D']) (this.n['brazo' + l] = base(nodo('Brazo' + l))), (this.n['codo' + l] = base(nodo('Antebrazo' + l)));
     this.brillos = [nodo('BrilloI'), nodo('BrilloD')]; // el brillo del ojo se esconde cuando el párpado lo tapa
     this.bocas = ['Boca', 'Lengua', 'Dientes'].map(nodo).filter((m) => m && m.morphTargetDictionary);
-    this.v = { boca: { abierta: 0, o: 0, e: 0, sonrisa: 0, risa: 0, media: 0, duda: 0 }, ceja: [0, 0, 0, 0], parp: [0, 0], mira: [0, 0], oreja: [0, 0] };
-    modelo.rotation.y = window.__zuriGiro ?? 0.38; // de tres cuartos: así se ve el hocico
+    this.v = { boca: { abierta: 0, o: 0, e: 0, sonrisa: 0, risa: 0, media: 0, duda: 0 }, ceja: [0, 0, 0, 0], parp: [0, 0], mira: [0, 0], oreja: [0, 0], brazo: [0, 0] };
+    modelo.rotation.y = window.__zuriGiro ?? this.p.giro;
     this._q = new T.Quaternion();
     this._e = new T.Euler();
     this._parpadeo = { prox: 2 + Math.random() * 2.5, hasta: 0 };
@@ -303,22 +323,26 @@ export class Avatar3D {
     this._inc = { prox: 5 + Math.random() * 5, hasta: 0, lado: 0 };
 
     this.el.append(canvas);
-    this._visible = true;
-    this._onVis = () => this._reanudar();
-    document.addEventListener('visibilitychange', this._onVis);
-    if ('IntersectionObserver' in window) {
-      this._obs = new IntersectionObserver((es) => {
-        this._visible = es.some((x) => x.isIntersecting);
-        this._reanudar();
-      });
-      this._obs.observe(this.el);
-    }
+    this._vigilar();
     this._reloj = new T.Clock();
     this._t = 0;
     this._fps = { cuadros: 0, desde: performance.now(), lentos: 0, calentando: 2 };
     this._dibujar(0);
     this.el.dataset.modo = '3d';
     this._reanudar();
+  }
+
+  /** Se detiene solo cuando no se ve (otra app, o fuera de la pantalla): no gasta batería. */
+  _vigilar() {
+    this._visible = true;
+    this._onVis = () => this._reanudar();
+    document.addEventListener('visibilitychange', this._onVis);
+    if (!('IntersectionObserver' in window)) return;
+    this._obs = new IntersectionObserver((es) => {
+      this._visible = es.some((x) => x.isIntersecting);
+      this._reanudar();
+    });
+    this._obs.observe(this.el);
   }
 
   _reanudar() {
@@ -398,7 +422,7 @@ export class Avatar3D {
     this._t += dt;
     const t = this._t;
     const estado = this.el.dataset.estado;
-    const cara = CARA[this._emocion];
+    const cara = this.p.cara[this._emocion];
     const g = this._gesto;
     const gt = g ? Math.min(1, (t - g.t0) / g.dur) : 0;
 
@@ -409,11 +433,11 @@ export class Avatar3D {
       boca = { sonrisa: (cara.boca.sonrisa || 0) * 0.5, duda: (cara.boca.duda || 0) * 0.4, ...hab };
     } else if (estado === 'pensando') boca = { duda: 0.7 };
     const meta = { ceja: cara.ceja.slice(), parp: cara.parp.slice(), mira: cara.mira.slice(), oreja: cara.oreja.slice() };
-    if (estado === 'pensando') (meta.ceja = [0.08, 0.04, 0.06, 0]), (meta.parp = [0.18, 0.18]), (meta.mira = [0.42, 0.15]);
+    if (estado === 'pensando') (meta.ceja = this.p.pensando.ceja.slice()), (meta.parp = [0.18, 0.18]), (meta.mira = this.p.pensando.mira.slice());
     if (estado === 'hablando') meta.parp = meta.parp.map((x) => Math.min(x, 0.42));
     if (estado === 'escuchando') meta.oreja = [-0.35, -0.35];
-    if (g && g.mov === 'ceja') (meta.ceja = [0.16, -0.04, 0.2, -0.14]), (meta.parp = [0.22, 0.66]), (boca = estado === 'hablando' ? boca : { media: 1 });
-    if (g && g.mov === 'arriba') (meta.mira = [0.45, 0.2]), (meta.parp = [0.15, 0.15]);
+    if (g && g.mov === 'ceja') (meta.ceja = this.p.gestoCeja.ceja.slice()), (meta.parp = this.p.gestoCeja.parp.slice()), (boca = estado === 'hablando' ? boca : { media: 1 });
+    if (g && g.mov === 'arriba') (meta.mira = this.p.pensando.mira.slice()), (meta.parp = [0.15, 0.15]);
     if (g && g.mov === 'atento') meta.oreja = [-0.45, -0.45];
     // parpadeo
     const pb = this._parpadeo;
@@ -446,7 +470,7 @@ export class Avatar3D {
       b.o.quaternion.copy(b.q).multiply(this._q.setFromEuler(this._e));
     };
     // párpados: giran en su X local (-70° abierto → 0° a medio cerrar → +90° cerrado); los ojos giran para mirar
-    const P = window.__zuriParp || [-60, 110];
+    const P = [-60, 80]; // giro del párpado: 0 = abierto, 1 = cerrado del todo
     const ang = (c) => ((P[0] + P[1] * c + 8 * Math.max(0, c - 0.8) / 0.2) * Math.PI) / 180; // al final cierra del todo
     giro(n.parpI, ang(v.parp[0]), 0, 0);
     giro(n.parpD, ang(v.parp[1]), 0, 0);
@@ -464,6 +488,14 @@ export class Avatar3D {
     // orejas
     giro(n.orejaI, v.oreja[0], 0, 0);
     giro(n.orejaD, v.oreja[1], 0, 0);
+
+    // brazos: cuelgan a los lados; al saludar o celebrar suben (hombro hacia fuera, codo hacia arriba) y la mano se mece
+    const alza = (g && GESTOS[g.nombre].brazo) || [0, 0];
+    for (const [i, l, s] of [[0, 'I', 1], [1, 'D', -1]]) {
+      const x = (v.brazo[i] = dt ? suave(v.brazo[i], gt < 0.82 ? alza[i] : 0, dt, 9) : 0);
+      giro(n['brazo' + l], -0.05 * (1 - x) - 0.25 * x, 0, s * (0.14 + 0.62 * x + Math.sin(t * 1.75) * 0.012));
+      giro(n['codo' + l], -0.22 * (1 - x) - 0.1 * x, 0, s * (2.05 * x + Math.sin(t * 13) * 0.24 * x));
+    }
 
     // cabeza y cuerpo: respira, se mece y hace el movimiento del gesto
     let cx = Math.sin(t * 0.9) * 0.025, cy = Math.sin(t * 0.55) * 0.05, cz = Math.sin(t * 0.7) * 0.03, salto = 0, atras = 0;

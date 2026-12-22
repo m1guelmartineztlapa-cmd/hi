@@ -7,7 +7,7 @@
 /* ---------- Ruta ---------- */
 .pantalla-lecciones .cabecera { flex-direction: column; align-items: flex-start; gap: 2px; }
 .pantalla-lecciones .cabecera p { margin: 0 0 4px; }
-.barra-ruta { height: 8px; margin: 0 0 14px; }
+
 .leccion-actual {
   display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; text-align: left; cursor: pointer;
   font: inherit; color: inherit; background: var(--principal-claro); border: 2px solid var(--principal); margin-bottom: 8px;
@@ -19,13 +19,12 @@
 .ruta { list-style: none; margin: 0; padding: 0; position: relative; }
 .ruta::before { content: ''; position: absolute; left: 50%; top: 10px; bottom: 10px; width: 4px; margin-left: -2px; background: var(--vacio); border-radius: 2px; }
 .nodo-ruta { position: relative; display: flex; margin: 6px 0; }
-.nodo-ruta.izq { justify-content: flex-start; }
-.nodo-ruta.der { justify-content: flex-end; }
+
 .nodo-boton {
   display: flex; align-items: center; gap: 10px; width: calc(50% + 28px); min-height: 64px; padding: 6px 10px; cursor: pointer;
   font: inherit; color: inherit; text-align: left; background: #fff; border: 2px solid var(--borde); border-radius: 18px;
 }
-.nodo-ruta.der .nodo-boton { flex-direction: row-reverse; text-align: right; }
+
 .nodo-circulo {
   flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-weight: 800;
   background: #fff; border: 3px solid var(--borde); color: var(--suave); box-shadow: 0 3px 0 var(--borde);

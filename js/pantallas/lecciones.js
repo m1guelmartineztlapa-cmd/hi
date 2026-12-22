@@ -6,7 +6,9 @@ import { LECCIONES, NIVELES_LECCION, leccion } from '../lecciones-datos.js';
 import { estado, resumenRuta, enCurso, PASOS, indice } from '../lecciones.js';
 import { ir } from '../app.js';
 import { desbloquear } from '../voz.js';
-import { icono } from '../iconos.js';
+import { icono, macizo } from '../iconos.js';
+import { segmentos } from '../componentes.js';
+import { comenta, fraseLecciones } from '../anfitriona.js';
 
 const NOMBRE_PASO = ['Explicación', 'Decir en voz alta', 'Huecos', 'Mini charla'];
 
@@ -17,15 +19,16 @@ export function lecciones() {
   const vista = h(
     'section',
     { class: 'pantalla pantalla-lecciones' },
-    h('header', { class: 'cabecera' }, h('h1', { class: 'titulo-grande' }, 'Lecciones'), h('p', { class: 'suave', id: 'avance-ruta' }, `${r.hechas} de ${r.total} hechas · A1 → A2`)),
-    h('div', { class: 'progreso barra-ruta', 'aria-hidden': 'true' }, h('div', { class: 'progreso-lleno', style: `width:${Math.round((100 * r.hechas) / r.total)}%` })),
+    h('header', { class: 'cabecera' }, h('h1', { class: 'titulo-grande' }, 'Lecciones'), h('p', { class: 'suave', id: 'avance-ruta' }, `${r.hechas} de ${r.total} hechas · A1 → B2`)),
+    comenta(fraseLecciones(r.hechas, r.total), { id: 'zuri-lecciones' }),
     sig
       ? h(
           'button',
-          { type: 'button', class: 'tarjeta leccion-actual', id: 'leccion-actual', onclick: () => abrirVistaPrevia(sig.id) },
-          h('small', { class: 'suave' }, `${curso && curso.id === sig.id ? 'Sigue donde ibas' : 'Tu siguiente lección'} · ${indice(sig.id) + 1} de ${r.total} · ${sig.nivel}`),
+          { type: 'button', class: 'ficha leccion-actual', id: 'leccion-actual', onclick: () => abrirVistaPrevia(sig.id) },
+          h('span', { class: 'ficha-arriba' }, macizo('leccion'), h('small', {}, `Lección ${indice(sig.id) + 1} · ${sig.nivel}`)),
           h('strong', { class: 'titulo-leccion' }, sig.titulo),
-          h('span', { class: 'suave pequeno' }, sig.estructura),
+          h('small', {}, sig.estructura),
+          segmentos(curso && curso.id === sig.id ? curso.paso / 4 : 0, 4),
           h('span', { class: 'btn btn-principal btn-chico' }, curso && curso.id === sig.id ? `Seguir (paso ${curso.paso + 1} de 4)` : 'Empezar')
         )
       : h('div', { class: 'tarjeta', id: 'ruta-completa' }, h('h2', {}, '¡Terminaste la ruta A1-B2!'), h('p', { class: 'suave' }, 'Puedes repetir cualquier lección cuando quieras.')),
@@ -33,7 +36,7 @@ export function lecciones() {
       h(
         'section',
         { class: 'tramo-ruta', dataset: { nivel } },
-        h('h2', { class: 'titulo-tramo' }, h('span', { class: 'pildora' }, nivel), { A1: ' Lo básico', A2: ' Me defiendo', B1: ' Converso', B2: ' Con soltura' }[nivel]),
+        h('h2', { class: 'titulo-tramo' }, { A1: 'Lo básico', A2: 'Me defiendo', B1: 'Converso', B2: 'Con soltura' }[nivel], h('small', {}, `${nivel} · ${LECCIONES.filter((l) => l.nivel === nivel && estado(l.id) === 'hecha').length} de ${LECCIONES.filter((l) => l.nivel === nivel).length}`)),
         h(
           'ol',
           { class: 'ruta' },
@@ -42,7 +45,7 @@ export function lecciones() {
             const i = indice(l.id);
             return h(
               'li',
-              { class: `nodo-ruta ${e} ${i % 2 ? 'der' : 'izq'}`, dataset: { id: l.id, estado: e } },
+              { class: `nodo-ruta ${e}`, dataset: { id: l.id, estado: e } },
               h(
                 'button',
                 { type: 'button', class: 'nodo-boton', onclick: () => abrirVistaPrevia(l.id), 'aria-label': `${l.titulo}. ${e === 'hecha' ? 'Hecha' : e === 'actual' ? 'Siguiente' : 'Bloqueada'}` },
@@ -55,7 +58,6 @@ export function lecciones() {
       )
     )
   );
-  if (sig) setTimeout(() => document.querySelector('.nodo-ruta.actual')?.scrollIntoView({ block: 'center', behavior: 'instant' }), 0);
   return vista;
 }
 
