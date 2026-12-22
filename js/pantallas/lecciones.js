@@ -1,4 +1,4 @@
-// Fase 3A: la ruta de lecciones (pestaña «Lecciones»). Camino vertical por nivel (A1 → A2), con la lección actual
+// Fase 3A: la ruta de lecciones (pestaña «Lecciones»). Camino vertical por nivel (A1 → B2), con la lección actual
 // destacada, las hechas con ✓ y las siguientes con candado. Tocar una abre su vista previa (hoja) con «Empezar».
 // Lecciones nombradas con una frase de ejemplo (estructura tomada de la inspección; textos propios). 0 peticiones.
 import { h } from '../util.js';
@@ -28,12 +28,12 @@ export function lecciones() {
           h('span', { class: 'suave pequeno' }, sig.estructura),
           h('span', { class: 'btn btn-principal btn-chico' }, curso && curso.id === sig.id ? `Seguir (paso ${curso.paso + 1} de 4)` : 'Empezar')
         )
-      : h('div', { class: 'tarjeta', id: 'ruta-completa' }, h('h2', {}, '¡Terminaste la ruta A1-A2!'), h('p', { class: 'suave' }, 'Puedes repetir cualquier lección cuando quieras.')),
+      : h('div', { class: 'tarjeta', id: 'ruta-completa' }, h('h2', {}, '¡Terminaste la ruta A1-B2!'), h('p', { class: 'suave' }, 'Puedes repetir cualquier lección cuando quieras.')),
     NIVELES_LECCION.map((nivel) =>
       h(
         'section',
         { class: 'tramo-ruta', dataset: { nivel } },
-        h('h2', { class: 'titulo-tramo' }, h('span', { class: 'pildora' }, nivel), nivel === 'A1' ? ' Lo básico' : ' Me defiendo'),
+        h('h2', { class: 'titulo-tramo' }, h('span', { class: 'pildora' }, nivel), { A1: ' Lo básico', A2: ' Me defiendo', B1: ' Converso', B2: ' Con soltura' }[nivel]),
         h(
           'ol',
           { class: 'ruta' },

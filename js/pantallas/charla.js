@@ -1042,7 +1042,7 @@ function vigilarMic(yo) {
         return pararMic('reconocimiento mudo');
       }
     }
-    if (conTexto && !primeraVoz && yo.ultimoTexto && ahora - yo.ultimoTexto > (grab.silencioParaParar() + 1) * 1000) {
+    if (conTexto && !primeraVoz && yo.ultimoTexto && ahora - Math.max(yo.ultimoTexto, inicio) > (grab.silencioParaParar() + 1) * 1000) {
       diag.registrar('micro: el medidor no oye nada pero el teléfono sí escribe; paro por silencio de texto');
       clearInterval(yo.vigia);
       return pararMic('silencio (según el texto)');

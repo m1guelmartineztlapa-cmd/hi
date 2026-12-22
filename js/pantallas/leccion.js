@@ -499,7 +499,7 @@ function final() {
           h('p', { class: 'suave centrado', id: 'siguiente-desbloqueada' }, `Desbloqueaste: «${siguiente.titulo}»`),
           h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'empezar-siguiente', onclick: () => ir(`#/leccion/${siguiente.id}`) }, 'Empezar la siguiente'),
         ]
-      : [h('p', { class: 'suave centrado' }, '¡Terminaste todas las lecciones A1-A2!')]),
+      : [h('p', { class: 'suave centrado' }, '¡Terminaste todas las lecciones A1-B2!')]),
     h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'volver-ruta', onclick: () => ir('#/lecciones') }, 'Volver a la ruta')
   );
   window.scrollTo(0, 0);
