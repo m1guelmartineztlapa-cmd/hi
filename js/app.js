@@ -17,6 +17,7 @@ import { palabras } from './pantallas/palabras.js';
 import * as practica from './practica.js';
 import { mostrarCelebracion } from './celebracion.js';
 import { aviso } from './util.js';
+import { alMostrar, moverPastilla, pantallaEncendida, avisoAccion } from './movimiento.js';
 import './hojas.js'; // fase 3B: cerrar las hojas deslizando hacia abajo
 
 const RUTAS = {
@@ -62,6 +63,7 @@ function pintar() {
   if (nombre !== 'leccion') salirDeLeccion();
   document.querySelector('.hoja-fondo')?.remove(); // una hoja abierta no sobrevive al cambio de pantalla
   // Fase 2A: el tiempo de práctica solo corre en charla, reto (con «Dila tú»), repaso y (3A) lecciones.
+  pantallaEncendida(PRACTICAS.includes(nombre)); // que el iPhone no se apague a media charla
   if (PRACTICAS.includes(nombre)) practica.empezar(nombre);
   else practica.parar();
   const vista = r.pinta(param);
@@ -81,6 +83,7 @@ function pintar() {
     pestanas.hidden = !r.pestana;
     marcarPestana(r.pestana);
     window.scrollTo(0, y);
+    alMostrar(vista, nombre, { misma: mismaPantalla });
   };
   // Entrar a algo (charla, lección, reto, repaso…) llega desde la derecha y volver a una pestaña llega desde la
   // izquierda, con resorte sin rebote, como en iOS. Solo CSS: con View Transitions, WebKit se cerraba de golpe al volver
@@ -98,6 +101,7 @@ function pintar() {
 
 const scrollPestana = {};
 const marcarPestana = (id) => {
+  moverPastilla(pestanas, id);
   for (const b of pestanas.querySelectorAll('a')) {
     b.classList.toggle('activa', b.dataset.pestana === id);
     if (b.dataset.pestana === id) b.setAttribute('aria-current', 'page');
@@ -143,5 +147,22 @@ if (db().avisoRacha !== undefined && db().perfil && db().perfil.listo) {
 }
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  // Versión nueva ya descargada: se ofrece actualizar (nunca se recarga sola: podrías estar a media charla).
+  navigator.serviceWorker
+    .register('./sw.js')
+    .then((reg) =>
+      reg.addEventListener('updatefound', () => {
+        const nuevo = reg.installing;
+        if (!nuevo || !navigator.serviceWorker.controller) return;
+        nuevo.addEventListener('statechange', () => {
+          if (nuevo.state !== 'activated') return;
+          const ofrecer = () => (PRACTICAS.includes(raiz.dataset.ruta) ? window.addEventListener('hashchange', () => setTimeout(ofrecer, 600), { once: true }) : avisoAccion('Hay una versión nueva', 'Actualizar', () => location.reload()));
+          ofrecer();
+        });
+      })
+    )
+    .catch(() => {});
 }
+
+// Pide al navegador que no borre los datos guardados cuando le falte espacio.
+if (db().perfil && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

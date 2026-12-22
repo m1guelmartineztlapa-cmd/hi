@@ -12,7 +12,7 @@ import { ir } from '../app.js';
 import * as diag from '../diag.js';
 import { METAS, META_POR_DEFECTO, metaMinutos, cambiarMeta } from '../rutina.js';
 import { anilloMeta } from '../componentes.js';
-import { LISTA as TUTORAS, tutoraId, elegirTutora } from '../tutoras.js';
+import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js';
 import * as peldano from '../peldano.js';
 import { icono } from '../iconos.js';
 
@@ -21,13 +21,13 @@ export function perfil(sub) {
   const p = d.perfil;
 
   // --- Respuestas del cuestionario (editables) ---
-  const campos = PREGUNTAS.filter((q) => q.id !== 'correccion').map((q) => {
+  const campos = PREGUNTAS.filter((q) => q.id !== 'correccion' && q.id !== 'minutos').map((q) => {
     if (q.texto) {
       const campo = h('input', { class: 'campo', type: 'text', id: 'perfil-' + q.id, maxlength: '30', placeholder: q.placeholder || '', value: p[q.id] || '' });
       campo.addEventListener('change', () => {
         p[q.id] = campo.value.trim();
         guardarPerfil(p);
-        aviso(p[q.id] ? `Eva te llamará «${p[q.id]}».` : 'Eva no usará ningún nombre.');
+        aviso(p[q.id] ? `${tutora().NOMBRE} te llamará «${p[q.id]}».` : `${tutora().NOMBRE} no usará ningún nombre.`);
       });
       return h('label', { class: 'etiqueta-campo' }, q.titulo, campo);
     }
@@ -72,7 +72,7 @@ export function perfil(sub) {
   const hayGoogle = !!google.leerClaveTts();
   const motorGuardado = d.ajustes.motorVoz === 'google' && !hayGoogle ? 'edge' : d.ajustes.motorVoz || 'edge';
   const selMotor = selector(
-    'Voz de Eva',
+    'Voz de la tutora',
     [['edge', 'Voz de Edge (natural, suena en silencio)'], ...(hayGoogle ? [['google', 'Voz de Google (con tu clave)']] : []), ['sistema', 'Voz del teléfono']],
     motorGuardado,
     (v) => {
@@ -102,7 +102,7 @@ export function perfil(sub) {
   };
   mostrarSelectores();
   const selSilencio = selector(
-    'Eva espera antes de contestar',
+    'Si te quedas a medias, espera',
     OPCIONES_SILENCIO.map((n) => [String(n), `${n} s de silencio${n === 3 ? ' (recomendado)' : n === 2 ? ' (más rápido)' : ' (más tiempo para pensar)'}`]),
     String(silencioParaParar()),
     (v) => {
@@ -150,7 +150,7 @@ export function perfil(sub) {
     alUsarRespaldo((txt) => {
       vozActual.textContent = txt;
     });
-    hablar("Hi! I'm Eva. Let's practice English together. How was your day?");
+    hablar(`Hi! I'm ${tutora().NOMBRE}. Let's practice English together. How was your day?`);
   };
   const vel = h('input', { type: 'range', min: '0.7', max: '1.2', step: '0.05', value: String(d.ajustes.velocidad), class: 'deslizador', id: 'velocidad' });
   const velTxt = h('span', {}, `${Number(d.ajustes.velocidad).toFixed(2)}×`);
@@ -184,14 +184,14 @@ export function perfil(sub) {
       h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, d.vocabulario.length), h('span', { class: 'suave' }, 'palabras'))
     ),
 
-    h('div', { class: 'tarjeta' }, h('h3', {}, 'Tus respuestas'), h('p', { class: 'suave pequeno' }, `Nivel ${p.nivel} · ${etiqueta('meta', p.meta)} · ${p.minutos} min al día`), campos),
+    h('details', { class: 'tarjeta seccion-perfil', id: 'respuestas' }, h('summary', {}, h('h3', {}, 'Tus respuestas')), h('p', { class: 'suave pequeno' }, `Nivel ${p.nivel} · ${etiqueta('meta', p.meta)} · ${metaMinutos()} min al día`), campos),
 
     h(
       'div',
       { class: 'tarjeta', id: 'ajustes' },
       h('h3', {}, 'Conversación'),
       // Eva (cálida) o Zuri (cebra 3D con humor seco; fase 2C, reemplaza a Sabrina).
-      h('div', { id: 'elegir-tutora' }, selector('Tutora', TUTORAS.map((t) => [t.ID, `${t.ICONO} ${t.NOMBRE} · ${t.DESCRIPCION}`]), tutoraId(), (v) => elegirTutora(v))),
+      h('div', { id: 'elegir-tutora' }, selector('Tutora', TUTORAS.map((t) => [t.ID, `${t.NOMBRE} · ${t.DESCRIPCION}`]), tutoraId(), (v) => elegirTutora(v))),
       selectorPeldano(),
       selector('Corrección', PREGUNTAS.find((q) => q.id === 'correccion').opciones.map((o) => [o.v, o.t]), p.correccion, (v) => {
         p.correccion = v;
@@ -210,7 +210,7 @@ export function perfil(sub) {
             guardar();
           },
         }),
-        ' Mostrar siempre la traducción al español (si está encendido, cada respuesta cuenta como un «Traducir» para subir de peldaño)'
+        h('span', { class: 'inter-texto' }, 'Mostrar siempre la traducción', h('small', {}, 'Encendido, cada respuesta cuenta como un «Traducir» para subir de peldaño.'))
       ),
       h(
         'label',
@@ -225,7 +225,22 @@ export function perfil(sub) {
             guardar();
           },
         }),
-        ' Respuesta rápida: el teléfono escribe lo que dices y Eva contesta en ~1 s (si lo apagas, Eva escucha el audio: más lento)'
+        h('span', { class: 'inter-texto' }, 'Respuesta rápida', h('small', {}, 'El teléfono escribe lo que dices. Si lo apagas, la tutora escucha el audio: tarda más.'))
+      ),
+      h(
+        'label',
+        { class: 'interruptor' },
+        h('input', {
+          type: 'checkbox',
+          switch: true,
+          id: 'contestar-pronto',
+          checked: d.ajustes.contestarPronto !== false,
+          onchange: (e) => {
+            d.ajustes.contestarPronto = e.target.checked;
+            guardar();
+          },
+        }),
+        h('span', { class: 'inter-texto' }, 'Contestar en cuanto termino', h('small', {}, 'Le basta una pausa corta si tu frase está completa. Si te corta mientras piensas, apágalo.'))
       ),
       selSilencio,
       // Fase 1.7: nota por sonido de Azure (opcional). Sin la clave en el Worker no hace nada y se usa el teléfono.
@@ -242,7 +257,7 @@ export function perfil(sub) {
             guardar();
           },
         }),
-        ' Nota por sonido (Azure): al repetir una frase, Microsoft puntúa cada palabra y cada sonido. Necesita configurar una clave en el Worker; sin ella, la app usa lo que entendió el teléfono.'
+        h('span', { class: 'inter-texto' }, 'Nota por sonido (Azure)', h('small', {}, 'Microsoft puntúa cada palabra y sonido al repetir. Necesita una clave en el servidor; sin ella se usa lo que entendió el teléfono.'))
       ),
       selMotor,
       selEdge,
@@ -252,8 +267,8 @@ export function perfil(sub) {
       vel,
       vozActual,
       h('button', { class: 'btn btn-secundario', id: 'probar-voz', onclick: probarVoz }, 'Probar voz'),
-      h('p', { class: 'suave pequeno' }, 'Elige una voz de la lista: Eva dice una frase con ella para que la compares con el oído. La voz del teléfono solo se usa si la elegida falla (y con el iPhone en silencio no se oye).'),
-      h('div', { class: 'nota pequeno', id: 'voz-mejorada' }, h('strong', {}, 'Voz más natural gratis (iPhone): '), 'Ajustes › Accesibilidad › Contenido leído › Voces › Inglés › elige «Ava (Premium)» o «Ava (Mejorada)» y descárgala. hi la usa sola si la encuentra; si no, elígela aquí en «Voz de Eva».')
+      h('p', { class: 'suave pequeno' }, 'Elige una voz de la lista: tu tutora dice una frase con ella para que la compares con el oído. La voz del teléfono solo se usa si la elegida falla (y con el iPhone en silencio no se oye).'),
+      h('div', { class: 'nota pequeno', id: 'voz-mejorada' }, h('strong', {}, 'Voz más natural gratis (iPhone): '), 'Ajustes › Accesibilidad › Contenido leído › Voces › Inglés › elige «Ava (Premium)» o «Ava (Mejorada)» y descárgala. hi la usa sola si la encuentra; si no, elígela aquí en «Voz de la tutora».')
     ),
 
     // Al guardar una clave de Google que funciona, aparece «Voz de Google» en el selector (el flujo de Google sigue igual).
@@ -283,7 +298,7 @@ export function perfil(sub) {
             guardar();
           },
         }),
-        ' Modo demo (respuestas de ejemplo, sin gastar tu límite)'
+        h('span', { class: 'inter-texto' }, 'Modo demo', h('small', {}, 'Respuestas de ejemplo, sin gastar tu límite.'))
       ),
       clave &&
         h('button', {
@@ -325,7 +340,7 @@ export function perfil(sub) {
         },
       }, 'Borrar todo')
     ),
-    h('p', { class: 'suave pequeno centrado' }, 'hi · versión 2.0')
+    h('p', { class: 'suave pequeno centrado' }, 'hi · versión 3.2')
   );
   if (sub === 'ajustes') setTimeout(() => document.getElementById('clave')?.scrollIntoView(), 50);
   return vista;
@@ -357,9 +372,9 @@ function tarjetaClaveTts(probarVoz) {
     }
   });
   return h(
-    'div',
-    { class: 'tarjeta', id: 'clave-tts' },
-    h('h3', {}, 'Clave de la voz de Google'),
+    'details',
+    { class: 'tarjeta seccion-perfil', id: 'clave-tts' },
+    h('summary', {}, h('h3', {}, 'Clave de la voz de Google')),
     h('p', { class: 'suave pequeno' }, 'Es otra clave, distinta de la de Gemini: la de Google Cloud con la API «Cloud Text-to-Speech» activada. Se guarda solo en este dispositivo y no entra en el respaldo.'),
     h('div', { class: 'bloque-clave' }, entrada, h('div', { class: 'fila' }, probar), estado),
     hay &&
@@ -447,19 +462,19 @@ function tarjetaLoQueSabe() {
                 onclick: () => {
                   olvidar(x.clave);
                   pintar();
-                  aviso('Eva lo olvidó.');
+                  aviso('Olvidado.');
                 },
               }, 'Olvidar')
             )
           )
-        : [h('li', { class: 'suave' }, 'Todavía nada: Eva aprende cómo aprendes al terminar cada sesión.')])
+        : [h('li', { class: 'suave' }, 'Todavía nada: tu tutora aprende cómo aprendes al terminar cada sesión.')])
     );
   };
   pintar();
   return h(
-    'div',
-    { class: 'tarjeta', id: 'sabe' },
-    h('h3', {}, 'Lo que Eva sabe de ti'),
+    'details',
+    { class: 'tarjeta seccion-perfil', id: 'sabe' },
+    h('summary', {}, h('h3', {}, 'Lo que tu tutora sabe de ti')),
     h('p', { class: 'suave pequeno' }, 'Tu tutora usa esto para elegir qué practicar contigo, cómo explicarte y qué tan largo responder. Se actualiza al terminar cada sesión.'),
     lista
   );
@@ -483,8 +498,8 @@ function tarjetaDiagnostico() {
   });
   return h(
     'details',
-    { class: 'tarjeta', id: 'diagnostico' },
-    h('summary', {}, h('strong', {}, 'Diagnóstico')),
+    { class: 'tarjeta seccion-perfil', id: 'diagnostico' },
+    h('summary', {}, h('h3', {}, 'Diagnóstico')),
     h('p', { class: 'suave pequeno' }, 'Lo que pasó con la voz, el micrófono y Gemini (últimas 30 entradas). No incluye tu clave. Si algo falla, toca «Copiar» y pégalo en el chat.'),
     caja,
     h('div', { class: 'fila' }, copiar, h('button', { class: 'btn btn-texto', onclick: () => (diag.borrar(), (caja.textContent = 'Sin registros todavía.')) }, 'Vaciar'))

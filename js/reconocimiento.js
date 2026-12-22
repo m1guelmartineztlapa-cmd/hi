@@ -41,6 +41,7 @@ export function escuchar({ onParcial } = {}) {
   let parcial = '';
   let error = null;
   let resultados = 0;
+  let ultimo = 0; // cuándo llegó el último cambio de texto
   let cerrando = false; // terminar() o cancelar() ya llamados
   let rearranques = 0;
   let reiniciando = false;
@@ -59,6 +60,7 @@ export function escuchar({ onParcial } = {}) {
     const base = final;
     n.onresult = (e) => {
       resultados++;
+      ultimo = performance.now();
       let fin = '';
       let par = '';
       for (let i = 0; i < e.results.length; i++) {
@@ -111,18 +113,23 @@ export function escuchar({ onParcial } = {}) {
     get resultados() {
       return resultados;
     },
+    /** Lo entendido hasta ahora. */
+    get texto() {
+      return texto();
+    },
     terminar() {
       cerrando = true;
       try {
         r.stop();
       } catch {}
       // Algunos navegadores tardan o no avisan del final: como mucho 1.5 s de espera.
+      // Si el texto llevaba casi 1 s quieto ya está completo: basta un margen corto.
       // Si no avisó, se aborta para que no quede vivo en el turno siguiente.
       const tope = new Promise((res) =>
         setTimeout(() => {
           if (vivo === r) soltarVivo();
           res(texto());
-        }, 1500)
+        }, ultimo && performance.now() - ultimo > 900 ? 400 : 1500)
       );
       return Promise.race([listo, tope]).then((t) => ({ texto: t, error }));
     },

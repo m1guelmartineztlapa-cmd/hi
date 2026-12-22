@@ -1,0 +1,78 @@
+/* Movimiento y detalles de iPhone (con js/movimiento.js). Se carga después de negro.css. */
+:root { --muelle: cubic-bezier(0.22, 1.18, 0.36, 1); --frena: cubic-bezier(0.22, 0.8, 0.24, 1); }
+html { -webkit-text-size-adjust: 100%; }
+body { -webkit-user-select: none; user-select: none; overscroll-behavior-y: auto; }
+/* Los textos en inglés, tus mensajes y los campos sí se pueden seleccionar. */
+input, textarea, .burbuja .texto, .traduccion, .quickfix, .diag-lista, .frase-dia, .repaso li { -webkit-user-select: text; user-select: text; }
+button, a { touch-action: manipulation; -webkit-touch-callout: none; }
+
+/* Barra de arriba con el título pequeño */
+.barra-ios {
+  position: fixed; inset: 0 0 auto; z-index: 30; height: calc(var(--sup) + 44px); padding-top: var(--sup); display: grid; place-items: center;
+  color: #fff; font-size: 17px; font-weight: 600; pointer-events: none; opacity: 0; transition: opacity 0.2s;
+  background: rgba(10, 10, 12, 0.88); box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px);
+}
+.barra-ios span { transform: translateY(8px); transition: transform 0.32s var(--frena); }
+.barra-ios.visible { opacity: 1; }
+.barra-ios.visible span { transform: none; }
+
+/* Pastilla de las pestañas */
+.pestanas { isolation: isolate; }
+.pastilla { position: absolute; z-index: -1; left: 4px; top: 4px; bottom: 4px; width: calc((100% - 8px) / 5); border-radius: 27px; background: rgba(0, 0, 0, 0.62); transition: transform 0.46s var(--muelle); }
+.pestanas a.activa { background: transparent; }
+.pestanas:not(:has(.pastilla)) a.activa { background: rgba(0, 0, 0, 0.62); }
+.pestana-icono { display: grid; }
+
+/* Charla: las burbujas salen de su lado y la tutora «escribe» */
+.burbuja, .quickfix, .frase-dia, .acciones-dicho, .aclaracion-local { animation: burbuja 0.36s var(--muelle) backwards; }
+.eva-dice, .escribiendo { transform-origin: 0 100%; }
+.yo-digo { transform-origin: 100% 100%; }
+@keyframes burbuja { from { opacity: 0; transform: translateY(10px) scale(0.94); } }
+.escribiendo { align-self: flex-start; display: flex; gap: 5px; padding: 14px 16px; border-radius: 18px 18px 18px 6px; background: #212126; animation: burbuja 0.36s var(--muelle) backwards; }
+.escribiendo i { width: 8px; height: 8px; border-radius: 50%; background: #98989f; animation: escribe 1.1s ease-in-out infinite; }
+.escribiendo i:nth-child(2) { animation-delay: 0.16s; }
+.escribiendo i:nth-child(3) { animation-delay: 0.32s; }
+@keyframes escribe { 0%, 60%, 100% { transform: none; opacity: 0.45; } 30% { transform: translateY(-4px); opacity: 1; } }
+.sugerencias:not([hidden]) .sugerencia { animation: burbuja 0.34s var(--muelle) backwards; }
+.sugerencias .sugerencia:nth-of-type(2) { animation-delay: 0.05s; }
+.sugerencias .sugerencia:nth-of-type(3) { animation-delay: 0.1s; }
+.fila-texto:not([hidden]), .panel-no-oigo { animation: burbuja 0.3s var(--frena) backwards; }
+
+/* Situaciones al cambiar de categoría, avisos y hojas */
+.rejilla-escenarios { animation: aparece 0.24s ease-out; }
+.aviso { animation: aviso-entra 0.42s var(--muelle); }
+.aviso.saliendo { opacity: 0; transform: translateX(-50%) translateY(10px); transition: opacity 0.2s, transform 0.2s; }
+@keyframes aviso-entra { from { opacity: 0; transform: translateX(-50%) translateY(24px) scale(0.94); } }
+.aviso-accion {
+  position: fixed; z-index: 55; left: 50%; bottom: calc(var(--inf) + 84px); transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+  width: max-content; max-width: calc(100vw - 32px); padding: 8px 8px 8px 18px; border-radius: 26px; background: #2a2a2f; color: #fff; font-size: 15px;
+  box-shadow: var(--filo), 0 10px 30px rgba(0, 0, 0, 0.5); animation: aviso-entra 0.42s var(--muelle);
+}
+.sin-red { position: fixed; z-index: 70; top: calc(var(--sup) + 6px); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 7px 14px; border-radius: 18px; background: #3a1214; color: #ff9d97; font-size: 13px; font-weight: 600; animation: aviso-entra 0.42s var(--muelle); }
+.punto::after { transition: width 0.3s var(--muelle), margin 0.3s var(--muelle), background-color 0.2s; }
+.semana-barra span { transform-origin: 50% 100%; }
+.progreso-lleno, .seg-paso { transition: width 0.5s var(--frena), background-color 0.25s; }
+.btn-azar { display: inline-flex; align-items: center; gap: 7px; }
+.btn-azar .ico, .btn-azar .ico svg { width: 20px; height: 20px; display: block; }
+
+/* Perfil por secciones que se abren */
+.seccion-perfil > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; cursor: pointer; list-style: none; }
+.seccion-perfil > summary::-webkit-details-marker { display: none; }
+.seccion-perfil > summary h3 { margin: 0; }
+.seccion-perfil > summary::after { content: ''; flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid rgba(255, 255, 255, 0.45); border-width: 2px 2px 0 0; transform: rotate(45deg); transition: transform 0.3s var(--muelle); }
+.seccion-perfil[open] > summary::after { transform: rotate(135deg); }
+.seccion-perfil[open] > summary { margin-bottom: 12px; }
+.seccion-perfil[open] > :not(summary) { animation: aparece 0.25s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .burbuja, .quickfix, .frase-dia, .acciones-dicho, .aclaracion-local, .escribiendo, .escribiendo i, .sugerencias .sugerencia, .fila-texto, .panel-no-oigo,
+  .rejilla-escenarios, .aviso, .aviso-accion, .sin-red, .seccion-perfil > * { animation: none !important; }
+  .pastilla, .barra-ios, .barra-ios span, .punto::after, .progreso-lleno, .seccion-perfil > summary::after { transition: none !important; }
+}
+
+/* Interruptores: título y detalle, como en Ajustes */
+.interruptor { gap: 16px; padding: 8px 0; }
+.inter-texto { flex: 1; min-width: 0; }
+.inter-texto small { display: block; margin-top: 2px; color: var(--suave); font-size: 13px; line-height: 1.35; }
+.marca-icono { display: block; margin: 0 auto 4px; }

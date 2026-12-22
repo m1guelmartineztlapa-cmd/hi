@@ -5,6 +5,7 @@ import { db, guardar, guardarPerfil, leerClave, guardarClave } from '../store.js
 import { probarClave } from '../gemini.js';
 import { Avatar } from '../avatar.js';
 import { ir } from '../app.js';
+import { cambiarMeta } from '../rutina.js';
 import { entradaImportar } from './perfil.js';
 import { icono, ICONO_CATEGORIA } from '../iconos.js';
 
@@ -18,7 +19,7 @@ export function bienvenida() {
   return h(
     'section',
     { class: 'pantalla centrada bienvenida' },
-    h('div', { class: 'marca marca-grande' }, 'hi'),
+    h('img', { class: 'marca-icono', src: 'icons/icon.svg', alt: 'hi', width: 84, height: 84 }),
     eva.el,
     h('h1', {}, 'Practica inglés hablando'),
     h('p', { class: 'suave' }, 'Soy Eva. Conversamos en inglés, te corrijo en español y llevamos tu progreso. Todo se guarda en este dispositivo.'),
@@ -37,6 +38,7 @@ export function cuestionario(num) {
   const siguiente = () => {
     if (i + 1 < total) return ir(`#/cuestionario/${i + 2}`);
     guardarPerfil({ ...borrador, listo: false });
+    if (borrador.minutos) cambiarMeta(borrador.minutos); // antes se quedaba en 20 aunque eligieras otra
     ir('#/plan');
   };
 

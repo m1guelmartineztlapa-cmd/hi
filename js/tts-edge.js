@@ -52,6 +52,41 @@ const DESCANSO = { limite: 3600000, origen: Infinity, red: 20000, tiempo: 20000,
 export const estadoMotor = () => (caido && caido.hasta > Date.now() ? caido.tipo : 'ok');
 export const reiniciar = () => (caido = null);
 
+// Frases que la tutora repite siempre («So close!», «Perfect!»…): su audio se guarda en el teléfono y suena al instante,
+// sin esperar al servicio de voz (que tarda entre 1 y 6 s según el momento, medido el 22-dic-2026).
+const CAJON = 'hi-voz-fija'; // sw.js no lo borra al actualizar
+const fijas = new Set();
+const cajon = () => (typeof caches === 'undefined' ? Promise.resolve(null) : caches.open(CAJON).catch(() => null));
+const direccion = (k) => `https://voz.local/${encodeURIComponent(k)}`;
+const aBlob = (j) => {
+  const bin = atob(j.audio || '');
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const b = new Blob([bytes], { type: 'audio/mpeg' });
+  b.palabras = Array.isArray(j.palabras) ? j.palabras : null;
+  return b;
+};
+
+/** Baja (de una en una y sin prisa) las frases fijas que falten. `seguir()` false = parar. */
+export async function precargar(lista, { velocidad = 1, idioma = 'en', maximo = 6, seguir = () => true } = {}) {
+  const c = await cajon();
+  for (const f of lista) fijas.add(f);
+  if (!c) return 0;
+  let n = 0;
+  for (const f of lista) {
+    if (n >= maximo || !seguir() || estadoMotor() !== 'ok') break;
+    const voz = vozPara(vozElegida(), idioma);
+    if (await c.match(direccion(`${voz}|${velocidad}|${idioma}|${f}`))) continue;
+    try {
+      await sintetizar(f, { velocidad, idioma });
+      n++;
+    } catch {
+      break;
+    }
+  }
+  return n;
+}
+
 const recientes = new Map();
 export const vaciarRecientes = () => recientes.clear();
 
@@ -69,6 +104,19 @@ export async function sintetizar(texto, { voz = vozElegida(), velocidad = 1, for
   const frase = String(texto || '').slice(0, 300);
   const k = `${voz}|${velocidad}|${idioma}|${frase}`;
   if (recientes.has(k)) return recientes.get(k);
+  const fija = fijas.has(frase) ? await cajon() : null;
+  if (fija) {
+    try {
+      const g = await fija.match(direccion(k));
+      if (g) {
+        const b = aBlob(await g.json());
+        if (b.size) {
+          recientes.set(k, b);
+          return b;
+        }
+      }
+    } catch {}
+  }
 
   const ctrl = new AbortController();
   const reloj = setTimeout(() => ctrl.abort(), ESPERA_MAX);
@@ -93,11 +141,8 @@ export async function sintetizar(texto, { voz = vozElegida(), velocidad = 1, for
     // Fase 1.5: el Worker devuelve JSON {audio (MP3 en base64), palabras: [{t, d, p}]}; uno viejo, el MP3 directo.
     if (/json/.test(resp.headers.get('content-type') || '')) {
       const j = await resp.json();
-      const bin = atob(j.audio || '');
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      blob = new Blob([bytes], { type: 'audio/mpeg' });
-      blob.palabras = Array.isArray(j.palabras) ? j.palabras : null;
+      blob = aBlob(j);
+      if (fija && blob.size) fija.put(direccion(k), new Response(JSON.stringify(j))).catch(() => {});
     } else blob = await resp.blob();
   } catch (e) {
     clearTimeout(reloj);

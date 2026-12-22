@@ -156,22 +156,22 @@ export function puntos() {
       clave: 'explicacion',
       texto: me.exito
         ? `Te funciona más que te explique ${TIPOS_EXPLICACION[me.tipo]} (${me.exito} de ${me.total} veces lo dijiste bien después).`
-        : `Aún no sé qué forma de explicarte funciona: probé ${TIPOS_EXPLICACION[me.tipo]} y todavía no lo dijiste bien después (0 de ${me.total}). Eva probará otra.`,
+        : `Aún no sé qué forma de explicarte funciona: probé ${TIPOS_EXPLICACION[me.tipo]} y todavía no lo dijiste bien después (0 de ${me.total}). Probaremos otra.`,
     });
   if (a.temas && a.temas.length) p.push({ clave: 'temas', texto: `Temas en los que hablas más: ${a.temas.map((t) => t.tema).join(', ')}.` });
   if (a.largo) {
     const L = { corto: 'respuestas muy cortas (1–2 frases)', medio: 'respuestas cortas (2 frases)', largo: 'respuestas de 2–3 frases' };
-    p.push({ clave: 'largo', texto: `Hablas unas ${Math.round(a.largo.promedio)} palabras por turno; Eva te responde con ${L[a.largo.ideal]}.` });
+    p.push({ clave: 'largo', texto: `Hablas unas ${Math.round(a.largo.promedio)} palabras por turno; tu tutora te responde con ${L[a.largo.ideal]}.` });
   }
   if (a.vocab && a.vocab.bien.length) p.push({ clave: 'vocab-bien', texto: `Palabras que ya usas bien: ${a.vocab.bien.join(', ')}.` });
   if (a.vocab && a.vocab.pendiente.length) p.push({ clave: 'vocab-pendiente', texto: `Palabras que aún no usas: ${a.vocab.pendiente.join(', ')}.` });
   const pal = palabrasParaTutora();
-  if (pal.length) p.push({ clave: 'pronunciacion', texto: `Palabras que al teléfono le cuesta entenderte: ${pal.join(', ')}. Eva las mete en sus preguntas para que las digas.` });
+  if (pal.length) p.push({ clave: 'pronunciacion', texto: `Palabras que al teléfono le cuesta entenderte: ${pal.join(', ')}. Tu tutora las mete en sus preguntas para que las digas.` });
   const fl = fluidezReciente();
   if (fl)
     p.push({
       clave: 'fluidez',
-      texto: `Hablas a unas ${fl.ppm} palabras/min${fl.tendencia === 'sube' ? ' (vas más rápido ↗)' : fl.tendencia === 'baja' ? ' (más despacio que antes)' : ''}${fl.largas ? `; en ${fl.largas} de tus últimas ${fl.n} sesiones hubo pausas de 3 s o más, así que Eva te hace preguntas más concretas y te da un inicio de frase` : ''}.`,
+      texto: `Hablas a unas ${fl.ppm} palabras/min${fl.tendencia === 'sube' ? ' (vas más rápido ↗)' : fl.tendencia === 'baja' ? ' (más despacio que antes)' : ''}${fl.largas ? `; en ${fl.largas} de tus últimas ${fl.n} sesiones hubo pausas de 3 s o más, así que tu tutora te hace preguntas más concretas y te da un inicio de frase` : ''}.`,
     });
   if (a.horario) p.push({ clave: 'horario', texto: `Sueles practicar en ${a.horario.franja}, unos ${a.horario.minutos} min.` });
   return p.filter((x) => !ocultos.has(x.clave));

@@ -63,8 +63,8 @@ export const PREGUNTAS = [
   },
   {
     id: 'apodo',
-    titulo: '¿Cómo quieres que te llame Eva?',
-    ayuda: 'Tu nombre o un apodo. Eva lo usará de vez en cuando, con naturalidad.',
+    titulo: '¿Cómo quieres que te llamemos?',
+    ayuda: 'Tu nombre o un apodo. Tu tutora lo usará de vez en cuando, con naturalidad.',
     texto: true,
     placeholder: 'Por ejemplo: Miguel',
   },

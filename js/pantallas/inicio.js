@@ -11,6 +11,7 @@ import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js'
 import { icono } from '../iconos.js';
 import { estadoHoy } from '../rutina.js';
 import { escenario } from '../datos.js';
+import { carrusel, entrarDeLado } from '../movimiento.js';
 
 function saludo() {
   const hora = new Date().getHours();
@@ -88,15 +89,16 @@ function heroeTutora() {
     const i = TUTORAS.findIndex((x) => x.ID === tutoraId());
     elegirTutora(TUTORAS[(i + paso + TUTORAS.length) % TUTORAS.length].ID);
     const viejo = document.querySelector('.heroe-tutora');
-    if (viejo) viejo.replaceWith(heroeTutora());
+    const nuevo = heroeTutora();
+    if (viejo) viejo.replaceWith(nuevo);
     const hb = document.querySelector('#hablar-eva');
     if (hb) hb.focus({ preventScroll: true });
+    return nuevo.querySelector('.heroe-pieza');
   };
   const caja = h(
     'div',
     { class: `heroe-tutora tutora-${t.ID}`, dataset: { tutora: t.ID } },
-    h('div', { class: 'heroe-escena' }, av.el),
-    h('div', { class: 'heroe-nombre' }, h('strong', {}, t.NOMBRE), h('span', {}, t.DESCRIPCION)),
+    h('div', { class: 'heroe-pieza' }, h('div', { class: 'heroe-escena' }, av.el), h('div', { class: 'heroe-nombre' }, h('strong', {}, t.NOMBRE), h('span', {}, t.DESCRIPCION))),
     h(
       'button',
       { class: 'btn btn-heroe', id: 'hablar-eva', onclick: () => (desbloquear(true), ir('#/charla/libre')) },
@@ -112,24 +114,16 @@ function heroeTutora() {
           role: 'tab',
           'aria-selected': x.ID === t.ID ? 'true' : 'false',
           'aria-label': x.NOMBRE,
-          onclick: () => x.ID !== t.ID && cambiar(TUTORAS.indexOf(x) - TUTORAS.findIndex((y) => y.ID === t.ID)),
+          onclick: () => {
+            const paso = TUTORAS.indexOf(x) - TUTORAS.findIndex((y) => y.ID === t.ID);
+            if (paso) entrarDeLado(cambiar(paso), Math.sign(paso));
+          },
         })
       )
     )
   );
   // Deslizar con el dedo (como un carrusel de iPhone).
-  let x0 = null;
-  caja.addEventListener('pointerdown', (e) => (x0 = e.clientX), { passive: true });
-  caja.addEventListener(
-    'pointerup',
-    (e) => {
-      if (x0 === null) return;
-      const dx = e.clientX - x0;
-      x0 = null;
-      if (Math.abs(dx) > 50) cambiar(dx < 0 ? 1 : -1);
-    },
-    { passive: true }
-  );
+  carrusel(caja, caja.querySelector('.heroe-pieza'), cambiar);
   return caja;
 }
 

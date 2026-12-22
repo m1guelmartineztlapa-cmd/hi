@@ -97,7 +97,7 @@ function seccionFrases(fr) {
     'div',
     { class: 'tarjeta', id: 'frases-resumen' },
     h('h3', {}, 'Frases'),
-    fr.nuevas.length ? h('p', { class: 'suave pequeno' }, `Nuevas hoy (${fr.nuevas.length}). Eva te las repasará mañana.`) : null,
+    fr.nuevas.length ? h('p', { class: 'suave pequeno' }, `Nuevas hoy (${fr.nuevas.length}). Tu tutora te las repasará mañana.`) : null,
     fr.nuevas.length ? h('ul', { class: 'lista-frases' }, fr.nuevas.map(item)) : null,
     fr.repasadas.length ? h('p', { class: 'suave pequeno' }, `Repasadas (${fr.repasadas.length})`) : null,
     fr.repasadas.length ? h('ul', { class: 'lista-frases' }, fr.repasadas.map(item)) : null

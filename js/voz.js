@@ -49,6 +49,8 @@ export function registrarMotor(nombre, motor) {
   motores[nombre] = motor;
 }
 // Motor elegido en Perfil (por defecto, la voz de Edge desde la fase 1.4). Si no está disponible, la del sistema.
+/** Prepara el audio de las frases que la tutora repite (solo con la voz de Edge). */
+export const precargarFijas = (lista, idioma, seguir) => (motorActivo() === 'edge' ? edge.precargar(lista, { idioma, velocidad: velocidad(), seguir }) : Promise.resolve(0));
 export const motorActivo = () => {
   const m = db().ajustes.motorVoz || 'edge';
   const mot = motores[m];

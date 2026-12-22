@@ -29,7 +29,9 @@ import { paraPracticar } from '../pronunciacion.js';
 import { pronunciacionDe, botonEscucharme } from '../ui-pronunciacion.js';
 import * as peldano from '../peldano.js';
 import { idiomaDe } from '../idioma.js';
-import { norm } from '../store.js';
+import { norm, modoDemo } from '../store.js';
+import { vibrar } from '../movimiento.js';
+import { fraseCompleta, PAUSA_LISTA_MS } from '../fin-de-frase.js';
 
 let s = null; // sesión en curso
 let ui = null;
@@ -276,6 +278,7 @@ export function salirDeCharla() {
   if (s.grabando || s.arrancando) grab.cancelar();
   if (s.reco) s.reco.cancelar();
   clearInterval(s.vigia);
+  clearInterval(s.pronto);
   voz.callar();
   ui && ui.avatar.destruir();
   if (ui && ui.observador) ui.observador.disconnect(); // fase 3C
@@ -324,6 +327,7 @@ function respuestaEnCurso(medida, ctx = {}) {
   });
   const asegurarBurbuja = () => {
     if (!burbuja) {
+      quitarEscribiendo();
       ({ burbuja, escuchar } = burbujaEva());
       ui.lista.append(burbuja);
     }
@@ -340,6 +344,8 @@ function respuestaEnCurso(medida, ctx = {}) {
     if (caja.childNodes.length) caja.append(' ');
     caja.append(seg);
     segs.push(seg);
+    // Si la voz tarda más de 0,9 s en arrancar, el texto sale ya: se lee mientras llega el sonido.
+    if (sincronizar && segs.length === 1) setTimeout(() => !cola.empezo && yo && yo.viva && revelarTodo(), 900);
     cola.agregar(texto, opciones.idioma || idiomaDe(texto)); // fase 2B: cada trozo suena en su idioma
     bajar();
   };
@@ -432,6 +438,7 @@ function respuestaEnCurso(medida, ctx = {}) {
       return dicha;
     },
     deshacer() {
+      quitarEscribiendo();
       cola.callar();
       if (burbuja) burbuja.remove();
     },
@@ -549,6 +556,7 @@ async function abrir() {
   ui.avatar.estado('pensando');
   const ctrl = (yo.ctrl = new AbortController());
   const medida = { tipo: 'apertura', t0: performance.now() };
+  ponerEscribiendo();
   const resp = respuestaEnCurso(medida);
   // Fase 2B: si subiste de peldaño en la charla anterior, la tutora lo dice al empezar (en el teléfono, sin Gemini).
   const anuncio = yo.anuncio === undefined ? (yo.anuncio = peldano.tomarAnuncio()) : yo.anuncio;
@@ -566,6 +574,7 @@ async function abrir() {
     yo.turnos.push({ quien: 'eva', texto: dicha || r.respuesta_en, es: r.respuesta_es, sugerencias: r.sugerencias });
     pintarSugerencias(r.sugerencias);
     if (yo.frases.repaso.length) ui.lista.append(tarjetaFrase(yo.frases.repaso[0], 'repaso'));
+    if (!modoDemo()) prepararFrasesFijas(yo);
   } catch (e) {
     resp.deshacer();
     if (!yo.viva || (e && e.tipo === 'cancelado')) return;
@@ -574,6 +583,7 @@ async function abrir() {
     if (yo.viva) {
       yo.ctrl = null;
       ocupado(false);
+      quitarEscribiendo();
     }
   }
 }
@@ -597,6 +607,7 @@ async function enviar(entrada, burbuja) {
     accionesDicho(burbuja, entrada);
   } else quitarAccionesDicho();
   ocupado(true);
+  ponerEscribiendo();
   voz.callar();
   ui.avatar.estado('pensando');
   const ctrl = (yo.ctrl = new AbortController());
@@ -690,6 +701,7 @@ async function enviar(entrada, burbuja) {
     if (yo.viva) {
       yo.ctrl = null;
       ocupado(false);
+      quitarEscribiendo();
     }
   }
 }
@@ -924,6 +936,8 @@ function tocarMic() {
   if (!s) return;
   if (s.grabando) return pararMic('toque');
   if (s.ocupado || s.arrancando) return;
+  vibrar();
+  abrirCamino(); // mientras hablas se deja lista la conexión con la voz y con Gemini
   if (!grab.soportado()) {
     diag.registrar('micro: no soportado');
     aviso('Este navegador no deja usar el micrófono. Usa «Teclear».');
@@ -937,6 +951,8 @@ function tocarMic() {
   const yo = s;
   // Reconocimiento del aparato (texto → Eva responde en ~1 s). Si no hay o falla, se usa el audio.
   yo.reco = null;
+  // Antes de escuchar, no al abrirse el micrófono: si este tarda, las primeras palabras ya han llegado y se perdía su hora.
+  yo.ultimaVoz = yo.ultimoTexto = yo.recoReiniciado = 0;
   grab.sesionGrabar(); // antes del reconocimiento: con «playback» iOS no deja usar el micrófono
   if (db().ajustes.entradaVoz !== 'audio' && !yo.sinReco && reco.disponible()) {
     try {
@@ -997,8 +1013,19 @@ function tocarMic() {
 function vigilarMic(yo) {
   clearInterval(yo.vigia);
   const inicio = performance.now();
-  yo.ultimaVoz = yo.ultimoTexto = yo.recoReiniciado = 0;
   let primeraVoz = 0;
+  // «Contestar en cuanto termino»: con la frase completa basta una pausa corta en vez de los 3 s de siempre.
+  clearInterval(yo.pronto);
+  if (db().ajustes.contestarPronto !== false)
+    yo.pronto = setInterval(() => {
+      if (!yo.viva || !yo.grabando) return clearInterval(yo.pronto);
+      const r = yo.reco;
+      const ahora = performance.now();
+      if (!r || !yo.ultimaVoz || !yo.ultimoTexto || ahora - yo.ultimaVoz < PAUSA_LISTA_MS || ahora - yo.ultimoTexto < PAUSA_LISTA_MS - 500) return;
+      if (!fraseCompleta(r.texto)) return;
+      clearInterval(yo.pronto);
+      pararMic('silencio corto con la frase completa');
+    }, 100);
   yo.vigia = setInterval(() => {
     if (!yo.viva || !yo.grabando) return clearInterval(yo.vigia);
     const ahora = performance.now();
@@ -1046,6 +1073,7 @@ async function pararMic(motivo) {
   const yo = s;
   const tFin = performance.now(); // desde aquí se mide la latencia
   clearInterval(yo.vigia);
+  clearInterval(yo.pronto);
   yo.grabando = false;
   ponerMic('listo');
   ui.avatar.estado('reposo');
@@ -1221,6 +1249,32 @@ function tarjetaPeldano(a) {
 }
 
 // ---------- Pintar ----------
+/** Los tres puntos de «está escribiendo», desde que envías hasta que llega su primera frase. */
+function ponerEscribiendo() {
+  if (!ui) return;
+  quitarEscribiendo();
+  ui.lista.append(h('div', { class: 'escribiendo', role: 'status', 'aria-label': `${tutora(s && s.tutora).NOMBRE} está pensando` }, h('i'), h('i'), h('i')));
+  bajar();
+}
+function quitarEscribiendo() {
+  if (ui) for (const e of ui.lista.querySelectorAll('.escribiendo')) e.remove();
+}
+
+/** Abre por adelantado las conexiones (sin pedir nada): el primer sonido no paga ese tiempo. */
+function abrirCamino() {
+  for (const e of document.querySelectorAll('link[data-camino]')) e.remove();
+  for (const u of ['https://generativelanguage.googleapis.com', 'https://hi-voz.hi-voz.workers.dev'])
+    document.head.append(h('link', { rel: 'preconnect', href: u, crossorigin: 'anonymous', dataset: { camino: '1' } }));
+}
+
+/** Baja en segundo plano unas pocas frases fijas por charla hasta tenerlas todas en el teléfono. */
+function prepararFrasesFijas(yo) {
+  const es = peldano.bancoEspanol(yo.peldano);
+  const b = es || tutora(yo.tutora).BANCO.normal;
+  const lista = [...Object.values(b.reaccion).flat(), ...b.celebra.flatMap((x) => voz.frases(x)), ...(es ? [...b.otraVez, ...b.rescate].flatMap((x) => voz.frases(x)) : [])];
+  setTimeout(() => voz.precargarFijas([...new Set(lista)], es ? 'es' : 'en', () => yo.viva && !yo.ocupado).catch(() => {}), 2500);
+}
+
 function burbujaEva() {
   const escuchar = h('button', { class: 'btn btn-principal btn-escuchar', hidden: true }, `Toca para escuchar a ${tutora().NOMBRE}`);
   const burbuja = h('div', { class: 'burbuja eva-dice' }, h('div', { class: 'texto' }, ''), escuchar);

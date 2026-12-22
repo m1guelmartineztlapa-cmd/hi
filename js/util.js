@@ -36,5 +36,8 @@ export function aviso(texto, ms = 3500) {
   if (viejo) viejo.remove();
   const el = h('div', { class: 'aviso', role: 'status' }, texto);
   document.body.append(el);
-  setTimeout(() => el.remove(), ms);
+  setTimeout(() => {
+    el.classList.add('saliendo');
+    setTimeout(() => el.remove(), 200);
+  }, ms);
 }

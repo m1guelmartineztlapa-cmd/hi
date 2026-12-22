@@ -8,6 +8,7 @@ import { diarioDesdeSesiones, calcularRacha, calcularRecord, rachaVieja } from '
 const LLAVE = 'hi.v2';
 const LLAVE_V1 = 'hi.v1';
 const LLAVE_CLAVE = 'hi.clave';
+const LLAVE_ROTA = 'hi.v2.ilegible';
 export const VERSION = 2;
 
 export function aprendizajeVacio() {
@@ -130,12 +131,29 @@ function cargar() {
     }
     return vacio();
   } catch {
+    // Lo guardado no se puede leer: se aparta una copia ANTES de empezar de cero, para poder rescatarla.
+    try {
+      const roto = localStorage.getItem(LLAVE);
+      if (roto) localStorage.setItem(LLAVE_ROTA, roto);
+    } catch {}
     return vacio();
   }
 }
 
+/** Guarda en el teléfono. Si no queda espacio, suelta lo prescindible y reintenta; nunca tumba la pantalla. */
 export function guardar() {
-  localStorage.setItem(LLAVE, JSON.stringify(datos));
+  try {
+    localStorage.setItem(LLAVE, JSON.stringify(datos));
+    return true;
+  } catch {
+    try {
+      localStorage.removeItem('hi.diag');
+      localStorage.setItem(LLAVE, JSON.stringify(datos));
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }
 
 export const db = () => datos;
@@ -313,6 +331,7 @@ export function importar(d) {
 export function borrarTodo() {
   localStorage.removeItem(LLAVE);
   localStorage.removeItem(LLAVE_V1);
+  localStorage.removeItem(LLAVE_ROTA);
   borrarClave();
   localStorage.removeItem('hi.claveTts');
   datos = vacio();

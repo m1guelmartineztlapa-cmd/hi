@@ -244,6 +244,7 @@ const BANCO_ES = {
   otraVez: ['Una vez más:', 'Otra vez, despacio:'],
   rescate: ['Tranquilo, se dice así:', 'No pasa nada. Escucha:'],
 };
+export const bancoEspanol = (n) => (acotar(n) === 1 ? BANCO_ES : null);
 const alAzar = (l) => l[Math.floor(Math.random() * l.length)];
 
 /** Frase del banco local según el peldaño: en el 1 en español; si no, null (la tutora usa la suya en inglés). */
