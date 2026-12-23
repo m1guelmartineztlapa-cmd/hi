@@ -33,7 +33,7 @@ export function progreso(sub) {
       h('p', { class: 'tr-pie' }, min >= meta ? 'Hoy ya cuenta.' : `Te faltan ${meta - min} min para que hoy cuente.`)
     ),
     tarjetaTuNivel(), // fase 2B
-    h('ul', { class: 'filas' }, h('li', {}, fila({ id: 'ver-semana', ico: 'meta', tono: 'azul', titulo: 'Tu semana', detalle: 'Minutos, avances y cuándo terminas tu nivel', alTocar: () => ir('#/semana') }))),
+    h('ul', { class: 'filas' }, h('li', {}, fila({ id: 'ver-semana', ico: 'objetivo', tono: 'azul', titulo: 'Tu semana', detalle: 'Minutos, avances y cuándo terminas tu nivel', alTocar: () => ir('#/semana') }))),
     teCuesta(),
     resumenMapa(),
     tarjetaPalabrasHoy(tarjetaMisPalabras()) // fases 3C y 3A
