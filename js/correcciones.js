@@ -225,7 +225,7 @@ export function revisarCorreccion(correccion, frase) {
 }
 
 /**
- * Fase 7D, una sola vez: quita del repaso los «errores» que las reglas de antes marcaron en frases que estaban bien.
+ * Fase 7D: quita del repaso los «errores» que las reglas de antes marcaron en frases que estaban bien.
  * Solo toca los que llevan el texto de esas dos reglas y que hoy ya no se corregirían. Devuelve cuántos quitó.
  */
 export function quitarFalsos(d) {
