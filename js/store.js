@@ -231,6 +231,7 @@ export function registrarError(c) {
     ya.proxima = hoy;
     ya.dijiste = c.dijiste;
     ya.por_que = c.por_que;
+    if (c.tipo_explicacion) ya.explica = c.tipo_explicacion; // fase 7B: con qué explicación lo recuerdas días después
   } else {
     datos.errores.push({
       categoria: c.categoria || 'otro',
@@ -238,6 +239,7 @@ export function registrarError(c) {
       dijiste: c.dijiste,
       por_que: c.por_que,
       importancia: c.importancia || 'media',
+      explica: c.tipo_explicacion || null,
       veces: 1,
       ultima: hoy,
     });

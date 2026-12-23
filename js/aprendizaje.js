@@ -7,6 +7,7 @@ import { palabrasDificiles } from './repaso.js';
 import { paraTutora } from './silencio.js';
 import { foco } from './alumno.js';
 import { leccion } from './lecciones-datos.js';
+import { textoFormas, textoExplica, mejorExplicado } from './formas.js';
 
 // Fase 1.8: lo que se mide en el teléfono también enseña a la tutora (se lee al momento, sin peticiones).
 /** Palabras que el teléfono no te entendió y aún no dominas (las 6 más recientes). */
@@ -153,6 +154,10 @@ export function puntos() {
   for (const e of a.errores || []) {
     p.push({ clave: `error:${e.clave}`, texto: `Error frecuente: ${e.categoria} (${TEND[e.tendencia] || e.tendencia}). Ej.: «${sinPunto(e.ejemplo.dijiste)}» → «${sinPunto(e.ejemplo.mejor)}»` });
   }
+  const tf = textoFormas();
+  if (tf) p.push({ clave: 'formas', texto: tf });
+  const te = textoExplica();
+  if (te) p.push({ clave: 'explica-dias', texto: te });
   const me = mejorExplicacion(a);
   if (me)
     p.push({
@@ -220,9 +225,11 @@ export function bloquePrompt({ conFoco = true } = {}) {
     const otros = errores.slice(0, 4).map((e) => `${e.categoria} (${e.tendencia}; e.g. "${e.ejemplo.dijiste}" -> "${e.ejemplo.mejor}")`);
     l.push(`- Recurring mistakes: ${otros.join('; ')}.`);
   }
+  const C = { ejemplo: 'a short example sentence', regla: 'a one-line rule', repetir: 'simply asking to repeat the correct sentence' };
+  const dias = ver('explica-dias') && mejorExplicado(); // fase 7B: lo que recuerda días después pesa más que decirlo bien al momento
   const me = mejorExplicacion(a);
-  if (me && ver('explicacion')) {
-    const C = { ejemplo: 'a short example sentence', regla: 'a one-line rule', repetir: 'simply asking to repeat the correct sentence' };
+  if (dias) l.push(`- Days later, this student remembers best what was explained with ${C[dias.k]} (${dias.bien}/${dias.total}). Use that style in about 6 of every 10 corrections and set "tipo_explicacion" accordingly.`);
+  else if (me && ver('explicacion')) {
     l.push(
       me.exito
         ? `- Corrections that work best for this student: ${C[me.tipo]} (${me.exito}/${me.total} fixed afterwards). Prefer that style in "por_que" and set "tipo_explicacion" accordingly.`

@@ -12,6 +12,7 @@ import { rellenar, barajar } from './lecciones.js';
 import * as repaso from './repaso.js';
 import { palabras } from './repeticion.js';
 import { LECTURAS } from './silencio-textos.js';
+import { anotarForma, enComparacion, formaDeVuelta } from './formas.js';
 import { temaDe, erroresPorTema, mapa, camino, prioridad, ordenDelDia, nivelNum, apuntar, foco } from './alumno.js';
 export { temaDe, erroresPorTema, mapa, camino, prioridad }; // viven en la ficha del alumno; se conservan aquí para quien ya los pedía
 
@@ -88,6 +89,7 @@ function deTema(id, hoy, { audifonos = false } = {}) {
   const l = datosLeccion(id);
   if (!l) return [];
   const out = [];
+  const dia = new Date(`${hoy}T12:00:00`).getDate() + LECCIONES.indexOf(l) * l.frases.length;
   l.huecos.forEach((hu, i) => {
     const clave = `${id}.h${i}`;
     if (!tocaItem(clave, hoy)) return;
@@ -99,8 +101,12 @@ function deTema(id, hoy, { audifonos = false } = {}) {
     const clave = `${id}.f${i}`;
     if (!tocaItem(clave, hoy)) return;
     const p = paso(clave);
-    const oir = audifonos && p >= 1 && (i + new Date(`${hoy}T12:00:00`).getDate()) % 2 === 0;
-    out.push({ tipo: oir ? 'dictado' : 'frase', clave, tema: id, en: f.en, es: f.es, modo: p >= 1 ? 'escribir' : 'fichas', fichas: fichas(f.en, l.huecos.flatMap((x) => x.opciones.slice(1)), clave + hoy), porque: l.ojo, paso: p, seg: p >= 1 ? 30 : 22 });
+    // Fase 7B: la segunda vuelta alterna fichas y escribir, y la siguiente se escribe siempre: así se comparan en igualdad.
+    const cierra = enComparacion(clave, hoy);
+    const compara = p === 1 && !cierra;
+    const modo = cierra || p >= 2 ? 'escribir' : compara ? formaDeVuelta(dia + i) : 'fichas';
+    const oir = audifonos && !cierra && !compara && p >= 1 && (i + new Date(`${hoy}T12:00:00`).getDate()) % 2 === 0;
+    out.push({ tipo: oir ? 'dictado' : 'frase', clave, tema: id, en: f.en, es: f.es, modo, compara, fichas: fichas(f.en, l.huecos.flatMap((x) => x.opciones.slice(1)), clave + hoy), porque: l.ojo, paso: p, seg: modo === 'escribir' ? 30 : 22 });
   });
   return out;
 }
@@ -111,10 +117,13 @@ export function deRepaso(hoy = hoyLocal()) {
   return repaso
     .pendientes(hoy)
     .filter((x) => x.tipo !== 'palabra' && (x.tipo !== 'vocab' || x.es))
-    .map((x) => {
+    .map((x, i) => {
       if (x.tipo === 'error') {
         const p = x.ref.pasoRepaso || 0;
-        return { tipo: 'error', clave: x.clave, item: x, tema: temaDe(x.ref), dijiste: x.dijiste, en: x.modelo, porque: x.pista, modo: p >= 1 || trozos(x.modelo).length < 3 ? 'escribir' : 'fichas', fichas: fichas(x.modelo, trozos(x.dijiste), x.clave + hoy), seg: 26 };
+        const cierra = enComparacion(x.clave, hoy);
+        const corta = trozos(x.modelo).length < 3;
+        const compara = p === 1 && !cierra && !corta;
+        return { tipo: 'error', clave: x.clave, item: x, tema: temaDe(x.ref), dijiste: x.dijiste, en: x.modelo, porque: x.pista, compara, modo: corta || cierra || p >= 2 ? 'escribir' : compara ? formaDeVuelta(new Date(`${hoy}T12:00:00`).getDate() + i) : 'fichas', fichas: fichas(x.modelo, trozos(x.dijiste), x.clave + hoy), seg: 26 };
       }
       const otras = distractores(x.ref, vocab, x.clave + hoy);
       const elegir = !x.ref.ultimoRepaso && otras.length === 2;
@@ -309,6 +318,7 @@ export class Sesion {
       if (bien) t.bien++;
       apuntar(e.tema, 'escrito', bien, this.plan.hoy);
     }
+    if (!e.practica && (e.item || /\.[hf]\d+$/.test(e.clave))) anotarForma(e.clave, e.modo || 'escribir', bien, { hoy: this.plan.hoy, compara: !!e.compara, explica: e.item && e.item.ref.explica });
     if (e.item) repaso.registrar(e.item, bien, this.plan.hoy);
     else if (/\.[hf]\d+$/.test(e.clave) && !e.practica) apuntarItem(e.clave, bien, this.plan.hoy);
     guardar();
