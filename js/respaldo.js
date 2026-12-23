@@ -4,7 +4,7 @@
 // 2) Respaldo fuera: Inicio te lo recuerda cada 14 días y se guarda con dos toques (Archivos, iCloud…). Lleva todo,
 //    claves incluidas, para que al traerlo no haya que configurar nada. Aparte hay una copia sin claves, para compartir.
 import { h, aviso, hoyLocal } from './util.js';
-import { db, guardar, exportar, validarRespaldo, importar } from './store.js';
+import { db, guardar, exportar, validarRespaldo, importar, leerNube } from './store.js';
 import { sumarDias } from './racha.js';
 import * as diag from './diag.js';
 
@@ -78,22 +78,22 @@ export async function ultimaCopia() {
 
 export const borrarCopias = () => conCopias('readwrite', (c) => c.clear()).catch(() => {});
 
-/** Al borrar una clave, también sale de las copias internas. */
-export const quitarClaveDeCopias = (llave) =>
+/** Corrige las copias internas; `cambia` devuelve true si tocó la copia. */
+export const cambiarCopias = (cambia) =>
   conCopias('readwrite', (c) => {
     c.openCursor().onsuccess = (e) => {
       const x = e.target.result;
       if (!x) return;
       try {
         const d = JSON.parse(x.value);
-        if (d.claves && d.claves[llave]) {
-          delete d.claves[llave];
-          x.update(JSON.stringify(d, null, 2));
-        }
+        if (cambia(d)) x.update(JSON.stringify(d, null, 2));
       } catch {}
       x.continue();
     };
   }).catch(() => {});
+
+/** Al borrar una clave, también sale de las copias internas. */
+export const quitarClaveDeCopias = (llave) => cambiarCopias((d) => d.claves && d.claves[llave] && delete d.claves[llave]);
 
 /** En la bienvenida: si hay una copia interna, un botón para recuperarla. */
 export function botonRecuperar(alRecuperar) {
@@ -120,8 +120,20 @@ export function diasSinRespaldo(hoy = hoyLocal()) {
   const desde = db().ajustes.ultimoRespaldo || (db().sesiones[0] && db().sesiones[0].fecha);
   return desde ? Math.round((new Date(`${hoy}T12:00:00`) - new Date(`${desde}T12:00:00`)) / 864e5) : 0;
 }
+/** Días desde la última copia automática (o desde que la encendiste). */
+export const diasSinSubir = (n, hoy = hoyLocal()) => {
+  const d = n && (n.ultima || n.desde);
+  return d ? Math.round((new Date(`${hoy}T12:00:00`) - new Date(`${d}T12:00:00`)) / 864e5) : 0;
+};
+/** Un perfil vacío no se sube (ni se anima a respaldarlo). */
+export function hayAlgoQueGuardar() {
+  const d = db();
+  return !!(d.perfil && d.perfil.listo) && !!(d.sesiones.length || d.errores.length || d.vocabulario.length || Object.keys(d.lecciones.hechas || {}).length || Object.values(d.diario || {}).some((x) => x.segundos > 0));
+}
 export function tocaRespaldo(hoy = hoyLocal()) {
   const a = db().ajustes;
+  const n = leerNube();
+  if (n && n.activo && n.ultima && diasSinSubir(n, hoy) <= 7) return false; // ya está fuera del teléfono
   if (a.respaldoPospuesto && a.respaldoPospuesto > hoy) return false;
   return db().sesiones.length > 0 && diasSinRespaldo(hoy) >= CADA_DIAS;
 }

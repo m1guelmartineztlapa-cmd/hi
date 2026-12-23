@@ -1,7 +1,7 @@
 // Arranque y navegación (rutas con #). Cada pantalla es una función que devuelve su HTML.
 import { h } from './util.js';
 import { icono } from './iconos.js';
-import { db, guardar } from './store.js';
+import { db, guardar, leerNube } from './store.js';
 import * as onb from './pantallas/onboarding.js';
 import { inicio } from './pantallas/inicio.js';
 import { hablar } from './pantallas/hablar.js';
@@ -87,6 +87,7 @@ function pintar() {
   if (nombre !== 'silencio' && nombre !== 'charla') voz.enmudecer(false); // fuera de la práctica callada, la voz vuelve
   document.querySelector('.hoja-fondo')?.remove(); // una hoja abierta no sobrevive al cambio de pantalla
   // Fase 2A: el tiempo de práctica solo corre en charla, reto (con «Dila tú»), repaso y (3A) lecciones.
+  if (PRACTICAS.includes(raiz.dataset.ruta) && !PRACTICAS.includes(nombre)) setTimeout(conNube, 4000, 'trasPractica');
   pantallaEncendida(PRACTICAS.includes(nombre)); // que el iPhone no se apague a media charla
   if (PRACTICAS.includes(nombre)) practica.empezar(nombre);
   else practica.parar();
@@ -184,6 +185,13 @@ actualizacion.vigilar(() => {
 
 // Copia interna de tus datos, una al día y sin estorbar al arranque.
 setTimeout(copiaInterna, 4000);
+
+// Fase 8A: respaldo automático. nube.js solo se descarga si lo encendiste.
+function conNube(que) {
+  if ((leerNube() || {}).activo) import('./nube.js').then((m) => m[que]()).catch(() => {});
+}
+setTimeout(conNube, 3000, 'alAbrir');
+document.addEventListener('visibilitychange', () => document.hidden || conNube('alAbrir'));
 
 // Fase 7D: fuera del repaso los errores que marcaron mal las reglas de antes (también los de un respaldo viejo). Si no hay, no carga nada.
 if ((db().errores || []).some((e) => /^(En inglés «.+» se «es»|«People» es plural)/.test((e && e.por_que) || '')))

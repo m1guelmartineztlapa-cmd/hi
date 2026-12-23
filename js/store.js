@@ -11,6 +11,7 @@ const LLAVE_V1 = 'hi.v1';
 const LLAVE_CLAVE = 'hi.clave';
 const LLAVES_CLAVES = [LLAVE_CLAVE, 'hi.claveTts'];
 const LLAVE_ASPECTO = 'hi.aspecto';
+const LLAVE_NUBE = 'hi.nube'; // fase 8A: código y estado del respaldo automático (ver nube.js)
 /** La clave que trae un respaldo, o nada si no es un texto. */
 export const claveDe = (d, llave) => (d && d.claves && typeof d.claves[llave] === 'string' && d.claves[llave].trim()) || '';
 const LLAVE_ROTA = 'hi.v2.ilegible';
@@ -210,6 +211,21 @@ export const guardarClave = (c) => localStorage.setItem(LLAVE_CLAVE, c.trim());
 export const borrarClave = () => localStorage.removeItem(LLAVE_CLAVE);
 export const modoDemo = () => datos.ajustes.demo || !leerClave();
 
+// ---------- Respaldo automático ----------
+export function leerNube() {
+  try {
+    const n = JSON.parse(localStorage.getItem(LLAVE_NUBE));
+    return n && typeof n.codigo === 'string' ? n : null;
+  } catch {
+    return null;
+  }
+}
+export function ponerNube(n) {
+  try {
+    n ? localStorage.setItem(LLAVE_NUBE, JSON.stringify(n)) : localStorage.removeItem(LLAVE_NUBE);
+  } catch {}
+}
+
 // ---------- Perfil ----------
 export function guardarPerfil(perfil) {
   datos.perfil = perfil;
@@ -326,17 +342,20 @@ export const NO_VIAJA = {
   'hi.v2.ilegible': 'copia de unos datos dañados',
   'hi.modelo': 'solo para pruebas',
   'hi.urlVozEdge': 'solo para pruebas',
+  'hi.urlNube': 'solo para pruebas',
   'hi.zuri.lento': 'solo de la sesión',
   'hi.intentada': 'solo de la sesión',
   'hi.actualizada': 'solo de la sesión',
 };
-export const SI_VIAJA = [LLAVE, ...LLAVES_CLAVES, LLAVE_ASPECTO];
+export const SI_VIAJA = [LLAVE, ...LLAVES_CLAVES, LLAVE_ASPECTO, LLAVE_NUBE];
 
-/** Todo lo tuyo en un texto: datos, aspecto y claves. sinClaves: la copia para compartir. */
+/** Todo lo tuyo en un texto: datos, aspecto, claves y código de respaldo. sinClaves: la copia para compartir. */
 export function exportar({ sinClaves = false } = {}) {
   const claves = sinClaves ? {} : Object.fromEntries(LLAVES_CLAVES.map((k) => [k, localStorage.getItem(k)]).filter(([, v]) => v));
   const aspecto = localStorage.getItem(LLAVE_ASPECTO);
-  return JSON.stringify({ ...datos, ...(Object.keys(claves).length ? { claves } : {}), ...(aspecto ? { aspecto } : {}), exportado: new Date().toISOString() }, null, 2);
+  const n = !sinClaves && leerNube();
+  const nube = n && n.confirmado ? { nube: { codigo: n.codigo, activo: !!n.activo } } : {};
+  return JSON.stringify({ ...datos, ...(Object.keys(claves).length ? { claves } : {}), ...(aspecto ? { aspecto } : {}), ...nube, exportado: new Date().toISOString() }, null, 2);
 }
 
 export function validarRespaldo(texto) {
@@ -360,7 +379,7 @@ export function validarRespaldo(texto) {
  * Si el archivo no trae claves o aspecto, se conservan los del teléfono.
  */
 export function importar(d) {
-  const { claves: _c, aspecto, exportado: _e, clave: _v, claveTts: _t, ...resto } = d;
+  const { claves: _c, aspecto, exportado: _e, clave: _v, claveTts: _t, nube, ...resto } = d;
   const antes = SI_VIAJA.map((k) => [k, localStorage.getItem(k)]);
   const datosAntes = datos;
   const nuevas = LLAVES_CLAVES.map((k) => [k, claveDe(d, k)]).filter(([, v]) => v);
@@ -371,6 +390,10 @@ export function importar(d) {
     datos = migrar(resto);
     if (!guardar()) throw new Error('no cabe');
     if (conAspecto) pintarAspecto(aspecto);
+    const a = leerNube();
+    const c = nube && typeof nube.codigo === 'string' && nube.codigo;
+    const n = c ? { ...(a && a.codigo === c ? a : {}), codigo: c, activo: !!nube.activo, confirmado: true, desde: hoyLocal() } : a;
+    if (n) ponerNube({ ...n, espera: hoyLocal() }); // lo restaurado no pisa la copia de hoy solo con abrir la app
     const leido = JSON.parse(localStorage.getItem(LLAVE));
     const igual =
       JSON.stringify(leido) === JSON.stringify(datos) &&
@@ -399,5 +422,6 @@ export function borrarTodo() {
   localStorage.removeItem(LLAVE_ROTA);
   borrarClave();
   localStorage.removeItem('hi.claveTts');
+  ponerNube(null); // lo que ya está en internet se queda: con el código se puede traer
   datos = vacio();
 }
