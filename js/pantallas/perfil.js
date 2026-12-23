@@ -69,7 +69,8 @@ function portada() {
       fila({ id: 'fila-diagnostico', ico: 'pulso', tono: 'rojo', titulo: 'Diagnóstico', alTocar: abrir('diagnostico') }),
       // Solo en iPhone y iPad: es donde el icono se queda como estaba al agregar la app.
       'standalone' in window.navigator && fila({ id: 'fila-icono', ico: 'cambiar', tono: 'azul', titulo: 'Cambiar el icono', alTocar: abrir('icono') }),
-    ])
+    ]),
+    h('p', { class: 'suave pequeno centrado', id: 'licencias' }, 'Palabras frecuentes: ', h('a', { href: 'https://www.newgeneralservicelist.com', target: '_blank', rel: 'noopener' }, 'New General Service List 1.2'), ', de Browne, Culligan y Phillips. Licencia ', h('a', { href: 'https://creativecommons.org/licenses/by-sa/4.0/deed.es', target: '_blank', rel: 'noopener' }, 'CC BY-SA 4.0'), '; traducciones, definiciones y ejemplos añadidos por hi.')
   );
 }
 
