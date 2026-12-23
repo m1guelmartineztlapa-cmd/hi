@@ -188,7 +188,7 @@ setTimeout(copiaInterna, 4000);
 
 // Fase 8A: respaldo automático. nube.js solo se descarga si lo encendiste.
 function conNube(que) {
-  if ((leerNube() || {}).activo) import('./nube.js').then((m) => m[que]()).catch(() => {});
+  if ((leerNube() || {}).activo) import('./nube.js').then((m) => m[que](PRACTICAS.includes(raiz.dataset.ruta))).catch(() => {});
 }
 setTimeout(conNube, 3000, 'alAbrir');
 document.addEventListener('visibilitychange', () => document.hidden || conNube('alAbrir'));

@@ -1,4 +1,4 @@
-// Respaldo automático (fase 8A): una copia al día, cifrada aquí, en el servicio «hi-respaldo». Se carga solo al usarse.
+// Respaldo automático (fase 8A): una copia por día, cifrada aquí, en el servicio «hi-respaldo». Se carga solo al usarse.
 // Del código que guardas salen tres secretos (HKDF): el nombre de tu caja, el permiso para usarla y la clave de cifrado.
 // El servicio recibe los dos primeros; la clave no sale del teléfono, así que lo guardado allí no se puede leer.
 import { exportar, validarRespaldo, importar, leerNube, ponerNube } from './store.js';
@@ -8,7 +8,7 @@ import * as diag from './diag.js';
 
 export const URL_NUBE = 'https://hi-respaldo.hi-voz.workers.dev';
 const urlNube = () => localStorage.getItem('hi.urlNube') || URL_NUBE; // otra dirección, solo para pruebas
-const CADA_MS = 6 * 3600e3; // tras practicar, como mucho una subida cada 6 horas
+const CADA_MS = 10 * 60e3; // entre una subida y otra, como poco (salvo la primera del día)
 
 // ---------- El código ----------
 // 128 bits al azar en Crockford base32 (sin I, L, O ni U): 26 caracteres + 2 de control = 7 grupos de 4.
@@ -145,11 +145,11 @@ async function huellaDe(texto) {
 
 let subiendo = null;
 /** Sube la copia de hoy. Devuelve 'ok', 'nada' (apagado o sin datos) o el motivo del fallo. Nunca lanza. */
-export function subir() {
-  return (subiendo ||= hacerSubida().finally(() => (subiendo = null)));
+export function subir(aMedias) {
+  return (subiendo ||= hacerSubida(aMedias).finally(() => (subiendo = null)));
 }
 
-async function hacerSubida() {
+async function hacerSubida(aMedias) {
   const n = leerNube();
   if (!n || !n.activo || !hayAlgoQueGuardar()) return 'nada';
   const apuntar = (cambios) => {
@@ -166,9 +166,11 @@ async function hacerSubida() {
     const r = await pedir('PUT', '/copias', secretos, { cuerpo: await cifrar(texto, secretos.clave), dia: hoy });
     if (!r.ok) {
       diag.registrar('respaldo automático: el servicio no guardó la copia', { detalle: `estado ${r.estado}` });
-      return fallo(r.estado === 413 ? 'grande' : 'servicio');
+      // 429: hoy ya se guardó 20 veces; la copia de hoy está ahí, no es un fallo.
+      if (r.estado === 429) return apuntar({ fallo: null }), 'tope';
+      return fallo(r.estado === 413 ? 'grande' : r.estado === 507 ? 'lleno' : 'servicio');
     }
-    apuntar({ ultima: hoy, cuando: new Date().toISOString(), huella, fallo: null });
+    apuntar({ ultima: hoy, cuando: new Date().toISOString(), huella, fallo: null, espera: null, aMedias: !!aMedias });
     return 'ok';
   } catch (e) {
     diag.registrar('respaldo automático: no se pudo subir', { error: e });
@@ -176,17 +178,26 @@ async function hacerSubida() {
   }
 }
 
-/** Al abrir la app (o volver a ella): si hoy no hay copia. El día que restauras espera a que practiques. */
-export async function alAbrir() {
-  const n = leerNube();
-  return n && n.activo && n.ultima !== hoyLocal() && n.espera !== hoyLocal() ? subir() : 'nada';
+/** ¿Hay cambios sin subir y ya pasaron los 10 minutos? Con `yaToca` no se espera. */
+async function pendiente(n, yaToca) {
+  if (!yaToca && n.cuando && Date.now() - Date.parse(n.cuando) < CADA_MS) return false;
+  return !n.huella || (await huellaDe(exportar())) !== n.huella;
 }
 
-/** Al terminar una práctica: si pasaron 6 horas desde la última y algo cambió. */
-export async function trasPractica() {
+// `aMedias`: la app está en una práctica sin terminar.
+/** Al abrir la app (o volver a ella): la copia del día, o lo que quedó sin subir. El día que restauras espera a que practiques. */
+export async function alAbrir(aMedias) {
+  await subiendo;
   const n = leerNube();
-  if (!n || !n.activo || (n.cuando && Date.now() - Date.parse(n.cuando) < CADA_MS)) return 'nada';
-  return n.huella && (await huellaDe(exportar())) === n.huella ? 'nada' : subir();
+  if (!n || !n.activo || n.espera === hoyLocal()) return 'nada';
+  return n.ultima !== hoyLocal() || (await pendiente(n)) ? subir(aMedias) : 'nada';
+}
+
+/** Al terminar una práctica. Si la última copia salió a media práctica, no espera los 10 minutos. */
+export async function trasPractica(aMedias) {
+  await subiendo;
+  const n = leerNube();
+  return n && n.activo && (await pendiente(n, n.aMedias)) ? subir(aMedias) : 'nada';
 }
 
 // ---------- Recuperar y borrar ----------

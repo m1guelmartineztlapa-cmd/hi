@@ -20,6 +20,7 @@ function textoEstado(n) {
   if (!n.activo) return 'Apagado. Lo que ya subió sigue guardado en internet.';
   const base = n.cuando ? `Última copia: ${cuandoFue(n.cuando)}.` : hayAlgoQueGuardar() ? 'Aún no hay ninguna copia.' : 'Subirá después de tu primera práctica.';
   if (n.fallo === 'grande') return `${base} Tus datos ya no caben en la copia.`;
+  if (n.fallo === 'lleno') return `${base} El servicio no tiene sitio para una copia nueva.`;
   return n.fallo ? `${base} El último intento no pudo subir: lo intentará más tarde.` : base;
 }
 
