@@ -489,7 +489,7 @@ function final() {
           h('p', { class: 'suave centrado', id: 'siguiente-desbloqueada' }, `Sigue: «${siguiente.titulo}». ${lec.porqueSiguiente(siguiente)}`),
           h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'empezar-siguiente', onclick: () => ir(`#/leccion/${siguiente.id}`) }, 'Empezar la siguiente'),
         ]
-      : [h('p', { class: 'suave centrado' }, lec.resumenRuta().hechas === lec.resumenRuta().total ? '¡Terminaste todas las lecciones A1-B2!' : 'Ya hiciste todas las lecciones abiertas.')]),
+      : [h('p', { class: 'suave centrado' }, lec.resumenRuta().hechas === lec.resumenRuta().total ? '¡Terminaste todas las lecciones A1-B2!' : 'Ya hiciste todas las lecciones abiertas. Las del nivel siguiente se abren al aprobar tu examen, en Progreso.')]),
     h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'volver-ruta', onclick: () => ir('#/lecciones') }, 'Volver a la ruta')
   );
   window.scrollTo(0, 0);
