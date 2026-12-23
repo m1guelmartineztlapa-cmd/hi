@@ -71,7 +71,7 @@ const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart
 
 export async function derivar(bytes) {
   const base = await crypto.subtle.importKey('raw', bytes, 'HKDF', false, ['deriveBits', 'deriveKey']);
-  const hkdf = (para) => ({ name: 'HKDF', hash: 'SHA-256', salt: utf8('hi.respaldo.v1'), info: utf8(para) });
+  const hkdf = (para) => ({ name: 'HKDF', hash: 'SHA-256', salt: utf8('hi-respaldo-v1'), info: utf8(para) });
   return {
     id: hex(await crypto.subtle.deriveBits(hkdf('id'), base, 128)),
     permiso: hex(await crypto.subtle.deriveBits(hkdf('permiso'), base, 256)),
