@@ -164,7 +164,9 @@ export function cerrarExamen(hablado, hoy = hoyLocal()) {
   const detalle = { ...r, resp: c.resp, lectura_id: c.lectura, lresp: c.lresp, hablado_detalle: hablado };
   p.curso = null;
   if (r.aprobado) {
-    p.comprobado = { nivel: c.nivel, fecha: hoy, como: 'examen' };
+    const ya = p.comprobado;
+    // Aprobar un examen de un nivel menor («Practicar desde…») no quita el que ya tenías comprobado.
+    if (!ya || RUTA.indexOf(ya.nivel) <= RUTA.indexOf(c.nivel)) p.comprobado = { nivel: c.nivel, fecha: hoy, como: 'examen' };
     const sigue = siguienteNivel(c.nivel);
     if (sigue && RUTA.indexOf(sigue) > RUTA.indexOf(nivelActual())) trabajar(sigue, 'examen', hoy);
     detalle.sigue = sigue;

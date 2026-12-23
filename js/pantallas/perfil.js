@@ -11,6 +11,7 @@ import { OPCIONES_SILENCIO, silencioParaParar } from '../grabadora.js';
 import { puntos, olvidar } from '../aprendizaje.js';
 import { bloqueClave } from './onboarding.js';
 import { ir } from '../app.js';
+import { pruebas, comprobado, textoNivel, nivelActual } from '../nivel.js';
 import * as diag from '../diag.js';
 import { metaMinutos } from '../rutina.js';
 import { abrirHojaMeta, cabezaSub, fila, grupo } from '../componentes.js';
@@ -49,7 +50,7 @@ function portada() {
       'button',
       { type: 'button', class: 'tarjeta yo', id: 'yo', onclick: abrir('respuestas') },
       h('span', { class: 'yo-inicial', 'aria-hidden': 'true' }, nombre ? nombre[0].toUpperCase() : macizo('perfil')),
-      h('span', { class: 'fila-info' }, h('strong', {}, nombre || 'Ponle tu nombre'), h('small', {}, `Nivel ${p.nivel} · ${charlas} ${charlas === 1 ? 'sesión' : 'sesiones'} · ${d.vocabulario.length} ${d.vocabulario.length === 1 ? 'palabra' : 'palabras'}`)),
+      h('span', { class: 'fila-info' }, h('strong', {}, nombre || 'Ponle tu nombre'), h('small', {}, `Nivel ${nivelActual()} · ${charlas} ${charlas === 1 ? 'sesión' : 'sesiones'} · ${d.vocabulario.length} ${d.vocabulario.length === 1 ? 'palabra' : 'palabras'}`)),
       icono('flecha', 'ico-flecha')
     ),
     grupo('Tu práctica', [
@@ -331,7 +332,7 @@ function selectorPeldano() {
 // ---------- Tus respuestas ----------
 function temaRespuestas() {
   const p = db().perfil;
-  const campos = PREGUNTAS.filter((q) => q.id !== 'correccion' && q.id !== 'minutos').map((q) => {
+  const campos = PREGUNTAS.filter((q) => !['nivel', 'correccion', 'minutos'].includes(q.id)).map((q) => {
     if (q.texto) {
       const campo = h('input', { class: 'campo', type: 'text', id: 'perfil-' + q.id, maxlength: '30', placeholder: q.placeholder || '', value: p[q.id] || '' });
       campo.addEventListener('change', () => {
@@ -367,7 +368,10 @@ function temaRespuestas() {
       guardarPerfil(p);
     });
   });
-  return ['Tus respuestas', h('p', { class: 'suave sub-intro' }, 'Con esto tu tutora elige de qué hablar y cómo explicarte. Los cambios se guardan solos.'), h('div', { class: 'tarjeta', id: 'respuestas' }, campos)];
+  // El nivel no se elige aquí: sale de la prueba de ubicación y del examen.
+  const sinPrueba = !pruebas().ubicacion && !comprobado();
+  const nivel = fila({ id: 'respuestas-nivel', ico: 'progreso', tono: 'verde', titulo: textoNivel(), detalle: sinPrueba ? 'Compruébalo con una prueba de 10 minutos' : 'Sube al aprobar el examen. Mira lo que te falta', alTocar: () => ir(sinPrueba ? '#/ubicacion' : '#/progreso') });
+  return ['Tus respuestas', h('p', { class: 'suave sub-intro' }, 'Con esto tu tutora elige de qué hablar y cómo explicarte. Los cambios se guardan solos.'), grupo('Tu nivel', [nivel]), h('div', { class: 'tarjeta', id: 'respuestas' }, campos)];
 }
 
 // ---------- Lo que tu tutora sabe de ti ----------

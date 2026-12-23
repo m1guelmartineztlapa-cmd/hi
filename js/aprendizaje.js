@@ -1,6 +1,6 @@
 // Perfil de aprendizaje: cómo aprende el estudiante y en qué falla.
 // Se actualiza al cerrar cada sesión con lo que ya hay (datos locales + el resumen de Gemini):
-// no hace peticiones extra. Se inyecta resumido en el prompt de cada sesión (≤ 600 tokens).
+// no hace peticiones extra. Se inyecta resumido en el prompt de cada sesión (≤ 800 tokens).
 import { db, guardar, norm, aprendizajeVacio } from './store.js';
 import { hoyLocal } from './util.js';
 import { palabrasDificiles } from './repaso.js';
@@ -8,6 +8,7 @@ import { paraTutora } from './silencio.js';
 import { foco } from './alumno.js';
 import { leccion } from './lecciones-datos.js';
 import { textoFormas, textoExplica, mejorExplicado } from './formas.js';
+import { palabras as sueltas } from './repeticion.js';
 
 // Fase 1.8: lo que se mide en el teléfono también enseña a la tutora (se lee al momento, sin peticiones).
 /** Palabras que el teléfono no te entendió y aún no dominas (las 6 más recientes). */
@@ -28,12 +29,28 @@ export function fluidezReciente() {
   return { ppm, largas, n: fs.length, tendencia };
 }
 
-const MAX_CARACTERES_BLOQUE = 2000; // ≈ 500 tokens (1 token ≈ 4 caracteres en inglés)
+const MAX_CARACTERES_BLOQUE = 3200; // ≈ 800 tokens (1 token ≈ 4 caracteres en inglés)
 const TIPOS_EXPLICACION = { ejemplo: 'con un ejemplo', regla: 'con la regla', repetir: 'repitiendo la frase' };
 const HORAS = (h) => (h < 12 ? 'la mañana' : h < 15 ? 'el mediodía' : h < 20 ? 'la tarde' : 'la noche');
 
 const sinPunto = (t) => String(t || '').trim().replace(/[.!]+$/, '');
 const palabras = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
+
+/** Una palabra y sus formas regulares: «study» → studies, studied, studying. */
+function formas(w) {
+  const l = [w, `${w}s`, `${w}es`, `${w}ed`, `${w}ing`];
+  if (/e$/.test(w)) l.push(`${w}d`, `${w.slice(0, -1)}ing`);
+  if (/[^aeiou]y$/.test(w)) l.push(`${w.slice(0, -1)}ies`, `${w.slice(0, -1)}ied`);
+  if (/^[^aeiou]*[aeiou][^aeiouwxy]$/.test(w)) l.push(`${w}${w.slice(-1)}ed`, `${w}${w.slice(-1)}ing`);
+  return l;
+}
+/** ¿Dijiste esta palabra o frase guardada? La palabra entera: «go» no cuenta por decir «good». */
+export function dijiste(dicho, en) {
+  const [a, ...resto] = sueltas(String(en || '').replace(/^\s*(to|an?|the)\s+(?=\S)/i, ''));
+  if (!a) return false;
+  const cola = resto.length ? ` ${resto.join(' ')}` : '';
+  return formas(a).some((f) => dicho.includes(` ${f}${cola} `));
+}
 
 /**
  * Actualiza el perfil tras una sesión.
@@ -102,11 +119,8 @@ export function actualizarAprendizaje(sesion, res = {}) {
   a.largo = { promedio: +promedio.toFixed(1), ideal };
 
   // 5) Vocabulario usado bien contra pendiente (se busca en lo que él dijo).
-  const dicho = ' ' + mios.map((x) => norm(x.texto)).join(' ') + ' ';
-  for (const v of d.vocabulario) {
-    const w = norm(v.en);
-    if (w && dicho.includes(` ${w}`)) v.usada = (v.usada || 0) + 1;
-  }
+  const dicho = ` ${mios.map((x) => sueltas(x.texto).join(' ')).join(' | ')} `;
+  for (const v of d.vocabulario) if (dijiste(dicho, v.en)) v.usada = (v.usada || 0) + 1;
   a.vocab = {
     bien: d.vocabulario.filter((v) => v.usada > 0).slice(-12).map((v) => v.en),
     pendiente: d.vocabulario.filter((v) => !v.usada && !v.sabida).slice(-12).map((v) => v.en),
@@ -214,7 +228,7 @@ export function recordarFoco(n) {
   return `Your question this turn must be one whose natural answer is a sentence like "${sinPunto(e.en)}" (${l.estructura}), about what you are talking about and in their own words. If they answered something like it, go one step further. Do not mention this.`;
 }
 
-/** Bloque en inglés para el prompt de sistema. Máx. ~500 tokens. conFoco: false en la mini charla de una lección (ahí manda la lección). */
+/** Bloque en inglés para el prompt de sistema. Máx. ~800 tokens. conFoco: false en la mini charla de una lección (ahí manda la lección). */
 export function bloquePrompt({ conFoco = true } = {}) {
   const a = db().aprendizaje || aprendizajeVacio();
   const ocultos = new Set(a.ocultos || []);
@@ -236,13 +250,12 @@ export function bloquePrompt({ conFoco = true } = {}) {
         : `- No correction style has worked yet (tried: ${C[me.tipo]}, 0/${me.total} fixed afterwards). Try a DIFFERENT style this time and set "tipo_explicacion" accordingly.`
     );
   }
-  if (a.temas && a.temas.length && ver('temas')) l.push(`- Topics that engage them (they talk more): ${a.temas.map((t) => t.tema).join(', ')}.`);
+  const callada = paraTutora();
+  if (callada) l.push(callada);
   if (a.largo && ver('largo')) {
     const L = { corto: '1-2 VERY short sentences, simple words', medio: '2 short sentences', largo: '2-3 short sentences' };
     l.push(`- Reply length: ${L[a.largo.ideal]} (student averages ${Math.round(a.largo.promedio)} words per turn).`);
   }
-  if (a.vocab && a.vocab.pendiente.length && ver('vocab-pendiente')) l.push(`- Recycle these saved words they have not used yet: ${a.vocab.pendiente.slice(-6).join(', ')}.`);
-  if (a.vocab && a.vocab.bien.length && ver('vocab-bien')) l.push(`- Words they already use well (no need to teach): ${a.vocab.bien.slice(-6).join(', ')}.`);
   const pal = palabrasParaTutora();
   if (pal.length && ver('pronunciacion')) l.push(`- Words the phone could NOT understand when this student said them: ${pal.join(', ')}. Use 1-2 of them naturally in your questions so the student gets to say them again (do not mention pronunciation).`);
   const fl = fluidezReciente();
@@ -250,10 +263,12 @@ export function bloquePrompt({ conFoco = true } = {}) {
     const atora = fl.largas >= 2 || fl.ppm < 60;
     l.push(`- Fluency: about ${fl.ppm} words per minute${fl.largas ? `, long pauses (3 s+) in ${fl.largas} of the last ${fl.n} sessions` : ''}.${atora ? ' Ask short, concrete questions (yes/no or either/or first) and offer a sentence starter in "sugerencias" so they keep talking.' : ' Invite slightly longer answers (ask "why?" or for an example).'}`);
   }
-  const callada = paraTutora();
-  if (callada) l.push(callada);
+  if (a.vocab && a.vocab.pendiente.length && ver('vocab-pendiente')) l.push(`- Recycle these saved words they have not used yet: ${a.vocab.pendiente.slice(-6).join(', ')}.`);
+  if (a.temas && a.temas.length && ver('temas')) l.push(`- Topics that engage them (they talk more): ${a.temas.map((t) => t.tema).join(', ')}.`);
+  if (a.vocab && a.vocab.bien.length && ver('vocab-bien')) l.push(`- Words they already use well (no need to teach): ${a.vocab.bien.slice(-6).join(', ')}.`);
   if (!l.length) return '';
-  let txt = `LEARNER PROFILE (learned over ${a.sesiones || 0} past session(s); adapt your teaching to it):\n${l.join('\n')}`;
-  if (txt.length > MAX_CARACTERES_BLOQUE) txt = txt.slice(0, MAX_CARACTERES_BLOQUE);
+  let txt = `LEARNER PROFILE (learned over ${a.sesiones || 0} past session(s); adapt your teaching to it):`;
+  // Van de más a menos importante: si no cupiera todo, se quedan fuera las últimas, enteras.
+  for (const linea of l) if (txt.length + linea.length < MAX_CARACTERES_BLOQUE) txt += `\n${linea}`;
   return txt;
 }

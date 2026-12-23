@@ -9,7 +9,7 @@
 import { db, guardar, NIVELES } from './store.js';
 import { hoyLocal } from './util.js';
 import { LECCIONES, leccion } from './lecciones-datos.js';
-import { palabras } from './repeticion.js';
+import { palabras, claves } from './repeticion.js';
 import { seVe } from './huellas.js';
 
 const MEMORIA = 8;
@@ -42,71 +42,155 @@ export const nombreDe = (id) => NOMBRES[id] || (leccion(id) || {}).titulo || id;
 export const Mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 // ---------- ¿A qué estructura pertenece un error? ----------
-const IRREGULAR = /\b(went|had|ate|saw|bought|came|did|made|took|got|gave|said|told|found|left|slept|knew|thought|wrote|drank|ran|met|spent)\b/;
+// Se mira qué palabra cambió entre lo que dijiste y la frase corregida, no solo la etiqueta que puso la tutora: en
+// «Yesterday I go to the cinema and it was fun» el error es «went», no «was».
+const IRREGULAR = /\b(went|had|ate|saw|bought|came|did|made|took|got|gave|said|told|found|left|slept|knew|thought|wrote|drank|ran|met|spent|felt|heard|broke|brought|built|caught|chose|drove|fell|forgot|grew|kept|lost|paid|rode|sang|sat|sent|sold|spoke|stood|swam|taught|understood|woke|wore|won|began|became|flew)\b/;
 const TERCERA = /third person|3rd person|tercera persona|3\W*(a|ª|ra|era)?\W* persona|agreement|concordancia|subject.verb/; // la tutora escribe «presente simple (3a persona)»
-/** Reglas [categoría, frase corregida, lección]; gana la primera que encaja. */
+const PASADO = /past|pasado|preterit/;
+const PRESENTE = new RegExp(`present|verb form|forma verbal|to be|verbo ser|be verb|gramatica|grammar|${TERCERA.source}`);
+const PREGUNTA = /question|pregunta|auxiliar|orden|order/;
+const SER = /to be|verbo ser|be verb/;
+const ED_ING = /\b(bor|interest|excit|tir|annoy|surpris|amaz|confus|relax|disappoint|embarrass|frustrat|frighten|worry?i?|depress)(ed|ing)\b/;
+const FECHA = /\b(in|on|at) (the (morning|afternoon|evening|weekend|\d)|night|noon|weekends|\d|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|mon|tues|wednes|thurs|fri|satur|sun)|summer|winter|spring|fall|one)/;
+const CORTA = new Set(['and', 'but', 'because', 'so', 'when', 'while', 'if', 'then']);
+
+/** e → { d: lo que dijiste, m: la frase corregida, z: lo que cambió con sus vecinas, mas: palabras puestas, menos: quitadas, p: ¿es pregunta? }. */
+function pistasDe(e) {
+  const w = palabras(e.mejor);
+  const { faltan, sobran, donde } = claves(e.dijiste, e.mejor);
+  const cerca = new Set();
+  for (const i of donde) {
+    let a = i;
+    while (a > 0 && a > i - 4 && !(a > 1 && CORTA.has(w[a - 1]))) a--;
+    for (let j = a; j <= Math.min(w.length - 1, i + 2); j++) cerca.add(j);
+  }
+  const z = donde.length ? w.map((x, i) => (cerca.has(i) ? x : '|')).join(' ').replace(/\|( \|)+/g, '|') : w.join(' ');
+  return { d: palabras(e.dijiste).join(' '), m: w.join(' '), z, mas: faltan.join(' '), menos: sobran.join(' '), p: /\?/.test(e.mejor) };
+}
+const m = (r) => (x) => r.test(x.m);
+const z = (r) => (x) => r.test(x.z);
+const mas = (r) => (x) => r.test(x.mas);
+const pide = (r) => (x) => x.p && r.test(x.z);
+const seCambia = (a, b) => (x) => (a.test(x.mas) && b.test(x.menos)) || (b.test(x.mas) && a.test(x.menos));
+const conIng = (x) => /\b(am|is|are|was|were) (not )?\w{2,}ing\b/.test(x.z) && !ED_ING.test(x.z) && !/going to/.test(x.z);
+/** «work» → «works», «have» → «has»: la s de he, she e it. */
+const conS = (x) => x.mas.split(' ').some((w) => (w === 'has' ? /\bhave\b/.test(x.menos) : /s$/.test(w) && x.menos.split(' ').some((v) => v.length > 1 && [`${v}s`, `${v}es`, v.replace(/y$/, 'ies')].includes(w))));
+
+/** Reglas [etiqueta de la tutora, qué se ve en la frase, estructura]; gana la primera que encaja. */
 const REGLAS = [
-  [null, /\b(am|is|are|'m|'s|'re) \d+( years old)?\b/, 'a1-02', (e) => /\b(have|has)\b/.test(e.dijiste)],
-  [null, /\b(some|any|no)(body|one|thing|where)\b|\bno one\b/, 'b1-18', (e) => /(n['’]t|\bnot?|\bnever)\b.*\b(no(body|thing|where)|no one|some(body|one|thing|where))\b|\b(nobody|nothing|no one)\b.*(n['’]t|\bnot)\b/.test(e.dijiste)],
-  [/perfect|past|pasado/, /^(?!.*\b(had|have|has)\b).*\b(yesterday|ago|last|when)\b/, 'b1-17', (e) => /(\bhave|\bhas|['’]ve) (?!(a|an|the|to|my|your|some|no)\b)[a-z]+/.test(e.dijiste)],
+  // Lo que se reconoce por las palabras cambiadas, diga lo que diga la etiqueta
+  [null, (x) => /\b(have|has|had)\b/.test(x.menos) && /\b(am|is|are|was|were) \d+\b|\d years old/.test(x.z), 'a1-02'],
+  [null, (x) => seCambia(/\b(do|does|did|doing|done)\b/, /\b(make|makes|made|making)\b/)(x), 'a2-20'],
+  [null, (x) => ED_ING.test(x.mas) && ED_ING.test(x.menos), 'a2-19'],
+  [/adj.*(-ed|-ing|particip)|participial/, null, 'a2-19'],
+  [null, (x) => /\b(some|any|no)(body|one|thing|where)\b|\bno one\b/.test(x.z) && /\b(not|never|no)\b.*\b(no(body|thing|where)|no one|some(body|one|thing|where))\b|\b(nobody|nothing|no one)\b.*\bnot\b/.test(x.d), 'b1-18'],
+  [/doble neg|double neg/, null, 'b1-18'],
+  [/perfect|past|pasado/, (x) => !/\b(had|have|has)\b/.test(x.m) && /\b(yesterday|ago|last|when)\b/.test(x.m) && /\b(have|has) (?!(a|an|the|to|my|your|some|no)\b)[a-z]+/.test(x.d), 'b1-17'],
+  // B1 y B2
+  [/(indirect|embedded).*(question|pregunta)|(question|pregunta).*indirect/, null, 'b1-16'],
+  [/question|pregunta|orden|order/, m(/^(can|could|do) you (tell me|know)\b/), 'b1-16'],
   [/indirect|reported/, null, 'b2-07'],
+  [/wish|deseo|subjun|condic|condit|past|pasado/, m(/\bi wish\b/), 'b2-02'],
+  [/condic|condit/, (x) => /\bwould have\b/.test(x.m), 'b2-03'],
   [/third cond|tercer cond/, null, 'b2-03'],
   [/second cond|segundo cond/, null, 'b2-01'],
-  [/condition|condicion/, null, 'b1-05'],
+  [/condic|condit/, m(/\bwould\b/), 'b2-01'],
+  [/condic|condit/, null, 'b1-05'],
   [/passive|pasiv/, null, 'b1-13'],
   [/relative|relativ/, null, 'b1-09'],
   [/phrasal/, null, 'b1-15'],
-  [/perfect/, /\b(for|since)\b/, 'a2-17'],
+  [/past perfect|pluscuam|pasado perfecto|pasado anterior/, null, 'b2-05'],
+  [/perfect/, m(/\b(for|since)\b/), 'a2-17'],
+  [/prepos/, seCambia(/\bfor\b/, /\bsince\b/), 'a2-17'],
+  [/perfect/, m(/\bbeen \w+ing\b/), 'b2-06'],
+  [/perfect/, m(/\bnever\b/), 'a2-16'],
+  [/perfect/, m(/\b(already|yet|just)\b/), 'b1-04'],
   [/perfect/, null, 'a2-15'],
-  [/past cont|pasado cont/, null, 'b1-01'],
-  [/past|pasado/, /\bdid(n't| not)\b/, 'a2-04'],
-  [/past|pasado/, /\bdid\b.*\?/, 'a2-05'],
-  [/past|pasado/, /\b(was|were)\b/, 'a2-01'],
-  [/past|pasado/, IRREGULAR, 'a2-03'],
-  [/past|pasado/, null, 'a2-02'],
-  [TERCERA, /\bdoesn't\b/, 'a1-11'],
-  [TERCERA, /\bdoes\b/, 'a1-13'],
-  [TERCERA, /\bthere (is|are)\b/, 'a1-14'],
-  [TERCERA, null, 'a1-09'],
-  [/there (is|are)|haber/, null, 'a1-14'],
-  [/superlat/, null, 'a2-11'],
-  [/comparat/, /\bmore\b/, 'a2-10'],
-  [/comparat/, null, 'a2-09'],
-  [/future|futuro/, /\b(will|'ll)\b/, 'a2-08'],
-  [/future|futuro|going to/, null, 'a2-07'],
-  [/continu|progres/, /\?/, 'a1-19'],
+  [/used to/, z(/\b(am|is|are|was|were|get|got|getting) (not )?used to\b/), 'b1-11'],
+  [/used to/, null, 'b1-02'],
+  [PASADO, z(/\bused to\b|\bdid not use to\b/), 'b1-02'],
+  // Pasado
+  [/past cont|past prog|pasado cont|pasado prog/, null, 'b1-01'],
+  [/negat|negac|past|pasado|preterit/, z(/\bdid not\b/), 'a2-04'],
+  [PASADO, (x) => x.p && /\bdid\b/.test(x.z) && /\b(what|where|when|why|who|how)\b/.test(x.m), 'a2-06'],
+  [PASADO, pide(/\bdid\b/), 'a2-05'],
+  [PASADO, (x) => conIng(x) && /\b(was|were)\b/.test(x.z), 'b1-01'],
+  [PASADO, mas(IRREGULAR), 'a2-03'],
+  [PASADO, mas(/\b(was|were)\b/), 'a2-01'],
+  [PASADO, mas(/[^e]ed\b/), 'a2-02'],
+  [PASADO, z(/\b(was|were)\b/), 'a2-01'],
+  [PASADO, z(IRREGULAR), 'a2-03'],
+  [PASADO, null, 'a2-02'],
+  // Presente: primero preguntas y negaciones, luego «hay», «ser» y la s de he y she
+  [/continu|progres/, (x) => x.p, 'a1-19'],
   [/continu|progres/, null, 'a1-18'],
+  [/negat|negac|auxiliar|present|person|agreement|concord|subject.verb|to be|verbo ser/, z(/\bdoes not\b/), 'a1-11'],
+  [/negat|negac|auxiliar|present/, z(/\bdo not\b/), 'a1-10'],
+  [/negat|negac/, z(/\bcan not\b/), 'a1-16'],
+  [/negat|negac|to be|verbo ser|be verb/, z(/\b(am|is|are) not\b/), 'a1-06'],
+  [new RegExp(`${PREGUNTA.source}|${PRESENTE.source}`), (x) => pide(/\bdid\b/)(x) && /\b(what|where|when|why|who|how)\b/.test(x.m), 'a2-06'],
+  [new RegExp(`${PREGUNTA.source}|${PRESENTE.source}`), pide(/\bdid\b/), 'a2-05'],
+  [new RegExp(`${PREGUNTA.source}|${PRESENTE.source}`), pide(/\bdoes\b/), 'a1-13'],
+  [new RegExp(`${PREGUNTA.source}|${PRESENTE.source}`), (x) => x.p && conIng(x), 'a1-19'],
+  [new RegExp(`${PREGUNTA.source}|${SER.source}`), pide(/\b(am|is|are)\b/), 'a1-05'],
+  [new RegExp(`${PREGUNTA.source}|${PRESENTE.source}`), pide(/\bdo\b/), 'a1-12'],
+  [/question|pregunta|auxiliar/, pide(/\bcan\b/), 'a1-17'],
+  [/orden|order|advers?bi?o?|frecuenc|frequency/, m(/\b(always|usually|often|sometimes|never)\b/), 'a1-15'],
+  [/there (is|are)|haber/, null, 'a1-14'],
+  [PRESENTE, z(/\bthere (is|are)\b/), 'a1-14'],
+  [SER, z(/\d years old\b/), 'a1-02'],
+  [SER, mas(/\b(was|were)\b/), 'a2-01'],
+  [SER, conIng, 'a1-18'],
+  [SER, (x) => /\b(have|has)\b/.test(x.menos) && /\b(am|is|are)\b/.test(x.mas), 'a1-06'], // «I have hungry»
+  [SER, z(/\b(am|is) an? \w/), 'a1-03'],
+  [PRESENTE, conS, 'a1-09'],
+  [SER, mas(/\b(am|is|are)\b/), 'a1-04'],
+  [TERCERA, null, 'a1-09'],
+  // Comparar
+  [/comparat/, m(/\bthe (more|\w+er)\b.*\bthe (more|\w+er)\b/), 'b2-12'],
+  [/comparat|adj/, z(/\bthe (best|worst|most|\w+est)\b/), 'a2-11'],
+  [/superlat/, null, 'a2-11'],
+  [/comparat|adj/, mas(/\bmore\b/), 'a2-10'],
+  [/comparat|adj/, z(/\b(\w+er|better|worse) than\b/), 'a2-09'],
+  [/comparat/, z(/\bmore\b/), 'a2-10'],
+  [/comparat/, null, 'a2-09'],
+  // Futuro, modales y lo demás
+  [/future|futuro/, z(/\bwill\b/), 'a2-08'],
+  [/future|futuro|going to/, null, 'a2-07'],
+  [/modal|have to|obligat|obligac/, z(/\bmust\b/), 'b1-07'],
+  [/modal|have to|obligat|obligac/, z(/\b(have|has) to\b/), 'a2-13'],
   [/have to|obligat|obligac/, null, 'a2-13'],
-  [/modal|should/, /\b(can|could)\b/, 'a1-16'],
+  [/modal|should/, pide(/\b(can|could)\b/), 'a1-17'],
+  [/modal|should/, z(/\b(can|could)\b/), 'a1-16'],
+  [/modal/, z(/\b(might|may)\b/), 'b1-08'],
+  [/modal/, z(/\bwould like\b/), 'a2-18'],
+  [/modal/, z(/\bwill\b/), 'a2-08'],
   [/modal|should/, null, 'a2-14'],
-  [/gerund|infinitiv|-ing/, /\b(like|love|hate|enjoy)s?\b/, 'a1-20'],
+  [/gerund|infinitiv|-ing/, z(/\b(like|love|hate|enjoy)s?\b/), 'a1-20'],
   [/gerund|infinitiv|-ing/, null, 'b1-10'],
-  [/question|pregunta|auxiliar/, /\bdid\b/, 'a2-05'],
-  [/question|pregunta|auxiliar/, /\bdoes\b/, 'a1-13'],
-  [/question|pregunta|auxiliar/, /\b(are|is|am)\b/, 'a1-05'],
-  [/question|pregunta|auxiliar/, null, 'a1-12'],
-  [/negat|negac/, /\bdoesn't\b/, 'a1-11'],
-  [/negat|negac/, /\bdon't\b/, 'a1-10'],
-  [/negat|negac/, null, 'a1-06'],
-  [/quantif|countable|contable|much|many/, null, 'a1-21'],
-  [/possess|posesiv/, null, 'a1-07'],
-  [/article|articulo/, null, 'a1-03'],
-  [/preposit|preposic/, /\b(in|on|at) (the (morning|afternoon|evening|weekend|\d)|night|noon|weekends|\d|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|mon|tues|wednes|thurs|fri|satur|sun)|summer|winter|spring|fall|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)/, 'a1-22'], // solo las de fechas y horas
+  [/quantif|cuantific|countable|contable|much|many/, null, 'a1-21'],
+  [/possess|posesiv|pronom|pronoun/, mas(/\b(my|your|his|her|our|their|its)\b/), 'a1-07'],
+  [/article|articulo/, mas(/\ban?\b/), 'a1-03'], // solo a y an: de «the» no hay lección
+  [/preposit|preposic/, z(FECHA), 'a1-22'], // solo las de fechas y horas
   [/make|\bdo\b/, null, 'a2-20'],
-  [/adjetivo.*(-ed|-ing)|participial/, null, 'a2-19'],
-  [/to be|verbo ser|be verb/, null, 'a1-04'],
-  [/present|verb form|forma verbal/, null, 'a1-08'],
+  [/present|verb form|forma verbal|to be|verbo ser|be verb/, null, 'a1-08'],
 ];
-const plano = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const plano = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[‘’`´]/g, "'");
 
+const yaVistos = new Map(); // el mismo error se consulta muchas veces: se recuerda su estructura
 /** Lección que trabaja este error, o null (vocabulario suelto y demás). */
 export function temaDe(e) {
   const deLeccion = /lecci[oó]n «(.+)»/i.exec(e.categoria || '');
   if (deLeccion) return (LECCIONES.find((l) => l.titulo === deLeccion[1]) || {}).id || null;
+  const llave = `${e.categoria}|${e.dijiste}|${e.mejor}`;
+  if (yaVistos.has(llave)) return yaVistos.get(llave);
   const cat = plano(e.categoria);
-  const mejor = plano(e.mejor);
-  for (const [c, m, id, extra] of REGLAS) if ((!c || c.test(cat)) && (!m || m.test(mejor)) && (!extra || extra({ dijiste: plano(e.dijiste) }))) return id;
-  return null;
+  const x = pistasDe(e);
+  const r = REGLAS.find(([c, ve]) => (!c || c.test(cat)) && (!ve || ve(x)));
+  const id = r ? r[2] : null;
+  if (yaVistos.size > 2000) yaVistos.clear();
+  yaVistos.set(llave, id);
+  return id;
 }
 
 // ---------- La ficha y su migración ----------

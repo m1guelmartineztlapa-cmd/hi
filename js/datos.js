@@ -4,7 +4,7 @@ export const PREGUNTAS = [
   {
     id: 'nivel',
     titulo: '¿Cuánto inglés sabes hoy?',
-    ayuda: 'Elige la que más se parezca a ti. Lo puedes cambiar después.',
+    ayuda: 'Elige la que más se parezca a ti. Después lo compruebas con una prueba corta.',
     opciones: [
       { v: 'A0', t: 'Casi nada', d: 'Conozco algunas palabras sueltas.' },
       { v: 'A1', t: 'Lo básico', d: 'Saludo, me presento y digo frases muy cortas.' },

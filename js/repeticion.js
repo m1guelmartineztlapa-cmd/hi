@@ -78,7 +78,7 @@ function lcs(a, b) {
 
 /**
  * Las palabras que arreglan el error: las de la frase modelo que no están (en orden) en la frase original,
- * y las de la original que sobran (no están en la modelo).
+ * y las de la original que sobran (no están en la modelo). «donde»: en qué lugar de la modelo están las que faltan.
  */
 export function claves(dijiste, modelo) {
   const d = palabras(dijiste);
@@ -86,9 +86,10 @@ export function claves(dijiste, modelo) {
   const pares = lcs(m, d);
   const enM = new Set(pares.map((p) => p[0]));
   const enD = new Set(pares.map((p) => p[1]));
-  const faltan = m.filter((_, i) => !enM.has(i));
+  const donde = m.map((_, i) => i).filter((i) => !enM.has(i));
+  const faltan = donde.map((i) => m[i]);
   const sobran = d.filter((_, i) => !enD.has(i) && !m.some((x) => igual(x, d[i])));
-  return { faltan, sobran };
+  return { faltan, sobran, donde };
 }
 
 /**
