@@ -1,7 +1,7 @@
 // Progreso: tu racha, tu nivel en cuatro medidas, lo que te cuesta, el resumen del mapa y tus palabras. El mapa entero: #/progreso/mapa.
 import { h } from '../util.js';
 import { rachaActual, recordRacha } from '../store.js';
-import { tiraDias, hoyEnMeta, fila, cabezaSub } from '../componentes.js';
+import { tiraDias, hoyEnMeta, fila, grupo, cabezaSub } from '../componentes.js';
 import { mapa, prioridad } from '../silencio.js';
 import { ir } from '../app.js';
 import { tarjetaTuNivel } from '../tunivel.js';
@@ -33,7 +33,7 @@ export function progreso(sub) {
       h('p', { class: 'tr-pie' }, min >= meta ? 'Hoy ya cuenta.' : `Te faltan ${meta - min} min para que hoy cuente.`)
     ),
     tarjetaTuNivel(), // fase 2B
-    h('ul', { class: 'filas' }, h('li', {}, fila({ id: 'ver-semana', ico: 'objetivo', tono: 'azul', titulo: 'Tu semana', detalle: 'Minutos, avances y cuándo terminas tu nivel', alTocar: () => ir('#/semana') }))),
+    grupo('', [fila({ id: 'ver-semana', ico: 'objetivo', tono: 'azul', titulo: 'Tu semana', detalle: 'Minutos, avances y tu fecha estimada', alTocar: () => ir('#/semana') })]),
     teCuesta(),
     resumenMapa(),
     tarjetaPalabrasHoy(tarjetaMisPalabras()) // fases 3C y 3A
