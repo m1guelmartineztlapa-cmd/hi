@@ -58,6 +58,7 @@ export function silencio(tema = '') {
     x.cuerpo
   );
   portada();
+  cerebro.cargarLecturas();
   if (!cargada()) {
     const yo = x;
     cargarLista().then((ok) => ok && x === yo && !x.ses && portada()); // las palabras nuevas entran en el plan
@@ -157,7 +158,8 @@ function empezar() {
   x.t0 = x.marca = segundosContados();
   x.inicio = Date.now();
   // La lectura a tu medida se pide ya: cuando te toque, estará lista (si no llega, sale una de la app).
-  if (x.plan.fases.some((f) => f.id === 'lectura')) {
+  // Si la app tiene una sin leer con lo que toca hoy, sale esa y no se pide nada.
+  if (x.plan.fases.some((f) => f.id === 'lectura') && !cerebro.lecturaDelFoco()) {
     x.ctrl = new AbortController();
     const yo = x;
     gemini.lectura(cerebro.encargoLectura(x.plan.focos[0]), { senal: x.ctrl.signal }).then((l) => (yo.lectura = l));

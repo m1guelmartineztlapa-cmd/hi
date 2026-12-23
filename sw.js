@@ -39,6 +39,7 @@ const ARCHIVOS = [
   'js/idioma.js',
   'js/lecciones-datos.js',
   'js/lecciones.js',
+  'js/lecturas-a1a2.js',
   'js/lista-palabras.js',
   'js/meta.js',
   'js/microfono.js',

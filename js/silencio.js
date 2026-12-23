@@ -172,11 +172,27 @@ export function guardarFichas(resultado, hoy = hoyLocal()) {
 }
 
 // ---------- Lecturas ----------
-/** Lectura propia que toca: a tu nivel y la que hace más que no lees. */
+let mas = null; // las 23 de A1-A2, que se leen al entrar aquí para no cargar el arranque
+export const cargarLecturas = () => mas ? Promise.resolve(true) : import('./lecturas-a1a2.js').then((m) => ((mas = m), true), () => false);
+const todasLasLecturas = () => mas ? [...LECTURAS, ...mas.LECTURAS_A1A2] : LECTURAS;
+
+/** Una sin leer que use la estructura que toca hoy, o null. */
+export function lecturaDelFoco() {
+  const id = (foco() || {}).id;
+  if (!id || !mas) return null;
+  const leidas = new Set(estado().leidas.map((x) => x.id));
+  // Primero las que se escribieron para esa estructura; después las que también la usan mucho.
+  const sirven = todasLasLecturas().map((l) => ({ l, en: (l.temas || mas.TEMAS_DE[l.id] || []).indexOf(id) })).filter((x) => x.en >= 0 && !leidas.has(x.l.id));
+  return sirven.length ? sirven.sort((a, b) => a.en - b.en)[0].l : null;
+}
+
+/** Lectura propia que toca: la del foco si no la has leído; si no, una de tu nivel, la que hace más que no lees. */
 export function lecturaLocal() {
+  const delFoco = lecturaDelFoco();
+  if (delFoco) return delFoco;
   const leidas = estado().leidas.map((x) => x.id);
   const nv = nivelNum();
-  const orden = LECTURAS.map((l, i) => ({ l, visto: leidas.lastIndexOf(l.id), lejos: Math.abs(NIVELES.indexOf(l.nivel) - nv), i }));
+  const orden = todasLasLecturas().map((l, i) => ({ l, visto: leidas.lastIndexOf(l.id), lejos: Math.abs(NIVELES.indexOf(l.nivel) - nv), i }));
   orden.sort((a, b) => (a.visto < 0 ? 0 : 1) - (b.visto < 0 ? 0 : 1) || a.lejos - b.lejos || a.visto - b.visto || a.i - b.i);
   return orden[0].l;
 }
