@@ -130,7 +130,7 @@ export function cuerpoCrear(enc) {
     '',
     'GAPS ("huecos"):',
     '- "frase": natural American English, 4 to 14 words, normally one sentence, with exactly one gap written ___ in the place of the answer (never write the answer in "frase"). The gap must test the structure, not vocabulary. If more than one answer is possible, add a time word or a short second sentence that makes only one possible.',
-    '- "buena": the only correct option. "mal1" and "mal2": two different mistakes that Spanish speakers really make with this structure, like in the model exercises. Each one must be UNGRAMMATICAL in that sentence. Before you write an option, put it in the gap and read the whole sentence: if a native speaker could say it with any meaning or tense (past instead of present, "can" instead of "should", "the" instead of "a"), it is not valid: change the option or the sentence. Watch the tense: "When did you finish?" and "When do you finish?" are both correct, so if two options are different tenses the sentence must say when (yesterday, last week, every day, right now). For example, "not" after a helper verb is correct ("I\'ve not seen it"), so it cannot be the wrong option.',
+    '- "buena": the only correct option. "mal1" and "mal2": two different mistakes that Spanish speakers really make with this structure, like in the model exercises. Each one must be UNGRAMMATICAL in that sentence. Before you write an option, put it in the gap and read the whole sentence: if a native speaker could say it with any meaning or tense (past instead of present, "can" instead of "should", "the" instead of "a"), it is not valid: change the option or the sentence. Watch the tense: "When did you finish?" and "When do you finish?" are both correct, so if two options are different tenses the sentence must say when (yesterday, last week, every day, right now). For example, "not" after a helper verb is correct ("I\'ve not seen it"), so it cannot be the wrong option; "Can you swim?" and "Do you swim?" are both correct too, and so are "in the store" and "at the store", or "his" and "her" when the sentence does not say whose.',
     '- "porque1" and "porque2": in Spanish, one short sentence (at most 13 words) that says what is wrong with THAT option in THAT sentence. Speak to the student with «tú». Put English words between « ». When the mistake is the same as in a model exercise, use the same explanation. It must be completely true; never invent a rule.',
     '- Do not copy the model sentences: other people, other verbs, other situations.',
     '',
@@ -174,7 +174,14 @@ function conocida(w, mias) {
 }
 /** Trampas conocidas: opciones «malas» que en inglés también valen y que al revisor se le pueden escapar. */
 const AUX = /(?:\b(?:am|is|are|was|were|have|has|had|will|would|can|could|should|do|does|did)|'(?:m|s|re|ve|ll|d))\s*$/i;
-const PARES = [['got', 'gotten'], ['learned', 'learnt'], ['dreamed', 'dreamt'], ['burned', 'burnt'], ['proved', 'proven'], ['showed', 'shown'], ['much', 'a lot'], ['that', 'which'], ['nobody', 'no one'], ['will', "'ll"], ['cannot', "can't"]];
+const PARES = [['got', 'gotten'], ['learned', 'learnt'], ['dreamed', 'dreamt'], ['burned', 'burnt'], ['proved', 'proven'], ['showed', 'shown'], ['much', 'a lot'], ['that', 'which'], ['nobody', 'no one'], ['will', "'ll"], ['cannot', "can't"], ['many', 'a lot of'], ['much', 'a lot of'], ['for', 'about'], ['to', 'with'], ['say', 'tell'], ['a', 'one'], ['very', 'so'], ['very', 'too'], ['during', 'in']];
+const MODAL = /^(?:can|could|will|would|should|may|might|must)(?:n't)?$|^(?:can't|won't)$/;
+const HACE = /^(?:do|does|did)(?:n't)?$/;
+const AHORA = /\b(?:right now|now|at the moment|look|listen|shh)\b/i;
+const COSTUMBRE = /\b(?:every|always|usually|often|never|on \w+days)\b/i;
+const CONTINUO = /^(?:(?:am|is|are)(?:n't| not)? |\S+'(?:m|s|re) )\w+ing\b/;
+const NIEGA = /n't\b|\bnot\b/;
+const sinNo = (x) => x.replace(/\b(?:do|does|did)(?: not|n't)\s*/g, '').replace(/n't\b| not\b/g, '').trim();
 const CON_Y = /^(?:easy|heavy|happy|busy|early|pretty|funny|dirty|noisy)$/;
 const silabas = (w) => (w === 'quiet' ? 2 : 0) || (w.replace(/e$/, '').match(/[aeiouy]+/g) || []).length;
 // Palabras que casi siempre se pueden cambiar una por otra sin que la frase quede mal.
@@ -195,6 +202,12 @@ export function tambienVale(t, buena, malo) {
   const [b, m] = [buena, malo].map((x) => x.toLowerCase());
   const [b1, m1] = [b.split(' ')[0], m.split(' ')[0]];
   if (b1 !== m1 && FAMILIAS.some((f) => f.has(b1) && f.has(m1))) return true;
+  if (MODAL.test(b1) && HACE.test(m1) && !m.split(' ').some((w) => MODAL.test(w))) return true; // «Can you swim?» y «Do you swim?»
+  if (NIEGA.test(b) !== NIEGA.test(m) && sinNo(b) === sinNo(m) && !/^not\b/.test(m)) return true; // «have to» y «don't have to»
+  if (CONTINUO.test(b) && !/ing\b|^(?:am|is|are)(?:n't)?\b/.test(m) && !AHORA.test(t)) return true; // «I'm working» y «I work»
+  if (CONTINUO.test(m) && !/ing\b/.test(b) && !pasado(b1) && !COSTUMBRE.test(t)) return true;
+  if (/\bgoing to\b/.test(b + m) && /(?:^will|^won't|'ll)\b/.test(b1 + ' ' + m1)) return true;
+  if ([b, m].sort().join() === 'at,in' && !/^\s*(?:the (?:morning|afternoon|evening|summer|winter)|night|noon|midnight|\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(despues)) return true; // «in the store» y «at the store»
   if (m1 === 'the' && (/^an?$/.test(b1) || b === NADA)) return true; // «a dog» y «the dog», «music» y «the music»
   if (soloCambiaElTiempo(t, b1, m1)) return true;
   if (/\bthe\s*$/i.test(antes) && /est$|^(?:most|best|worst)\b/.test(b) && /er$|^(?:more|better|worse)\b/.test(m) && !/\bof all\b|\bin (?:the|my|this)\b|\bon (?:the|my|this)\b/i.test(t)) return true; // «the taller»
@@ -272,7 +285,7 @@ const mezcladas = (e) => barajar(e.opciones, `ver ${e.en}`);
 export function cuerpoResolver(cand) {
   const sistema = [
     'You are a strict teacher of American English checking exercises written by someone else. Many of them are wrong, and your job is to find out which.',
-    '"huecos": each item has a sentence with a gap ___ and three options (a, b, c). "(nada)" means that nothing goes in the gap. Put each option in the gap and judge it ON ITS OWN, as if the other two did not exist: true if the whole text is grammatically correct standard American English that a native speaker could say, with any meaning or tense; false if not. Be careful with time: if the sentence does not say when, "When did you finish?" and "When do you finish?" are both true, and so are "He works here" and "He worked here". There can be one, two, three or no correct options. "natural": read the whole text with the correct option: true only if it makes complete sense, its sentences go together, and Americans really say it that way in daily life; false if anything is odd, forced ("There is a good hotel for my brother."), contradictory, or a better verb or preposition is usual.',
+    '"huecos": each item has a sentence with a gap ___ and three options (a, b, c). "(nada)" means that nothing goes in the gap. Put each option in the gap and judge it ON ITS OWN, as if the other two did not exist: true if the whole text is grammatically correct standard American English that a native speaker could say, with any meaning or tense; false if not. Be careful with time: if the sentence does not say when, "When did you finish?" and "When do you finish?" are both true, and so are "He works here" and "He worked here", or "Can you swim?" and "Do you swim?". There can be one, two, three or no correct options. "natural": read the whole text with the correct option: true only if it makes complete sense, its sentences go together, and Americans really say it that way in daily life; false if anything is odd, forced ("There is a good hotel for my brother."), contradictory, or a better verb or preposition is usual.',
     '"frases": each item is a sentence in Latin American Spanish. "natural": true only if a Latin American would really say it exactly like that; false if it is odd or sounds translated from English. In "traducciones" give the 1 to 4 most natural translations into American English, the most natural first. Do not explain anything.',
     'Answer every item with its "n".',
   ].join('\n');
