@@ -18,7 +18,7 @@ export function lista() {
   const css = [...leer('index.html').matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
   const zuri = readdirSync(join(RAIZ, 'modelos/zuri')).filter((f) => f.endsWith('.webp')).map((f) => `modelos/zuri/${f}`);
   // Fase 7C: las 1.200 palabras se cargan al usarlas, pero también se guardan para tenerlas sin internet.
-  const contenido = ['js/palabras-motor.js', 'js/palabras-ngsl.js', 'js/lecturas-a1a2.js', 'js/ejercicios.js', 'js/ejercicios-a1.js', 'js/ejercicios-a2.js'];
+  const contenido = ['js/palabras-motor.js', 'js/palabras-ngsl.js', 'js/lecturas-a1a2.js', 'js/ejercicios.js', 'js/ejercicios-a1.js', 'js/ejercicios-a2.js', 'js/generador.js'];
   // Las pruebas de nivel se cargan solo al abrirlas, pero se guardan en el teléfono: funcionan sin internet.
   const sueltos = ['js/pantallas/prueba.js', 'js/pantallas/ubicacion.js', 'js/pantallas/examen.js', 'js/pantallas/semana.js'].flatMap((f) => [f, ...modulosDeArranque(f)]);
   const modulos = [...new Set([...modulosDeArranque(), ...sueltos, ...contenido])].filter((f) => f !== 'js/app.js').sort();

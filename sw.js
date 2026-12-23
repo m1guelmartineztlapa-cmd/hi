@@ -34,6 +34,7 @@ const ARCHIVOS = [
   'js/formas.js',
   'js/frases.js',
   'js/gemini.js',
+  'js/generador.js',
   'js/grabadora.js',
   'js/hojas.js',
   'js/homofonos.js',

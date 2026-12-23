@@ -23,6 +23,8 @@
 .sil-audifonos { margin: 0; }
 .sil-cuerpo > #empezar-silencio { margin-top: auto; }
 
+.sil-parati { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 0; padding-top: 10px; border-top: 1px solid var(--separador); font-size: 14px; color: var(--sub); }
+.tarjeta .sil-parati .btn-mini { min-height: 44px; padding: 0 14px; font-size: 14px; color: var(--sub); border: 1px solid var(--borde); background: none; }
 .sil-tarjeta { padding: 20px; }
 .sil-tarjeta p { margin: 0; }
 .sil-tarjeta p + p { margin-top: 10px; }

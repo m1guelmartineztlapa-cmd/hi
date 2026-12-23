@@ -435,11 +435,11 @@ function segundosDeEspera(json) {
  * o lanza ErrorGemini con su causa. Si se agota el tiempo pero ya llegó la frase de Eva,
  * devuelve lo recibido (marcado incompleto) para no perderla.
  */
-async function unaVez(body, { onTexto, senal } = {}) {
+async function unaVez(body, { onTexto, senal, limite = LIMITE_MS } = {}) {
   const clave = leerClave();
   const ctrl = new AbortController();
   let causa = null;
-  const reloj = setTimeout(() => ((causa = 'tiempo'), ctrl.abort()), LIMITE_MS);
+  const reloj = setTimeout(() => ((causa = 'tiempo'), ctrl.abort()), limite);
   const alCancelar = () => ((causa = causa || 'cancelado'), ctrl.abort());
   // Corte duro: aunque el navegador no despierte la lectura al abortar (pasa si la cabecera ya llegó
   // y el resto se atasca), cada espera compite con este aviso y pierde a los 20 s.
@@ -546,11 +546,11 @@ async function unaVez(body, { onTexto, senal } = {}) {
  * Hace la petición. Con 429 espera lo que indique Google (o 20 s) y reintenta UNA vez.
  * Cualquier otro fallo se devuelve enseguida con su causa (la pantalla ofrece «Reintentar»).
  */
-export async function pedir(body, { onEspera, onTexto, senal } = {}) {
+export async function pedir(body, { onEspera, onTexto, senal, limite, sinReintento } = {}) {
   try {
-    return await unaVez(body, { onTexto, senal });
+    return await unaVez(body, { onTexto, senal, limite });
   } catch (e) {
-    if (!(e instanceof ErrorGemini) || e.tipo !== 'limite') throw e;
+    if (!(e instanceof ErrorGemini) || e.tipo !== 'limite' || sinReintento) throw e;
     const s = e.espera || ESPERA_429;
     // Si Google pide esperar mucho, no se deja a nadie mirando una cuenta atrás: error con «Reintentar».
     if (s > ESPERA_MAX_AUTO) throw e;

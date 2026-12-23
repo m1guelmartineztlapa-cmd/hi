@@ -223,6 +223,10 @@ export function apuntarLectura(l, bien, total) {
   guardar();
 }
 
+// ---------- Hechos para ti (fase 7C) ----------
+let gen = null; // generador.js: los ejercicios que Gemini hace sobre tus fallos y la cuenta de peticiones de fondo
+export const cargarGenerador = () => (gen ? Promise.resolve(gen) : import('./generador.js').then((m) => (gen = m), () => null));
+
 // ---------- La sesión ----------
 /** Reparto de los minutos: con poco tiempo, lo que más rinde (repaso y lo que te cuesta); con más, leer y escribir. */
 export function reparto(min, { nRepaso = 0, escribir = true } = {}) {
@@ -292,6 +296,7 @@ export class Sesion {
       st.items = antes;
     }
     for (let i = 0; grupos.some((g) => g[i]); i++) for (const g of grupos) if (g[i]) this.foco.push(g[i]);
+    if (gen) this.foco = gen.mezclar(this.foco, gen.pendientes({ hoy, tema }).filter((e) => !this.vistos.has(e.clave)));
   }
 
   /** El siguiente ejercicio, o null si ya no queda tiempo. */
@@ -374,8 +379,15 @@ export class Sesion {
     }
     if (!e.practica && (e.item || /\.[hf]\d+$/.test(e.clave))) anotarForma(e.clave, e.modo || 'escribir', bien, { hoy: this.plan.hoy, compara: !!e.compara, explica: e.item && e.item.ref.explica });
     if (e.item) repaso.registrar(e.item, bien, this.plan.hoy);
+    else if (e.paraTi) gen.anotar(e.clave, bien, this.plan.hoy);
     else if (/\.[hf]\d+$/.test(e.clave) && !e.practica) apuntarItem(e.clave, bien, this.plan.hoy);
     guardar();
+  }
+
+  /** «Este está mal»: fuera, sin contar, tampoco en su segunda vuelta. */
+  retirar(e) {
+    gen.retirar(e.clave);
+    this.vuelven = this.vuelven.filter((v) => v.e.clave !== e.clave);
   }
 
   marcarHoy(id) {

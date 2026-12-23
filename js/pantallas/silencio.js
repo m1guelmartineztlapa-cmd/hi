@@ -2,7 +2,7 @@
 // Qué toca y por qué lo decide silencio.js con tus errores, tus palabras y tu nivel; aquí solo se pinta y se responde.
 // No suena nada, salvo que digas que traes audífonos. El tiempo cuenta para la meta, la racha y la rutina.
 // Peticiones a Gemini: como mucho 2 por sesión (una lectura a tu medida y corregir lo que escribes). Sin conexión también funciona.
-import { h, hoyLocal } from '../util.js';
+import { h, hoyLocal, aviso } from '../util.js';
 import { db, guardar, guardarSesion, actualizarSesion, registrarError, registrarVocabulario, modoDemo, norm } from '../store.js';
 import { segundosContados } from '../practica.js';
 import * as cerebro from '../silencio.js';
@@ -60,6 +60,7 @@ export function silencio(tema = '') {
   portada();
   cerebro.cargarLecturas();
   cargarBanco();
+  cargarLista().then(() => cerebro.cargarGenerador()).then((gen) => gen && x && gen.tanda()); // después de la lista, para no retrasar el plan
   if (!cargada()) {
     const yo = x;
     cargarLista().then((ok) => ok && x === yo && !x.ses && portada()); // las palabras nuevas entran en el plan
@@ -97,6 +98,8 @@ async function completarFichas() {
   if (db().ajustes.fichasDia === hoy || modoDemo() || navigator.onLine === false) return;
   const lista = cerebro.palabrasSinFicha();
   if (!lista.length) return;
+  const gen = await cerebro.cargarGenerador();
+  if (!gen || db().ajustes.fichasDia === hoy || !gen.pedirTurno('fichas', hoy)) return;
   db().ajustes.fichasDia = hoy;
   guardar();
   const yo = x;
@@ -163,7 +166,9 @@ function empezar() {
   if (x.plan.fases.some((f) => f.id === 'lectura') && !cerebro.lecturaDelFoco()) {
     x.ctrl = new AbortController();
     const yo = x;
-    gemini.lectura(cerebro.encargoLectura(x.plan.focos[0]), { senal: x.ctrl.signal }).then((l) => (yo.lectura = l));
+    cerebro.cargarGenerador().then(async (gen) => {
+      if (gen && yo.viva && !modoDemo() && navigator.onLine !== false && gen.pedirTurno('lectura')) yo.lectura = await gemini.lectura(cerebro.encargoLectura(yo.plan.focos[0]), { senal: yo.ctrl.signal });
+    });
   }
   seguir();
 }
@@ -244,6 +249,13 @@ function pintar(e) {
 // ---------- Piezas ----------
 const etiqueta = (e, texto) => h('p', { class: 'sil-etiqueta' }, e.repetido ? 'Otra vez, para que se quede' : texto);
 const nombreTema = (e) => (e.tema ? datosLeccion(e.tema).estructura : '');
+/** Los que hizo Gemini para ti lo dicen, y se pueden quitar si traen un error. */
+const paraTi = (e) => e.paraTi && h('p', { class: 'sil-parati', id: 'para-ti' }, h('span', {}, 'Hecho para ti'), h('button', { type: 'button', class: 'btn-mini', id: 'esta-mal', onclick: (ev) => {
+  ev.target.disabled = true;
+  x.ses.retirar(e);
+  aviso('Quitado: no volverá a salir.');
+  seguir();
+} }, 'Este está mal'));
 
 /** Veredicto → frase correcta → porqué → «Think in English» → botón. `es` y `en` cambian el porqué y la pista. */
 function cerrar(e, bien, { completa, nota, traduccion, mismaIdea, es, en, noCuenta } = {}) {
@@ -316,7 +328,7 @@ function opciones(lista, buena, alElegir) {
 function hueco(e) {
   const [a, b] = e.t.split('___');
   const frase = h('p', { class: 'frase-hueco', lang: 'en' }, a, h('span', { class: 'hueco', 'aria-label': 'hueco' }, '____'), b || '');
-  const tarjeta = h('div', { class: 'tarjeta tarjeta-hueco' }, etiqueta(e, nombreTema(e)), frase, e.pista && h('small', { class: 'suave' }, `(${e.pista})`));
+  const tarjeta = h('div', { class: 'tarjeta tarjeta-hueco' }, etiqueta(e, nombreTema(e)), frase, e.pista && h('small', { class: 'suave' }, `(${e.pista})`), paraTi(e));
   const fin = (bien, puesta, nota, op) => {
     const es = (!bien && (e.porques || {})[op]) || porQue(e).es; // al fallar, qué tiene de malo justo la que elegiste
     frase.replaceChildren(e.completa);
@@ -351,7 +363,8 @@ function frase(e) {
     { class: 'tarjeta sil-tarjeta' },
     etiqueta(e, propio ? 'Esto lo dijiste tú. ¿Cómo va bien?' : nombreTema(e)),
     propio ? h('p', { class: 'sil-pide tachado', lang: 'en' }, e.dijiste) : h('p', { class: 'sil-pide' }, e.es),
-    e.pista && !propio && h('small', { class: 'suave' }, `(${e.pista})`)
+    e.pista && !propio && h('small', { class: 'suave' }, `(${e.pista})`),
+    paraTi(e)
   );
   const revisar = (t) => {
     const r = cerebro.comparar(t, e.vale || e.en);
