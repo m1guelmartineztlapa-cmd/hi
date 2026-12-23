@@ -116,13 +116,20 @@ export function barajar(opciones, semilla) {
   return r;
 }
 
-/** «Ya me lo sé»: las 5 preguntas de una lección. Cada intento empieza por otras: la lección tiene 5 huecos y 4 frases. */
+/**
+ * «Ya me lo sé»: las 5 preguntas de una lección. Cada intento empieza por otras (la lección tiene 5 huecos y 4 frases) y
+ * ninguna frase sale dos veces: si saliera como hueco y como traducción, la primera daría la respuesta de la segunda.
+ */
 export function preguntasDe(l, intento = 0) {
   const gira = (lista, n) => [...lista.slice(n % lista.length), ...lista.slice(0, n % lista.length)];
-  const huecos = gira(l.huecos.map((x, i) => ({ id: `${l.id}:h${i}`, tema: l.id, tipo: 'hueco', t: x.t, opciones: x.opciones, pista: x.pista, completa: rellenar(x.t, x.opciones[0]) })), intento * 3).slice(0, 3);
+  const plana = (t) => t.toLowerCase().replace(/[^a-z' ]/g, '').trim();
   // Primero las frases más cortas: tienen menos maneras de decirse.
-  const frases = gira(l.frases.map((x, i) => ({ id: `${l.id}:f${i}`, tema: l.id, tipo: 'frase', es: x.es, en: [x.en] })).sort((a, b) => a.en[0].length - b.en[0].length), intento * 2).slice(0, 2);
-  return [...huecos, ...frases];
+  const frases = gira(l.frases.map((x, i) => ({ id: `${l.id}:f${i}`, tema: l.id, tipo: 'frase', es: x.es, en: [x.en] })).sort((a, b) => a.en[0].length - b.en[0].length), intento * 2);
+  const todos = gira(l.huecos.map((x, i) => ({ id: `${l.id}:h${i}`, tema: l.id, tipo: 'hueco', t: x.t, opciones: x.opciones, pista: x.pista, completa: rellenar(x.t, x.opciones[0]) })), intento * 3);
+  const pares = frases.flatMap((a, i) => frases.slice(i + 1).map((b) => [a, b]));
+  const libres = (par) => todos.filter((x) => !par.some((f) => plana(f.en[0]) === plana(x.completa)));
+  const par = pares.find((p) => libres(p).length >= 3) || pares[0];
+  return [...[...libres(par), ...todos].slice(0, 3), ...par];
 }
 
 export const inicioCharla = (l, idTutora) => ({

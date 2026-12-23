@@ -10,6 +10,7 @@ import { desbloquear } from '../voz.js';
 import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js';
 import { icono, macizo } from '../iconos.js';
 import { estadoHoy } from '../rutina.js';
+import { foco } from '../alumno.js';
 import { escenario } from '../datos.js';
 import { carrusel, entrarDeLado } from '../movimiento.js';
 import { fraseInicio } from '../anfitriona.js';
@@ -19,6 +20,12 @@ import { prepararRepaso } from './repaso.js';
 function saludo() {
   const hora = new Date().getHours();
   return hora < 12 ? 'Good morning' : hora < 19 ? 'Good afternoon' : 'Good evening';
+}
+
+/** Fase 7B: en qué trabajan hoy la lección, la charla y la práctica, y por qué. */
+function lineaFoco() {
+  const f = foco();
+  return h('p', { class: 'foco-hoy', id: 'foco-hoy', dataset: { id: f.id } }, 'Hoy: ', h('strong', {}, f.nombre), `. ${f.porqueCorto}`);
 }
 
 export function inicio() {
@@ -32,7 +39,8 @@ export function inicio() {
       { class: 'cabeza' },
       h('p', { class: 'cabeza-fecha' }, fechaLarga(hoyLocal()), modoDemo() && h('span', { class: 'etiqueta-demo' }, 'Demo')),
       h('button', { type: 'button', class: 'cabeza-nivel', id: 'nivel-pill', onclick: () => ir('#/progreso'), 'aria-label': `Tu nivel: ${db().perfil.nivel || 'A1'}. Ver progreso` }, db().perfil.nivel || 'A1'),
-      h('h1', { class: 'titulo-grande' }, `${saludo()}${nombre ? `, ${nombre}` : ''}`)
+      h('h1', { class: 'titulo-grande' }, `${saludo()}${nombre ? `, ${nombre}` : ''}`),
+      lineaFoco()
     ),
     tarjetaApodo(),
     heroeTutora(),
@@ -145,9 +153,7 @@ function tarjetaRutina() {
     'div',
     { class: `rutina${e.completa ? ' completa' : ''}`, id: 'rutina', dataset: { completa: String(e.completa) } },
     h('div', { class: 'rutina-cabecera' }, h('h2', {}, 'Tu práctica de hoy'), barraMeta({ alCambiar: () => ir('#/inicio') })),
-    e.completa
-      ? h('p', { class: 'rutina-hecha' }, 'Rutina completa. ¡Mañana más!')
-      : h('p', { class: 'foco-hoy', id: 'foco-hoy', dataset: { id: e.foco.id } }, 'Hoy: ', h('strong', {}, e.foco.nombre), `. ${e.foco.porqueCorto}`),
+    e.completa && h('p', { class: 'rutina-hecha' }, 'Rutina completa. ¡Mañana más!'),
     h(
       'ol',
       { class: 'pasos-rutina' },

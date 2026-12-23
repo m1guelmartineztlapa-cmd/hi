@@ -103,7 +103,7 @@ button.ficha:active { transform: scale(0.96); opacity: 0.85; }
 /* Con repaso y lección el mismo día son 5 fichas: la de la racha ocupa toda la fila. */
 .pasos-rutina > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .pasos-rutina > li:last-child:nth-child(odd) .ficha { min-height: 0; }
-.foco-hoy { margin: -2px 0 12px; font-size: 16px; line-height: 1.4; color: var(--sub-fuerte); }
+.foco-hoy { grid-column: 1 / -1; margin: 4px 0 0; font-size: 16px; line-height: 1.4; color: var(--sub-fuerte); }
 .foco-hoy strong { color: var(--tinta); font-weight: 600; }
 
 button.repaso { display: block; width: 100%; padding: 18px; text-align: left; color: var(--tinta); font: inherit; cursor: pointer; }
