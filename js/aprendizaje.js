@@ -5,6 +5,8 @@ import { db, guardar, norm, aprendizajeVacio } from './store.js';
 import { hoyLocal } from './util.js';
 import { palabrasDificiles } from './repaso.js';
 import { paraTutora } from './silencio.js';
+import { foco } from './alumno.js';
+import { leccion } from './lecciones-datos.js';
 
 // Fase 1.8: lo que se mide en el teléfono también enseña a la tutora (se lee al momento, sin peticiones).
 /** Palabras que el teléfono no te entendió y aún no dominas (las 6 más recientes). */
@@ -185,18 +187,27 @@ export function olvidar(clave) {
   guardar();
 }
 
-/** Bloque en inglés para el prompt de sistema (vacío si aún no sabe nada). Máx. ~500 tokens. */
-export function bloquePrompt() {
+/**
+ * El foco del día en inglés, para la tutora: la misma estructura que la lección y la práctica de hoy (alumno.js).
+ * Le da ejemplos y una idea para preguntar; nunca la nombra ni la examina.
+ */
+export function bloqueFoco() {
+  const f = foco();
+  const l = leccion(f.id);
+  const e = f.vivo && f.error && f.error.dijiste ? ` Their own mistake with it: "${sinPunto(f.error.dijiste)}" -> "${sinPunto(f.error.mejor)}".` : '';
+  return `- FOCUS OF TODAY: the student needs to SAY sentences like ${l.frases.slice(0, 3).map((x) => `"${x.en}"`).join(', ')} (${l.estructura}).${e} Create the occasion: most of your questions (at least 2 of every 3) must be ones whose natural answer needs that structure. How: ${l.charla.pide} Fit it to what you are talking about and vary the question. Never name the structure, never quiz, never ask them to "use" or "practice" it.`;
+}
+
+/** Bloque en inglés para el prompt de sistema. Máx. ~500 tokens. conFoco: false en la mini charla de una lección (ahí manda la lección). */
+export function bloquePrompt({ conFoco = true } = {}) {
   const a = db().aprendizaje || aprendizajeVacio();
   const ocultos = new Set(a.ocultos || []);
   const ver = (k) => !ocultos.has(k);
-  const l = [];
+  const l = conFoco ? [bloqueFoco()] : [];
   const errores = (a.errores || []).filter((e) => ver(`error:${e.clave}`));
   if (errores.length) {
-    const foco = errores[0];
-    l.push(`- FOCUS of this session: "${foco.categoria}" (${foco.tendencia === 'se estanca' ? 'still repeating it' : foco.tendencia === 'mejora' ? 'improving, consolidate it' : 'new'}; e.g. "${foco.ejemplo.dijiste}" -> "${foco.ejemplo.mejor}"). Create chances for the student to use the correct form, without quizzing.`);
-    const otros = errores.slice(1, 4).map((e) => `${e.categoria} (${e.tendencia})`);
-    if (otros.length) l.push(`- Other recurring mistakes: ${otros.join('; ')}.`);
+    const otros = errores.slice(0, 4).map((e) => `${e.categoria} (${e.tendencia}; e.g. "${e.ejemplo.dijiste}" -> "${e.ejemplo.mejor}")`);
+    l.push(`- Recurring mistakes: ${otros.join('; ')}.`);
   }
   const me = mejorExplicacion(a);
   if (me && ver('explicacion')) {

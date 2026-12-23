@@ -12,7 +12,7 @@ import { rellenar, barajar } from './lecciones.js';
 import * as repaso from './repaso.js';
 import { palabras } from './repeticion.js';
 import { LECTURAS } from './silencio-textos.js';
-import { temaDe, erroresPorTema, mapa, camino, prioridad, ordenDelDia, nivelNum, apuntar } from './alumno.js';
+import { temaDe, erroresPorTema, mapa, camino, prioridad, ordenDelDia, nivelNum, apuntar, foco } from './alumno.js';
 export { temaDe, erroresPorTema, mapa, camino, prioridad }; // viven en la ficha del alumno; se conservan aquí para quien ya los pedía
 
 const DIAS = [...INTERVALOS, 30, 60]; // lo que ya sabes vuelve cada vez más tarde
@@ -346,10 +346,11 @@ function apuntarItem(clave, bien, hoy) {
 /** Lo que la tutora debe saber de tu práctica escrita (va en su perfil del alumno). */
 export function paraTutora() {
   const m = mapa();
-  const debil = m.filter((x) => x.estado === 'cuesta' && x.pct !== null).slice(0, 3).map((x) => x.estructura);
-  const firme = m.filter((x) => x.estado === 'dominada').slice(-4).map((x) => x.estructura);
+  const id = foco().id; // del foco ya se habla aparte
+  const debil = m.filter((x) => x.estado === 'cuesta' && x.pct !== null && x.id !== id).slice(0, 3).map((x) => x.estructura);
+  const firme = m.filter((x) => x.estado === 'dominada' && !x.usada && x.id !== id).slice(-4).map((x) => x.estructura);
   const l = [];
-  if (debil.length) l.push(`weak in writing too: ${debil.join('; ')}`);
+  if (debil.length) l.push(`still weak: ${debil.join('; ')}`);
   if (firme.length) l.push(`solid in writing, now get them to SAY it: ${firme.join('; ')}`);
-  return l.length ? `- Silent written practice: ${l.join('. ')}.` : '';
+  return l.length ? `- Grammar practice: ${l.join('. ')}.` : '';
 }

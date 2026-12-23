@@ -9,6 +9,8 @@
 import { db, guardar, NIVELES } from './store.js';
 import { hoyLocal } from './util.js';
 import { LECCIONES, leccion } from './lecciones-datos.js';
+import { palabras } from './repeticion.js';
+import { seVe } from './huellas.js';
 
 const MEMORIA = 8;
 const DIAS_FOCO = 3;
@@ -41,6 +43,7 @@ export const Mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 // ---------- ¿A qué estructura pertenece un error? ----------
 const IRREGULAR = /\b(went|had|ate|saw|bought|came|did|made|took|got|gave|said|told|found|left|slept|knew|thought|wrote|drank|ran|met|spent)\b/;
+const TERCERA = /third person|3rd person|tercera persona|3\W*(a|ª|ra|era)?\W* persona|agreement|concordancia|subject.verb/; // la tutora escribe «presente simple (3a persona)»
 /** Reglas [categoría, frase corregida, lección]; gana la primera que encaja. */
 const REGLAS = [
   [null, /\b(am|is|are|'m|'s|'re) \d+( years old)?\b/, 'a1-02', (e) => /\b(have|has)\b/.test(e.dijiste)],
@@ -59,10 +62,10 @@ const REGLAS = [
   [/past|pasado/, /\b(was|were)\b/, 'a2-01'],
   [/past|pasado/, IRREGULAR, 'a2-03'],
   [/past|pasado/, null, 'a2-02'],
-  [/third person|tercera persona|agreement|concordancia|subject.verb/, /\bdoesn't\b/, 'a1-11'],
-  [/third person|tercera persona|agreement|concordancia|subject.verb/, /\bdoes\b/, 'a1-13'],
-  [/third person|tercera persona|agreement|concordancia|subject.verb/, /\bthere (is|are)\b/, 'a1-14'],
-  [/third person|tercera persona|agreement|concordancia|subject.verb/, null, 'a1-09'],
+  [TERCERA, /\bdoesn't\b/, 'a1-11'],
+  [TERCERA, /\bdoes\b/, 'a1-13'],
+  [TERCERA, /\bthere (is|are)\b/, 'a1-14'],
+  [TERCERA, null, 'a1-09'],
   [/there (is|are)|haber/, null, 'a1-14'],
   [/superlat/, null, 'a2-11'],
   [/comparat/, /\bmore\b/, 'a2-10'],
@@ -86,7 +89,7 @@ const REGLAS = [
   [/quantif|countable|contable|much|many/, null, 'a1-21'],
   [/possess|posesiv/, null, 'a1-07'],
   [/article|articulo/, null, 'a1-03'],
-  [/preposit|preposic/, null, 'a1-22'],
+  [/preposit|preposic/, /\b(in|on|at) (the (morning|afternoon|evening|weekend|\d)|night|noon|weekends|\d|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|mon|tues|wednes|thurs|fri|satur|sun)|summer|winter|spring|fall|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)/, 'a1-22'], // solo las de fechas y horas
   [/make|\bdo\b/, null, 'a2-20'],
   [/adjetivo.*(-ed|-ing)|participial/, null, 'a2-19'],
   [/to be|verbo ser|be verb/, null, 'a1-04'],
@@ -197,6 +200,41 @@ export function apuntarCorreccion(c, { hablado = true } = {}) {
   return id;
 }
 
+/** Las estructuras que el resumen de la charla puede reconocer: hasta tu nivel y uno más. */
+export const reconocibles = () => LECCIONES.filter((l) => NIVELES.indexOf(l.nivel) <= nivelNum() + 1);
+
+/**
+ * Lo que el resumen vio en tu charla: [{id, bien, frase}]. Solo se acepta si la estructura existe, si la frase salió de tu
+ * boca (repetir la corrección no cuenta) y si en ella se ve esa estructura. Si esa frase ya fue corregida por la misma
+ * estructura no suma acierto, y su fallo ya se apuntó. Lo escrito va a «escrito». Devuelve lo aceptado.
+ */
+export function deLaCharla(sesion, lista) {
+  const plano1 = (t) => ` ${palabras(t).join(' ')} `;
+  const mios = sesion.turnos.filter((t) => t.quien === 'yo' && t.texto && !t.repeticion).map((t) => ({ audio: !!t.audio, texto: plano1(t.texto) }));
+  const corregidas = (sesion.correcciones || []).map((c) => ({ id: temaDe({ ...c, mejor: c.mejor || c.modelo }), dijiste: plano1(c.dijiste) }));
+  const ids = new Set(reconocibles().map((l) => l.id));
+  const out = [];
+  for (const e of (Array.isArray(lista) ? lista : []).slice(0, 8)) {
+    if (!e || !ids.has(e.id) || typeof e.bien !== 'boolean') continue;
+    const frase = plano1(e.frase);
+    if (frase.trim().split(' ').length < 2) continue;
+    const turno = mios.find((t) => t.texto.includes(frase));
+    if (!turno) continue;
+    if (corregidas.some((c) => c.id === e.id && (turno.texto.includes(c.dijiste) || c.dijiste.includes(frase)))) continue;
+    if (e.bien && !seVe(e.id, frase.trim())) continue;
+    if (out.some((x) => x.id === e.id && x.bien === e.bien)) continue;
+    out.push({ id: e.id, bien: e.bien, frase: String(e.frase), canal: turno.audio ? 'hablado' : 'escrito' });
+  }
+  return out;
+}
+
+/** Apunta en la ficha lo aceptado del resumen. */
+export function apuntarCharla(sesion, lista) {
+  const buenas = deLaCharla(sesion, lista);
+  for (const e of buenas) apuntar(e.id, e.canal, e.bien);
+  return buenas;
+}
+
 // ---------- Cuánto dominas cada estructura ----------
 /** Errores vivos por lección: {id: {veces, ejemplo, ultima}} */
 export function erroresPorTema() {
@@ -266,7 +304,7 @@ export function prioridad(hoy = hoyLocal(), m = mapa(hoy)) {
   const peso = (x) => {
     const dif = NIVELES.indexOf(x.nivel) - nv;
     let p = dif === 0 ? 3 : dif === -1 ? 1.5 : dif < 0 ? 0.5 : dif === 1 ? (listo ? 2.6 : 0.4) : 0.05;
-    if (x.vivo) p = Math.max(p, 2.5) + 4 + Math.min(6, x.veces * 1.6) - Math.max(0, dif - 1) * 2; // lo que fallas al hablar manda
+    if (x.vivo) p = Math.max(p, 2.5) + (x.estado === 'cuesta' ? 4 + Math.min(6, x.veces * 1.6) : 1) - Math.max(0, dif - 1) * 2; // lo que fallas al hablar manda, hasta que te sale
     if (x.pct !== null && x.pct < 0.7) p += 3 * (1 - x.pct);
     // Dominada (por escrito): casi no sale, salvo que lleves 60 días sin tocarla, la falles al hablar o aún no la uses.
     if (x.estado === 'dominada') p *= diasEntre(x.ultimo, hoy) >= DIAS_OLVIDO ? 1.05 : x.usada ? 0.15 : x.vivo ? 0.5 : dif === 0 ? 0.3 : 0.15;
@@ -302,7 +340,7 @@ export function foco(hoy = hoyLocal()) {
 
 /** La primera de la lista; la que acaba de ser foco cede el paso a otra parecida en urgencia. */
 function elegir(hoy, anterior) {
-  const lista = prioridad(hoy).map((x) => (x.id === anterior ? { ...x, peso: x.peso * 0.5 } : x));
+  const lista = prioridad(hoy).map((x) => (x.id === anterior ? { ...x, peso: x.peso * 0.2 } : x));
   return lista.reduce((mejor, x) => (x.peso > mejor.peso ? x : mejor)).id;
 }
 
@@ -315,6 +353,9 @@ export function ponerFocos(ids, hoy = hoyLocal()) {
   f.cola = buenas.slice(1);
   guardar();
 }
+
+/** Por qué te toca una estructura, en una frase corta. */
+export const porqueDe = (id, hoy = hoyLocal()) => conPorque({ id }, hoy).porqueCorto;
 
 function conPorque(a, hoy) {
   const x = estadoUno(a.id, hoy);

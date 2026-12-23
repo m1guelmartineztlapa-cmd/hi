@@ -1,9 +1,11 @@
-// Fase 3A: la ruta de lecciones (pestaña «Lecciones»). Camino vertical por nivel (A1 → B2), con la lección actual
-// destacada, las hechas con ✓ y las siguientes con candado. Tocar una abre su vista previa (hoja) con «Empezar».
+// Fase 3A: la ruta de lecciones (pestaña «Lecciones»). Camino vertical por nivel (A1 → B2), con las hechas con ✓.
+// Fase 7B: arriba va la recomendada (la del foco del día) con su porqué; las de tu nivel y las anteriores están abiertas.
+// Tocar una abre su vista previa (hoja) con «Empezar» y «Ya me lo sé».
 // Lecciones nombradas con una frase de ejemplo (estructura tomada de la inspección; textos propios). 0 peticiones.
 import { h } from '../util.js';
 import { LECCIONES, NIVELES_LECCION, leccion } from '../lecciones-datos.js';
-import { estado, resumenRuta, enCurso, PASOS, indice } from '../lecciones.js';
+import { estado, apertura, resumenRuta, enCurso, PASOS, indice, porqueSiguiente } from '../lecciones.js';
+import { mapa } from '../alumno.js';
 import { ir } from '../app.js';
 import { desbloquear } from '../voz.js';
 import { icono, macizo } from '../iconos.js';
@@ -12,9 +14,18 @@ import { comenta, fraseLecciones } from '../anfitriona.js';
 
 const NOMBRE_PASO = ['Explicación', 'Decir en voz alta', 'Huecos', 'Mini charla'];
 
+/** Qué falta para abrir las lecciones de un nivel: «60 % de A1 en camino o dominado (llevas 9 de 14)». */
+function paraAbrir(nivel) {
+  const antes = NIVELES_LECCION[NIVELES_LECCION.indexOf(nivel) - 1];
+  const de = mapa().filter((x) => x.nivel === antes);
+  const van = de.filter((x) => x.estado === 'camino' || x.estado === 'dominada').length;
+  return { antes, van, hacen: Math.ceil(de.length * 0.6) };
+}
+
 export function lecciones() {
   const r = resumenRuta();
-  const sig = r.siguiente;
+  const a = apertura();
+  const sig = a.recomendada;
   const curso = enCurso();
   const vista = h(
     'section',
@@ -28,27 +39,30 @@ export function lecciones() {
           h('span', { class: 'ficha-arriba' }, macizo('leccion'), h('small', {}, `Lección ${indice(sig.id) + 1} · ${sig.nivel}`)),
           h('strong', { class: 'titulo-leccion' }, sig.titulo),
           h('small', {}, sig.estructura),
+          h('p', { class: 'porque-leccion', id: 'porque-leccion' }, porqueSiguiente(sig)),
           segmentos(curso && curso.id === sig.id ? curso.paso / 4 : 0, 4),
           h('span', { class: 'btn btn-principal btn-chico' }, curso && curso.id === sig.id ? `Seguir (paso ${curso.paso + 1} de 4)` : 'Empezar')
         )
-      : h('div', { class: 'tarjeta', id: 'ruta-completa' }, h('h2', {}, '¡Terminaste la ruta A1-B2!'), h('p', { class: 'suave' }, 'Puedes repetir cualquier lección cuando quieras.')),
+      : r.hechas === r.total
+        ? h('div', { class: 'tarjeta', id: 'ruta-completa' }, h('h2', {}, '¡Terminaste la ruta A1-B2!'), h('p', { class: 'suave' }, 'Puedes repetir cualquier lección cuando quieras.'))
+        : h('div', { class: 'tarjeta', id: 'ruta-al-dia' }, h('h2', {}, 'Vas al día'), h('p', { class: 'suave' }, 'Ya hiciste todas las lecciones abiertas. Practícalas en silencio y se abrirán las siguientes.')),
     NIVELES_LECCION.map((nivel) =>
       h(
         'details', // abierto solo el nivel en el que vas; los demás, a un toque
         { class: 'tramo-ruta', dataset: { nivel }, open: nivel === (sig || LECCIONES[LECCIONES.length - 1]).nivel },
-        h('summary', { class: 'titulo-tramo' }, { A1: 'Lo básico', A2: 'Me defiendo', B1: 'Converso', B2: 'Con soltura' }[nivel], h('small', {}, `${nivel} · ${LECCIONES.filter((l) => l.nivel === nivel && estado(l.id) === 'hecha').length} de ${LECCIONES.filter((l) => l.nivel === nivel).length}`)),
+        h('summary', { class: 'titulo-tramo' }, { A1: 'Lo básico', A2: 'Me defiendo', B1: 'Converso', B2: 'Con soltura' }[nivel], h('small', {}, `${nivel} · ${LECCIONES.filter((l) => l.nivel === nivel && estado(l.id, a) === 'hecha').length} de ${LECCIONES.filter((l) => l.nivel === nivel).length}`)),
         h(
           'ol',
           { class: 'ruta' },
           LECCIONES.filter((l) => l.nivel === nivel).map((l) => {
-            const e = estado(l.id);
+            const e = estado(l.id, a);
             const i = indice(l.id);
             return h(
               'li',
               { class: `nodo-ruta ${e}`, dataset: { id: l.id, estado: e } },
               h(
                 'button',
-                { type: 'button', class: 'nodo-boton', onclick: () => abrirVistaPrevia(l.id), 'aria-label': `${l.titulo}. ${e === 'hecha' ? 'Hecha' : e === 'actual' ? 'Siguiente' : 'Bloqueada'}` },
+                { type: 'button', class: 'nodo-boton', onclick: () => abrirVistaPrevia(l.id), 'aria-label': `${l.titulo}. ${{ hecha: 'Hecha', actual: 'Recomendada hoy', abierta: 'Abierta', bloqueada: 'Aún no se abre' }[e]}` },
                 h('span', { class: 'nodo-circulo', 'aria-hidden': 'true' }, e === 'hecha' ? icono('hecho') : String(i + 1)),
                 h('span', { class: 'nodo-texto' }, h('strong', {}, l.titulo), h('small', { class: 'suave' }, l.estructura))
               )
@@ -69,7 +83,7 @@ export function abrirVistaPrevia(id) {
   const e = estado(id);
   const curso = enCurso(id);
   const i = indice(id);
-  const anterior = i > 0 ? LECCIONES[i - 1] : null;
+  const falta = e === 'bloqueada' ? paraAbrir(l.nivel) : null;
   const cerrar = () => {
     fondo.classList.add('saliendo');
     setTimeout(() => fondo.remove(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160);
@@ -92,13 +106,14 @@ export function abrirVistaPrevia(id) {
       h('ol', { class: 'pasos-leccion' }, PASOS.map((_, k) => h('li', { class: curso && k < curso.paso ? 'hecho' : '' }, NOMBRE_PASO[k], k === 3 ? h('small', { class: 'suave' }, ` · ${l.charla.tema}`) : null))),
       h('p', { class: 'suave pequeno' }, 'Unos 5-7 minutos. Los pasos 1-3 no usan internet; la mini charla hace 1 petición por turno.'),
       e === 'bloqueada'
-        ? h('div', { class: 'aviso-bloqueada', id: 'leccion-bloqueada' }, h('p', {}, `Se abre cuando termines «${anterior.titulo}».`), h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', onclick: () => abrirVistaPrevia(anterior.id) }, 'Ver la anterior'))
+        ? h('div', { class: 'aviso-bloqueada', id: 'leccion-bloqueada' }, h('p', {}, `Las de ${l.nivel} se abren cuando lleves ${falta.hacen} estructuras de ${falta.antes} en camino o dominadas. Llevas ${falta.van}.`))
         : curso
           ? [
               h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'seguir-leccion', onclick: () => ir2(false) }, `Seguir donde ibas (paso ${curso.paso + 1} de 4)`),
               h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'reiniciar-leccion', onclick: () => ir2(true) }, 'Empezar de nuevo'),
             ]
           : h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'empezar-leccion', onclick: () => ir2(false) }, e === 'hecha' ? 'Repetir la lección' : 'Empezar'),
+      (e === 'actual' || e === 'abierta') && h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'ya-me-lo-se', onclick: () => ir(`#/leccion/${id}/prueba`) }, 'Ya me lo sé (5 preguntas)'),
       e === 'hecha' && h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'practicar-callado', onclick: () => ir(`#/silencio/${id}`) }, icono('silencio'), 'Practicarla en silencio'),
       h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', onclick: cerrar }, 'Cerrar')
     )

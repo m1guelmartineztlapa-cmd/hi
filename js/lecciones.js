@@ -1,9 +1,11 @@
 // Fase 3A: progreso de la ruta de lecciones (todo en el teléfono, 0 peticiones).
 // db().lecciones = { hechas: {id: {fecha, frasesBien, huecosBien, huecosTotal, turnos}}, enCurso: {id, paso, ...} | null }.
-// Se desbloquean en orden: una lección se abre cuando la anterior está hecha. Lo de la lección a medias se guarda
-// en cada paso, así que cerrar la app a mitad y volver sigue donde ibas.
-import { db, guardar } from './store.js';
+// Fase 7B: ya no hay que hacerlas en orden. Están abiertas las de tu nivel y las anteriores; las del nivel siguiente, cuando
+// tienes el 60 % del tuyo en camino o dominado; y la del foco del día, sea del nivel que sea. Lo de la lección a medias se
+// guarda en cada paso, así que cerrar la app a mitad y volver sigue donde ibas.
+import { db, guardar, NIVELES } from './store.js';
 import { hoyLocal } from './util.js';
+import { ficha, mapa, foco, nivelListo, nivelNum, prioridad, porqueDe } from './alumno.js';
 import { LECCIONES, leccion, NADA } from './lecciones-datos.js';
 import { tutora } from './tutoras.js';
 
@@ -21,18 +23,34 @@ export function estadoLecciones() {
 export const hecha = (id) => !!estadoLecciones().hechas[id];
 export const indice = (id) => LECCIONES.findIndex((l) => l.id === id);
 
-/** 'hecha' | 'actual' (la siguiente por hacer) | 'abierta' (no debería pasar) | 'bloqueada'. */
-export function estado(id) {
+/** Lo que decide qué está abierto, calculado una vez para toda la pantalla: {tope (nivel más alto abierto), listo, sueltas, recomendada}. */
+export function apertura(hoy = hoyLocal()) {
+  const m = mapa(hoy);
+  const listo = nivelListo(m);
+  const f = foco(hoy);
+  const curso = estadoLecciones().enCurso;
+  const sueltas = new Set([f.id, curso && curso.id, ...(ficha().abiertas || [])].filter(Boolean));
+  const a = { tope: nivelNum() + (listo ? 1 : 0), listo, sueltas, recomendada: null };
+  if (!hecha(f.id)) a.recomendada = leccion(f.id);
+  else {
+    const x = prioridad(hoy, m).find((p) => !hecha(p.id) && abierta(p.id, a));
+    a.recomendada = x ? leccion(x.id) : null;
+  }
+  return a;
+}
+const abierta = (id, a) => a.sueltas.has(id) || NIVELES.indexOf(leccion(id).nivel) <= a.tope;
+
+/** 'hecha' | 'actual' (la recomendada de hoy) | 'abierta' | 'bloqueada' (de un nivel que aún no se abre). */
+export function estado(id, a = apertura()) {
   if (hecha(id)) return 'hecha';
-  const i = indice(id);
-  if (i <= 0 || hecha(LECCIONES[i - 1].id)) return 'actual';
-  return 'bloqueada';
+  if (a.recomendada && a.recomendada.id === id) return 'actual';
+  return abierta(id, a) ? 'abierta' : 'bloqueada';
 }
 
-/** La siguiente lección por hacer (la primera no hecha), o null si las hiciste todas. */
-export function siguiente() {
-  return LECCIONES.find((l) => !hecha(l.id)) || null;
-}
+/** La lección recomendada hoy: la del foco del día; si ya la hiciste, la abierta que más falta te hace. null si no queda ninguna abierta. */
+export const siguiente = () => apertura().recomendada;
+/** Por qué se recomienda, en una frase corta. */
+export const porqueSiguiente = (l = siguiente()) => (l ? porqueDe(l.id) : '');
 
 export function resumenRuta() {
   const n = Object.keys(estadoLecciones().hechas).filter((id) => leccion(id)).length;
@@ -61,7 +79,7 @@ export function guardarAvance(cambios) {
   return st.enCurso;
 }
 
-/** Marca la lección como hecha (desbloquea la siguiente) y borra el avance a medias. */
+/** Marca la lección como hecha y borra el avance a medias. Devuelve la recomendada ahora. */
 export function terminar(id, datos = {}) {
   const st = estadoLecciones();
   st.hechas[id] = { fecha: hoyLocal(), ...datos };
@@ -96,6 +114,15 @@ export function barajar(opciones, semilla) {
     [r[i], r[j]] = [r[j], r[i]];
   }
   return r;
+}
+
+/** «Ya me lo sé»: las 5 preguntas de una lección. Cada intento empieza por otras: la lección tiene 5 huecos y 4 frases. */
+export function preguntasDe(l, intento = 0) {
+  const gira = (lista, n) => [...lista.slice(n % lista.length), ...lista.slice(0, n % lista.length)];
+  const huecos = gira(l.huecos.map((x, i) => ({ id: `${l.id}:h${i}`, tema: l.id, tipo: 'hueco', t: x.t, opciones: x.opciones, pista: x.pista, completa: rellenar(x.t, x.opciones[0]) })), intento * 3).slice(0, 3);
+  // Primero las frases más cortas: tienen menos maneras de decirse.
+  const frases = gira(l.frases.map((x, i) => ({ id: `${l.id}:f${i}`, tema: l.id, tipo: 'frase', es: x.es, en: [x.en] })).sort((a, b) => a.en[0].length - b.en[0].length), intento * 2).slice(0, 2);
+  return [...huecos, ...frases];
 }
 
 export const inicioCharla = (l, idTutora) => ({

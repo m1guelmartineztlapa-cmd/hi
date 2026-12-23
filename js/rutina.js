@@ -1,11 +1,14 @@
-// Fase 1.8: «Tu práctica de hoy» — la rutina diaria (20 min por defecto) en 3 pasos que se marcan solos.
+// Fase 1.8: «Tu práctica de hoy» — la rutina diaria (20 min por defecto) en pasos que se marcan solos.
+// Fase 7B: repaso (si toca) → lección del foco del día (o su práctica en silencio, si ya hiciste la lección) → charla → reto.
 // El reparto cambia cada día con lo que la app sabe de ti: sin repasos pendientes, la charla crece;
 // con la fluidez floja la última vez, el reto crece. El progreso sale de los minutos guardados de cada sesión.
 import { db, guardar } from './store.js';
 import { hoyLocal } from './util.js';
 import { pendientes } from './repaso.js';
 import { ESCENARIOS } from './datos.js';
-import { siguiente as siguienteLeccion } from './lecciones.js';
+import { hecha } from './lecciones.js';
+import { foco } from './alumno.js';
+import { leccion } from './lecciones-datos.js';
 
 // Fase 2A: meta diaria tipo Libros, de 5 a 60 min en pasos de 5 (sustituye a las 4 metas de la 1.8).
 export const METAS = Array.from({ length: 12 }, (_, i) => (i + 1) * 5);
@@ -24,26 +27,28 @@ function ultimaFluidez(sesiones) {
 /**
  * Reparto del día. Devuelve [{id, titulo, minutos, ruta}] que suma la meta.
  * @param nPendientes repasos que tocan hoy (al empezar el día)
- * @param conLeccion fase 3A: hay una lección por hacer. Si no hay repaso pendiente, el primer paso pasa a ser
- *   «Lección del día» (≈ 30 % de la meta, de 2 a 6 min) en vez de un repaso vacío (decidido por Claude).
+ * @param conFoco qué toca con el foco del día: 'leccion' (o true), 'practica' (en silencio, si la lección ya está hecha)
+ *   o false. Ocupa ≈ 30 % de la meta, de 2 a 6 min (25 % si además hay repaso). Fase 7B: ya no compite con el repaso.
  */
-export function reparto(meta, nPendientes, fluidez, conLeccion = false) {
-  const leccion = !nPendientes && conLeccion;
-  let repaso = nPendientes ? Math.min(5, Math.max(2, Math.ceil(nPendientes * 0.6))) : leccion ? Math.min(6, Math.max(2, Math.round(meta * 0.3))) : 0;
+export function reparto(meta, nPendientes, fluidez, conFoco = false) {
+  let repaso = nPendientes ? Math.min(5, Math.max(2, Math.ceil(nPendientes * 0.6))) : 0;
+  let clase = conFoco ? Math.min(6, Math.max(2, Math.round(meta * (nPendientes ? 0.25 : 0.3)))) : 0;
   const floja = fluidez && (fluidez.ppm < 60 || fluidez.pausaMax >= 3);
   let reto = Math.max(2, Math.round(meta * (floja ? 0.25 : 0.2)));
-  let charla = meta - repaso - reto;
-  // Fase 2A: con metas cortas (5 min) se recortan repaso y reto para que el total sea siempre la meta.
-  while (charla < Math.min(3, meta - 2) && (repaso > 1 || reto > 1)) {
-    if (repaso > 1) repaso--;
+  let charla = meta - repaso - clase - reto;
+  // Fase 2A: con metas cortas se recorta lo demás (primero lo más largo) para que el total sea siempre la meta.
+  while (charla < Math.min(3, meta - 2) && (repaso > 1 || clase > 1 || reto > 1)) {
+    if (repaso > 1 && repaso >= clase) repaso--;
+    else if (clase > 1) clase--;
     else reto--;
-    charla = meta - repaso - reto;
+    charla = meta - repaso - clase - reto;
   }
   return [
-    leccion ? { id: 'leccion', titulo: 'Lección del día', minutos: repaso } : { id: 'repaso', titulo: 'Repaso de tus errores', minutos: repaso },
+    (repaso || !clase) && { id: 'repaso', titulo: 'Repaso de tus errores', minutos: repaso },
+    clase && (conFoco === 'practica' ? { id: 'practica', titulo: 'Practica el foco de hoy', minutos: clase } : { id: 'leccion', titulo: 'Lección del día', minutos: clase }),
     { id: 'charla', titulo: 'Charla', minutos: charla },
     { id: 'reto', titulo: 'Pronunciación y fluidez', minutos: reto },
-  ];
+  ].filter(Boolean);
 }
 
 /** Fase 2A: cambia la meta (5-60). Afecta a hoy: el anillo, la rutina y diario[hoy].meta. */
@@ -80,17 +85,23 @@ export function estadoHoy(hoy = hoyLocal()) {
   const meta = metaMinutos();
   const r = (d.rutina = d.rutina || { dias: [], hoy: null });
   const quedan = pendientes(hoy).length;
+  const f = foco(hoy);
   if (!r.hoy || r.hoy.fecha !== hoy || r.hoy.meta !== meta) {
-    r.hoy = { fecha: hoy, meta, pasos: reparto(meta, quedan, ultimaFluidez(d.sesiones), !!siguienteLeccion()), pendientesInicio: quedan };
+    r.hoy = { fecha: hoy, meta, pasos: reparto(meta, quedan, ultimaFluidez(d.sesiones), hecha(f.id) ? 'practica' : 'leccion'), pendientesInicio: quedan };
     guardar();
   }
-  const seg = { repaso: 0, charla: 0, reto: 0, leccion: 0 };
+  const seg = { repaso: 0, charla: 0, reto: 0, leccion: 0, practica: 0 };
   let rondaCompleta = false; // terminaste una ronda entera de repaso hoy
   let leccionCompleta = false; // fase 3A: terminaste una lección hoy
   const conPasoLeccion = r.hoy.pasos.some((p) => p.id === 'leccion');
+  const conPractica = r.hoy.pasos.some((p) => p.id === 'practica');
   let callados = 0; // segundos de práctica sin hablar: se reparten por los pasos que falten, en orden
   for (const s of d.sesiones) {
     if (s.fecha !== hoy) continue;
+    if (s.tipo === 'silencio' && conPractica && s.silencio && s.silencio.tema === f.id) {
+      seg.practica += s.segundos || 0; // practicaste justo el foco de hoy
+      continue;
+    }
     if (s.tipo === 'silencio') {
       callados += s.segundos || 0;
       continue;
@@ -101,7 +112,7 @@ export function estadoHoy(hoy = hoyLocal()) {
     if (s.repaso && s.repaso.completo) rondaCompleta = true;
     if (s.leccion && s.leccion.completa) leccionCompleta = true;
   }
-  const total = Math.floor((seg.repaso + seg.charla + seg.reto + seg.leccion + callados) / 60);
+  const total = Math.floor((seg.repaso + seg.charla + seg.reto + seg.leccion + seg.practica + callados) / 60);
   for (const p of r.hoy.pasos) {
     const van = Math.min(callados, Math.max(0, p.minutos * 60 - seg[p.id]));
     seg[p.id] += van;
@@ -118,5 +129,5 @@ export function estadoHoy(hoy = hoyLocal()) {
     r.dias = r.dias.slice(-400);
     guardar();
   }
-  return { meta, pasos, total, completa, quedan, dias: r.dias.length, charla: charlaPropuesta(d.sesiones, hoy), leccion: siguienteLeccion() };
+  return { meta, pasos, total, completa, quedan, dias: r.dias.length, charla: charlaPropuesta(d.sesiones, hoy), foco: f, leccion: leccion(f.id) };
 }

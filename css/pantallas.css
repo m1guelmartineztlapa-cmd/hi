@@ -66,7 +66,7 @@ button.ficha:active { transform: scale(0.96); opacity: 0.85; }
 .pasos-rutina { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; list-style: none; margin: 0; padding: 0; }
 .pasos-rutina > li { display: flex; min-width: 0; }
 .paso-rutina[data-paso='repaso'] { --tono: var(--t-rojo); }
-.paso-rutina[data-paso='leccion'] { --tono: var(--t-azul); }
+.paso-rutina:is([data-paso='leccion'], [data-paso='practica']) { --tono: var(--t-azul); }
 .paso-rutina[data-paso='charla'] { --tono: var(--t-morado); }
 .paso-rutina[data-paso='reto'] { --tono: var(--t-verde); }
 .paso-racha { --tono: var(--t-naranja); }
@@ -100,6 +100,11 @@ button.ficha:active { transform: scale(0.96); opacity: 0.85; }
 .paso-racha .tira-dias small, .paso-racha .td-ficha > * { display: none; }
 .paso-racha .td-ficha { font-size: 0; border-radius: 3px; aspect-ratio: auto; height: 6px; }
 .paso-racha .tira-dias .hoy .td-ficha { box-shadow: none; }
+/* Con repaso y lección el mismo día son 5 fichas: la de la racha ocupa toda la fila. */
+.pasos-rutina > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.pasos-rutina > li:last-child:nth-child(odd) .ficha { min-height: 0; }
+.foco-hoy { margin: -2px 0 12px; font-size: 16px; line-height: 1.4; color: var(--sub-fuerte); }
+.foco-hoy strong { color: var(--tinta); font-weight: 600; }
 
 button.repaso { display: block; width: 100%; padding: 18px; text-align: left; color: var(--tinta); font: inherit; cursor: pointer; }
 button.repaso:active { transform: scale(0.98); }

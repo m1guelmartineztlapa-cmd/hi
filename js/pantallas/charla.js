@@ -16,7 +16,7 @@ import * as voz from '../voz.js';
 import * as diag from '../diag.js';
 import { crearAvatar } from '../avatar.js';
 import { actualizarAprendizaje } from '../aprendizaje.js';
-import { ficha, apuntarCorreccion } from '../alumno.js';
+import { ficha, apuntarCorreccion, apuntarCharla } from '../alumno.js';
 import { tutora, tutoraId, frase as fraseTutora } from '../tutoras.js';
 import * as repeticion from '../repeticion.js';
 import { asignarTiempos } from '../tts-edge.js';
@@ -1289,6 +1289,8 @@ async function terminar() {
   else guardarSesion(registro);
   registrarPronunciacion([...(res.pronunciacion || []), ...yo.practicar.map((p) => ({ palabra: p.palabra, consejo: p.estado === 'parecida' ? `Al repetir, el teléfono oyó «${p.oida}».` : 'Al repetir, el teléfono no la oyó.', origen: 'telefono' }))]);
   tutora(yo.tutora).guardarAnecdotas(res.anecdotas_eva || []);
+  const vistas = apuntarCharla(yo, res.estructuras);
+  if (vistas.length) diag.registrar(`ficha: ${vistas.map((v) => `${v.id} ${v.bien ? 'bien' : 'mal'} («${v.frase}»)`).join('; ')}`);
   actualizarAprendizaje(yo, res);
   const nivel = registrarNivelSesion(res.nivel_sesion, yo.hablados);
   ultimoResumen = { ...registro, fluidezAnterior: anterior ? anterior.fluidez : null, correcciones: yo.correcciones, subida: nivel.subio ? { ...nivel, motivo: res.motivo } : null, peldano: pel };

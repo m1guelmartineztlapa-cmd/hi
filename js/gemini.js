@@ -13,6 +13,7 @@ import { esperar } from './util.js';
 import { EMOCIONES } from './eva.js';
 import { tutora } from './tutoras.js';
 import { bloquePrompt } from './aprendizaje.js';
+import { reconocibles } from './alumno.js';
 import * as frases from './frases.js';
 import * as demo from './demo.js';
 import * as diag from './diag.js';
@@ -144,8 +145,13 @@ export const ESQUEMA_RESUMEN = {
       type: 'array',
       items: { type: 'object', properties: { dijiste: STR, natural: STR, por_que: STR }, required: ['dijiste', 'natural', 'por_que'] },
     },
+    // Fase 7B: qué estructuras usó de verdad. La app lo comprueba antes de creerlo (alumno.js, deLaCharla).
+    estructuras: {
+      type: 'array',
+      items: { type: 'object', properties: { frase: STR, id: STR, bien: { type: 'boolean' } }, required: ['frase', 'id', 'bien'] },
+    },
   },
-  required: ['logros', 'errores', 'palabras', 'animo', 'temas', 'nivel_sesion', 'motivo', 'pronunciacion', 'quickfix_bien', 'temas_enganche', 'largo_ideal', 'anecdotas_eva', 'mejor_dicho'],
+  required: ['logros', 'errores', 'palabras', 'animo', 'temas', 'nivel_sesion', 'motivo', 'pronunciacion', 'quickfix_bien', 'temas_enganche', 'largo_ideal', 'anecdotas_eva', 'mejor_dicho', 'estructuras'],
 };
 
 // ---------- Prompt de sistema ----------
@@ -173,7 +179,7 @@ export function promptSistema(sesion) {
     : esc.id === 'libre'
       ? 'Free conversation about the student\'s life, likes and plans. You LEAD it: follow up on what they say, and when a topic runs out suggest a new one from their interests.'
       : `ROLEPLAY. You play ${esc.rolEva}. The student plays ${esc.rolTu}. Goal of the scene (in Spanish for the student): "${esc.objetivo}". Stay in character in "respuesta_en" (your personality still shows); step out of the character only inside "correccion".`;
-  const aprendizaje = bloquePrompt();
+  const aprendizaje = bloquePrompt({ conFoco: !sesion.bloqueLeccion });
   return [
     t.bloquePersonalidad(apodo()),
     `Student level: ${p.nivel || 'A1'} (CEFR). Speak at that level plus a little (i+1): short sentences and common words; in each turn you may introduce ONE new word or structure slightly above the level (list it in "vocabulario"). If the student struggles, simplify.`,
@@ -218,7 +224,6 @@ function textoApertura(sesion) {
   // Fase 3A: la mini charla de la lección la abre la app con una pregunta escrita en la lección (0 peticiones).
   if (sesion.bloqueLeccion) return `[START OF LESSON PRACTICE] You (${NOMBRE}) already opened this practice by asking: "${sesion.inicioLeccion || ''}". Do not greet again.`;
   const esc = escenario(sesion.escenario);
-  const hayErrores = erroresTop(1).length > 0 || !!bloquePrompt();
   const temas = temasRecientes(1);
   return [
     `[START OF SESSION] You (${NOMBRE}) open the session now. "transcripcion" must be "", "correccion" null.`,
@@ -228,9 +233,7 @@ function textoApertura(sesion) {
     `In 2-3 short sentences: say something warm and personal${esc.id === 'libre' ? '' : ', then set the scene (who you are, who they are)'}.`,
     esc.id === 'libre' && temas.length ? `Pick up a topic from last time (e.g. "How was ${temas[0]}?").` : '',
     esc.id === 'libre' && !temas.length ? 'Propose a topic from the student interests.' : '',
-    hayErrores
-      ? 'Then ask ONE natural question that makes the student use the correct form of the FOCUS mistake (or a saved mistake).'
-      : 'Then ask one easy first question.',
+    'Then ask ONE easy, natural question whose natural answer needs the structure in FOCUS OF TODAY (never name it).',
   ]
     .filter(Boolean)
     .join(' ');
@@ -286,6 +289,7 @@ export function cuerpoResumen(sesion) {
   const NOMBRE = tutora(sesion.tutora).NOMBRE;
   const charla = sesion.turnos.map((t) => `${t.quien === 'yo' ? 'Student' : NOMBRE}: ${t.texto}`).join('\n');
   const corr = sesion.correcciones.map((c, i) => `${i + 1}. "${c.dijiste}" -> "${c.mejor}" (${c.categoria}; explained with: ${c.tipo_explicacion || '?'})`).join('\n') || 'none';
+  const repetidas = sesion.turnos.filter((t) => t.quien === 'yo' && t.repeticion).map((t) => t.texto);
   const sistema =
     'You summarize an English practice session for a Spanish-speaking student (level A1-A2). Write everything in neutral Latin American Spanish, except the English words and sentences. Be specific and encouraging, never fake.';
   const pedido = [
@@ -305,6 +309,9 @@ export function cuerpoResumen(sesion) {
     `"largo_ideal": how long ${NOMBRE}'s replies should be for this student to keep up: "corto", "medio" or "largo".`,
     `"anecdotas_eva": short facts ${NOMBRE} told about HER OWN life in this conversation (one sentence each, in English), so she stays consistent. Empty if none.`,
     '"mejor_dicho": 0-3 things the student said CORRECTLY but in a basic or Spanish-sounding way. "dijiste" = the student\'s words exactly as said (a short chunk of one of their messages); "natural" = how a native speaker would say the same idea, natural but still easy (A2-B1, not fancy), changing as little as possible; "por_que" = ONE line in Spanish, 15 words or fewer, saying what changed. NEVER include anything that is in "errores" or in the numbered corrections (those were mistakes; these are upgrades). Empty list if everything already sounded natural.',
+    `"estructuras": proof of the grammar the student used ON THEIR OWN, max 8, one entry per structure. "frase" = the student's exact words, copied from ONE of their messages: the shortest chunk (3 words or more) that shows the WHOLE structure. "id" = the one structure of the STRUCTURE LIST that chunk shows; if two fit, the more specific one. "bien" = true if that structure is formed correctly in the chunk (a mistake about something else does not matter); false ONLY if the chunk has a real grammar mistake in THAT structure. Leave out: anything you are not sure about, very short answers, and words the student only copied from ${NOMBRE}'s previous message. Few and certain is better than many.`,
+    repetidas.length ? `Messages where the student only repeated a corrected sentence (NEVER proof): ${repetidas.map((t) => `"${t}"`).join('; ')}.` : '',
+    `STRUCTURE LIST:\n${reconocibles().map((l) => `${l.id}: ${l.estructura} (e.g. "${l.titulo}")`).join('\n')}`,
   ].join('\n');
   const partes = [{ text: pedido }];
   if (AUDIO_EN_RESUMEN) for (const a of (sesion.audios || []).slice(-3)) partes.push({ inline_data: { mime_type: 'audio/wav', data: a } });

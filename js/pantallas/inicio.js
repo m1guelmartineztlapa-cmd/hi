@@ -126,9 +126,9 @@ function tarjetaApodo() {
   return tarjeta;
 }
 
-const CORTO = { repaso: 'Repaso', leccion: 'Lección', charla: 'Charla', reto: 'Reto' };
+const CORTO = { repaso: 'Repaso', leccion: 'Lección', practica: 'En silencio', charla: 'Charla', reto: 'Reto' };
 
-/** «Tu práctica de hoy»: los pasos del día en tarjetas de color; cada una se llena sola al cumplirla. La cuarta es la racha. */
+/** «Tu práctica de hoy»: los pasos del día en tarjetas de color; cada una se llena sola al cumplirla. La última es la racha. */
 function tarjetaRutina() {
   const e = estadoHoy();
   const racha = rachaActual();
@@ -136,15 +136,18 @@ function tarjetaRutina() {
     repaso: e.quedan ? `${e.quedan} ${e.quedan === 1 ? 'cosa' : 'cosas'} por repasar` : 'Hoy no toca nada',
     charla: e.charla === 'libre' ? 'De lo que quieras' : escenario(e.charla).nombre,
     reto: 'Un minuto sin parar',
-    leccion: e.leccion ? e.leccion.titulo : 'La ruta completa', // fase 3A
+    leccion: e.leccion.titulo, // fase 3A; 7B: la del foco de hoy
+    practica: `Practica: ${e.foco.nombre}`,
   };
-  const ACCION = { repaso: () => ir('#/repaso'), charla: () => (desbloquear(true), ir(`#/charla/${e.charla}`)), reto: () => (desbloquear(false), ir('#/reto')), leccion: () => (desbloquear(false), ir(e.leccion ? `#/leccion/${e.leccion.id}` : '#/lecciones')) };
+  const ACCION = { repaso: () => ir('#/repaso'), charla: () => (desbloquear(true), ir(`#/charla/${e.charla}`)), reto: () => (desbloquear(false), ir('#/reto')), leccion: () => (desbloquear(false), ir(`#/leccion/${e.leccion.id}`)), practica: () => ir(`#/silencio/${e.foco.id}`) };
   const siguiente = e.pasos.find((p) => !p.hecho);
   return h(
     'div',
     { class: `rutina${e.completa ? ' completa' : ''}`, id: 'rutina', dataset: { completa: String(e.completa) } },
     h('div', { class: 'rutina-cabecera' }, h('h2', {}, 'Tu práctica de hoy'), barraMeta({ alCambiar: () => ir('#/inicio') })),
-    e.completa && h('p', { class: 'rutina-hecha' }, 'Rutina completa. ¡Mañana más!'),
+    e.completa
+      ? h('p', { class: 'rutina-hecha' }, 'Rutina completa. ¡Mañana más!')
+      : h('p', { class: 'foco-hoy', id: 'foco-hoy', dataset: { id: e.foco.id } }, 'Hoy: ', h('strong', {}, e.foco.nombre), `. ${e.foco.porqueCorto}`),
     h(
       'ol',
       { class: 'pasos-rutina' },
@@ -155,7 +158,7 @@ function tarjetaRutina() {
           h(
             'button',
             { type: 'button', class: 'ficha paso-boton', onclick: ACCION[p.id], 'aria-label': `${p.titulo}, ${p.minutos} minutos${p.hecho ? ', hecho' : ''}` },
-            h('span', { class: 'ficha-arriba' }, macizo(p.id), p.hecho && h('span', { class: 'ficha-hecho' }, icono('hecho'))),
+            h('span', { class: 'ficha-arriba' }, macizo(p.id === 'practica' ? 'silencio' : p.id), p.hecho && h('span', { class: 'ficha-hecho' }, icono('hecho'))),
             h('span', { class: 'paso-texto' }, h('strong', {}, CORTO[p.id]), h('small', {}, DETALLE[p.id])),
             segmentos(p.hecho ? 1 : p.hechos / p.minutos, 5),
             h('span', { class: 'paso-min' }, p.minutos ? `${Math.min(p.hechos, p.minutos)}/${p.minutos} min` : 'Libre')

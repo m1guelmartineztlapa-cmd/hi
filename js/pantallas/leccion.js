@@ -21,6 +21,7 @@ import { fraseColoreada, botonEscucharme } from '../ui-pronunciacion.js';
 import { tutora, tutoraId } from '../tutoras.js';
 import { leccion as datosLeccion, LECCIONES } from '../lecciones-datos.js';
 import * as lec from '../lecciones.js';
+import { prueba } from './prueba.js';
 import { apuntar, apuntarCorreccion } from '../alumno.js';
 import { cuantoEspanol, porQue, explicacion, veredicto, siguiente } from '../explicar.js';
 import { icono } from '../iconos.js';
@@ -48,8 +49,9 @@ export function leccion(param = '') {
   const [id, modo] = String(param).split('/');
   const l = datosLeccion(id);
   if (!l) return void ir('#/lecciones');
+  if (modo === 'prueba') return prueba(id); // «Ya me lo sé»
   if (lec.estado(id) === 'bloqueada') {
-    aviso('Esa lección aún está bloqueada: termina antes la anterior.');
+    aviso('Esa lección es de un nivel que aún no se abre.');
     return void ir('#/lecciones');
   }
   const av = lec.empezar(id, modo === 'nueva');
@@ -484,10 +486,10 @@ function final() {
     ),
     ...(siguiente
       ? [
-          h('p', { class: 'suave centrado', id: 'siguiente-desbloqueada' }, `Desbloqueaste: «${siguiente.titulo}»`),
+          h('p', { class: 'suave centrado', id: 'siguiente-desbloqueada' }, `Sigue: «${siguiente.titulo}». ${lec.porqueSiguiente(siguiente)}`),
           h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'empezar-siguiente', onclick: () => ir(`#/leccion/${siguiente.id}`) }, 'Empezar la siguiente'),
         ]
-      : [h('p', { class: 'suave centrado' }, '¡Terminaste todas las lecciones A1-B2!')]),
+      : [h('p', { class: 'suave centrado' }, lec.resumenRuta().hechas === lec.resumenRuta().total ? '¡Terminaste todas las lecciones A1-B2!' : 'Ya hiciste todas las lecciones abiertas.')]),
     h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'volver-ruta', onclick: () => ir('#/lecciones') }, 'Volver a la ruta')
   );
   window.scrollTo(0, 0);

@@ -9,7 +9,7 @@ import * as cerebro from '../silencio.js';
 import * as gemini from '../gemini.js';
 import * as voz from '../voz.js';
 import { crearFichas } from '../fichas.js';
-import { temaDe, apuntarCorreccion } from '../alumno.js';
+import { temaDe, apuntarCorreccion, porqueDe, Mayus } from '../alumno.js';
 import { cuantoEspanol, porQue, explicacion, veredicto, siguiente } from '../explicar.js';
 import { quieto, RESORTE, SUAVE } from '../movimiento.js';
 import { hoyEnMeta, segmentos } from '../componentes.js';
@@ -74,7 +74,7 @@ function porqueFase(f) {
     const v = repaso.length - e;
     return [e && `${e} ${e === 1 ? 'error tuyo' : 'errores tuyos'}`, v && `${v} ${v === 1 ? 'palabra' : 'palabras'}`].filter(Boolean).join(' y ');
   }
-  if (f.id === 'foco') return focos[0] ? `${focos[0].titulo}. ${focos[0].porque}` : 'Lo que sigue en tu nivel';
+  if (f.id === 'foco') return focos[0] ? `${Mayus(focos[0].nombre)}. ${porqueDe(focos[0].id)}` : 'Lo que sigue en tu nivel';
   if (f.id === 'lectura') return 'Una historia corta a tu nivel, con tres preguntas';
   return `Tres o cuatro frases. ${tutora().NOMBRE} te las corrige`;
 }
@@ -106,7 +106,7 @@ function portada() {
   const plan = h(
     'ol',
     { class: 'sil-plan', id: 'sil-plan' },
-    x.plan.fases.map((f) => h('li', { dataset: { fase: f.id } }, h('span', { class: 'sil-plan-ico' }, macizo(ICONO_FASE[f.id])), h('span', { class: 'sil-plan-texto' }, h('strong', {}, f.id === 'foco' && x.plan.focos[0] && x.plan.focos[0].estado !== 'cuesta' ? 'Lo que sigue en tu nivel' : f.titulo), h('small', {}, porqueFase(f))), h('span', { class: 'sil-plan-min' }, `${f.min} min`)))
+    x.plan.fases.map((f) => h('li', { dataset: { fase: f.id } }, h('span', { class: 'sil-plan-ico' }, macizo(ICONO_FASE[f.id])), h('span', { class: 'sil-plan-texto' }, h('strong', {}, f.id === 'foco' ? 'Tu foco de hoy' : f.titulo), h('small', {}, porqueFase(f))), h('span', { class: 'sil-plan-min' }, `${f.min} min`)))
   );
   x.barra.replaceChildren(h('strong', {}, x.tema ? 'Solo esta estructura' : ''));
   x.cuerpo.replaceChildren(
@@ -164,7 +164,7 @@ function guardarTiempo() {
   if (!x || !x.ses) return;
   const segundos = llevo();
   if (segundos < 5 && !x.sesion) return;
-  const datos = { segundos, minutos: Math.round(segundos / 60), silencio: { bien: x.ses.bien, total: x.ses.total } };
+  const datos = { segundos, minutos: Math.round(segundos / 60), silencio: { bien: x.ses.bien, total: x.ses.total, tema: x.tema } };
   if (!x.sesion) x.sesion = guardarSesion({ inicio: new Date(x.inicio).toISOString(), tipo: 'silencio', escenario: 'silencio', turnos: 0, categorias: {}, resumen: { temas: [] }, ...datos });
   else actualizarSesion(x.sesion, datos);
 }
