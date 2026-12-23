@@ -29,8 +29,8 @@ export const NOMBRES = {
   'a2-10': 'comparar con more', 'a2-11': 'el más y el mejor', 'a2-12': 'disculparte', 'a2-13': 'obligaciones con have to',
   'a2-14': 'consejos con should', 'a2-15': 'have you ever', 'a2-16': 'I’ve never', 'a2-17': 'for y since', 'a2-18': 'pedir con I’d like',
   'a2-19': 'bored y boring', 'a2-20': 'do y make',
-  'b1-01': 'pasado continuo', 'b1-02': 'used to', 'b1-03': 'cuánto tiempo llevas', 'b1-04': 'already, yet y just', 'b1-05': 'condicional con will',
-  'b1-06': 'dar consejos', 'b1-07': 'obligar y prohibir', 'b1-08': 'might y could', 'b1-09': 'who, that y which', 'b1-10': 'verbos con -ing o to',
+  'b1-01': 'pasado continuo', 'b1-02': 'used to', 'b1-17': 'I’ve done o I did', 'b1-04': 'already, yet y just', 'b1-05': 'condicional con will',
+  'b1-18': 'nobody y anybody', 'b1-07': 'obligar y prohibir', 'b1-08': 'might y could', 'b1-09': 'who, that y which', 'b1-10': 'verbos con -ing o to',
   'b1-11': 'estar acostumbrado', 'b1-12': 'too y enough', 'b1-13': 'voz pasiva', 'b1-14': 'pedir algo a alguien', 'b1-15': 'phrasal verbs',
   'b1-16': 'preguntas indirectas',
   'b2-01': 'condicional imaginario', 'b2-02': 'deseos con I wish', 'b2-03': 'condicional del pasado', 'b2-04': 'should have y could have',
@@ -47,6 +47,8 @@ const TERCERA = /third person|3rd person|tercera persona|3\W*(a|ª|ra|era)?\W* p
 /** Reglas [categoría, frase corregida, lección]; gana la primera que encaja. */
 const REGLAS = [
   [null, /\b(am|is|are|'m|'s|'re) \d+( years old)?\b/, 'a1-02', (e) => /\b(have|has)\b/.test(e.dijiste)],
+  [null, /\b(some|any|no)(body|one|thing|where)\b|\bno one\b/, 'b1-18', (e) => /(n['’]t|\bnot?|\bnever)\b.*\b(no(body|thing|where)|no one|some(body|one|thing|where))\b|\b(nobody|nothing|no one)\b.*(n['’]t|\bnot)\b/.test(e.dijiste)],
+  [/perfect|past|pasado/, /^(?!.*\b(had|have|has)\b).*\b(yesterday|ago|last|when)\b/, 'b1-17', (e) => /(\bhave|\bhas|['’]ve) (?!(a|an|the|to|my|your|some|no)\b)[a-z]+/.test(e.dijiste)],
   [/indirect|reported/, null, 'b2-07'],
   [/third cond|tercer cond/, null, 'b2-03'],
   [/second cond|segundo cond/, null, 'b2-01'],

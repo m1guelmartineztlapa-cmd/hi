@@ -75,6 +75,7 @@ const ARCHIVOS = [
   'js/repaso.js',
   'js/repeticion.js',
   'js/respaldo.js',
+  'js/retiradas.js',
   'js/rutina.js',
   'js/semana.js',
   'js/silencio-textos.js',

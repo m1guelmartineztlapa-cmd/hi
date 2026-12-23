@@ -4,6 +4,7 @@
 // Los datos v1 se migran sin pérdida y la copia "hi.v1" se deja intacta como respaldo.
 import { hoyLocal } from './util.js';
 import { diarioDesdeSesiones, calcularRacha, calcularRecord, rachaVieja } from './racha.js';
+import { pasarRetiradas } from './retiradas.js';
 
 const LLAVE = 'hi.v2';
 const LLAVE_V1 = 'hi.v1';
@@ -135,6 +136,10 @@ export function migrar(d) {
     nuevo.diario = juntarMadrugada(nuevo.diario, hoyLocal());
     nuevo.ajustes.dia3h = true;
   }
+  if (!nuevo.ajustes.sinRepetidas) {
+    pasarRetiradas(nuevo); // fase 7C
+    nuevo.ajustes.sinRepetidas = true;
+  }
   return nuevo;
 }
 
@@ -159,7 +164,7 @@ function cargar() {
     if (crudo) {
       const crudoObj = JSON.parse(crudo);
       const d = migrar(crudoObj);
-      if (!crudoObj.diario || !(crudoObj.ajustes && crudoObj.ajustes.dia3h)) localStorage.setItem(LLAVE, JSON.stringify(d)); // las migraciones de fechas (2A, 7A) se guardan al momento
+      if (!crudoObj.diario || !(crudoObj.ajustes && crudoObj.ajustes.sinRepetidas)) localStorage.setItem(LLAVE, JSON.stringify(d)); // las migraciones (2A, 7A, 7C) se guardan al momento
       return d;
     }
     const viejo = localStorage.getItem(LLAVE_V1);
