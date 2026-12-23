@@ -126,7 +126,7 @@ export function cuerpoCrear(enc) {
   const sistema = [
     `You are an expert teacher of American English writing grammar exercises for ONE Spanish-speaking adult (Latin America) at CEFR level ${enc.nivel}. A wrong exercise does harm, so a simple and safe exercise is always better than a clever one.`,
     'You get "structures" (the grammar, with correct sentences and model exercises already checked by a teacher) and "plan": write exactly one exercise for each item of the plan, with its "n", about its structure "id", in the form it says. Its "situation" is only an idea for the topic: do not force it into the sentence.',
-    'Every sentence must be something that a real person says in daily life, and it must make sense alone. Natural and simple first: if the form or the people in it do not fit, use another form. If you write two sentences, the second one must follow logically from the first one, as in a real conversation.',
+    'Every sentence must be something that a real person says in daily life, and it must make sense alone. Use the simple present only for habits and facts ("She works here", "every day"); for one action of now or today, a native says "She is making a mistake", never "She makes a mistake". Natural and simple first: if the form or the people in it do not fit, use another form. If you write two sentences, the second one must follow logically from the first one, as in a real conversation.',
     '',
     'GAPS ("huecos"):',
     '- "frase": natural American English, 4 to 14 words, normally one sentence, with exactly one gap written ___ in the place of the answer (never write the answer in "frase"). The gap must test the structure, not vocabulary. If more than one answer is possible, add a time word or a short second sentence that makes only one possible.',
@@ -218,6 +218,8 @@ export function tambienVale(t, buena, malo) {
   const mas = m.match(/^more (\w+)$/);
   return !!mas && /er$/.test(b) && silabas(mas[1]) > 1 && !/er$/.test(mas[1]) && !CON_Y.test(mas[1]); // «more quiet», «more friendly»
 }
+/** «They make a reservation today»: para algo de hoy va «are making». */
+const presenteSuelto = (en) => /\b(?:today|tonight|tomorrow|right now|now)\b/i.test(en) && !AYUDA.test(en) && !palabras(en.toLowerCase()).some(pasado) && !/\b(?:want|need|like|love|hate|know|feel|think|let)s?\b/i.test(en);
 const parecida = (a, b) => {
   const A = new Set(a.split(' '));
   const B = new Set(b.split(' '));
@@ -248,7 +250,7 @@ export function filtro1(r, enc) {
         if ((t.match(donde) || []).length === 1) t = t.replace(donde, '$1___');
       }
       if (t.split('___').length !== 2) return 'no trae un solo hueco';
-      if (new Set(op.map((o) => plana(o) || o)).size !== 3) return 'opciones iguales';
+      if (new Set(op.map((o) => plana(o) || o)).size !== 3 || new Set(op.map((o) => o.toLowerCase().replace(/'/g, ''))).size !== 3) return 'opciones iguales';
       if (op.some((o) => cuantas(o) > 5 || /[()_/]/.test(o === NADA ? '' : o))) return 'opción mal escrita';
       if (op.slice(1).some((o) => tambienVale(t, op[0], o))) return 'la opción mala también vale';
       const pq = [texto(x.porque1), texto(x.porque2)].map((q) => (/[.!?]$/.test(q) ? q : `${q}.`));
@@ -263,6 +265,7 @@ export function filtro1(r, enc) {
     if (/[_()[\]*/]/.test(en) || !/[.?!]$/.test(en) || !/^[A-Z"']/.test(en)) return 'mal escrita';
     if (cuantas(en) < 3 || cuantas(en) > 16) return 'corta o larga';
     const pl = plana(en);
+    if (presenteSuelto(en)) return 'presente simple para algo de hoy';
     if (!seVe(p.id, pl)) return 'no se ve la estructura';
     if (loDeLaApp().frases.has(pl)) return 'repite una de la app o del examen';
     if ([...usadas, ...buenos.map((b) => plana(b.en))].some((u) => u === pl || parecida(u, pl))) return 'repite otra tuya';
@@ -285,8 +288,8 @@ const mezcladas = (e) => barajar(e.opciones, `ver ${e.en}`);
 export function cuerpoResolver(cand) {
   const sistema = [
     'You are a strict teacher of American English checking exercises written by someone else. Many of them are wrong, and your job is to find out which.',
-    '"huecos": each item has a sentence with a gap ___ and three options (a, b, c). "(nada)" means that nothing goes in the gap. Put each option in the gap and judge it ON ITS OWN, as if the other two did not exist: true if the whole text is grammatically correct standard American English that a native speaker could say, with any meaning or tense; false if not. Be careful with time: if the sentence does not say when, "When did you finish?" and "When do you finish?" are both true, and so are "He works here" and "He worked here", or "Can you swim?" and "Do you swim?". There can be one, two, three or no correct options. "natural": read the whole text with the correct option: true only if it makes complete sense, its sentences go together, and Americans really say it that way in daily life; false if anything is odd, forced ("There is a good hotel for my brother."), contradictory, or a better verb or preposition is usual.',
-    '"frases": each item is a sentence in Latin American Spanish. "natural": true only if a Latin American would really say it exactly like that; false if it is odd or sounds translated from English. In "traducciones" give the 1 to 4 most natural translations into American English, the most natural first. Do not explain anything.',
+    '"huecos": each item has a sentence with a gap ___ and three options (a, b, c). "(nada)" means that nothing goes in the gap. Put each option in the gap and judge it ON ITS OWN, as if the other two did not exist: true if the whole text is grammatically correct standard American English that a native speaker could say, with any meaning or tense; false if not. Be careful with time: if the sentence does not say when, "When did you finish?" and "When do you finish?" are both true, and so are "He works here" and "He worked here", or "Can you swim?" and "Do you swim?". There can be one, two, three or no correct options. "natural": read the whole text with the correct option: true only if it makes complete sense, its sentences go together, and Americans really say it that way in daily life; false if anything is odd, forced ("There is a good hotel for my brother."), contradictory, in the simple present for one action of today ("They make a reservation today."), or a better verb or preposition is usual.',
+    '"frases": each item is a sentence in Latin American Spanish. "natural": true only if a Latin American would really say it exactly like that; false if it is odd, sounds translated from English or, in English, would be a strange thing to say. In "traducciones" give the 1 to 4 most natural translations into American English, the most natural first. Do not explain anything.',
     'Answer every item with its "n".',
   ].join('\n');
   const hs = cand.filter((e) => e.tipo === 'hueco');
