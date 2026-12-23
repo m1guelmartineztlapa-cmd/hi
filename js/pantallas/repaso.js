@@ -10,6 +10,7 @@ import { revisar } from '../repeticion.js';
 import { alinear } from '../pronunciacion.js';
 import { fraseColoreada, botonEscucharme } from '../ui-pronunciacion.js';
 import { pendientes, registrar, vocabPendiente } from '../repaso.js';
+import { temaDe, apuntar } from '../alumno.js';
 import { icono } from '../iconos.js';
 import { comenta, fraseRepaso, VACIO } from '../anfitriona.js';
 import { ir } from '../app.js';
@@ -149,6 +150,7 @@ function siguiente(bien, n) {
   voz.callar();
   const it = yo.items[yo.i];
   const res = bien === null ? null : registrar(it, bien);
+  if (bien !== null && it.tipo === 'error') apuntar(temaDe(it.ref), 'hablado', bien);
   yo.resultados.push({ modelo: it.modelo, es: it.es, tipo: it.tipo, bien, ...(res || {}) });
   guardarProgreso();
   yo.i++;

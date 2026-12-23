@@ -21,6 +21,7 @@ import { fraseColoreada, botonEscucharme } from '../ui-pronunciacion.js';
 import { tutora, tutoraId } from '../tutoras.js';
 import { leccion as datosLeccion, LECCIONES } from '../lecciones-datos.js';
 import * as lec from '../lecciones.js';
+import { apuntar, apuntarCorreccion } from '../alumno.js';
 import { cuantoEspanol, porQue, explicacion, veredicto, siguiente } from '../explicar.js';
 import { icono } from '../iconos.js';
 import { ir } from '../app.js';
@@ -186,6 +187,7 @@ function pasoFrases() {
       // Bien = el teléfono oyó (en orden) al menos el 85 % de las palabras de la frase.
       const bien = revisar(texto, { dijiste: f.en, modelo: f.en }).parecido >= 0.85;
       intentos++;
+      if (intentos === 1) apuntar(l.id, 'hablado', bien); // solo cuenta el primer intento
       diag.registrar(`lección ${l.id}: frase «${f.en}» ${bien ? 'bien' : 'aún no'} (intento ${intentos}), 0 peticiones a Gemini`);
       resultado.replaceChildren(h('p', { class: 'porcentaje-dila', id: 'veredicto-frase' }, bien ? '¡Bien dicho!' : intentos >= 2 ? 'Seguimos. Escúchala una vez más.' : 'Casi. Escucha y prueba otra vez.'), fraseColoreada(colores), audio ? botonEscucharme(audio) : null);
       if (bien) {
@@ -245,6 +247,7 @@ function pasoHuecos() {
     }
     if (!bien) boton.classList.add('incorrecta');
     const fallados = [...x.av.huecosFallados];
+    apuntar(l.id, 'escrito', bien);
     if (!bien) {
       // Error al banco de errores (como los de la charla): vuelve en el repaso hablado.
       registrarError({ categoria: `lección «${l.titulo}»`, dijiste: lec.rellenar(hu.t, op), mejor: completa, por_que: hu.porque, importancia: 'media' });
@@ -422,6 +425,7 @@ async function enviar(texto, hablado) {
     turnoYo.correccion = { dijiste: c.dijiste, modelo: c.modelo, porque_es: c.porque_es, porque_en: c.porque_en, categoria: c.categoria, nivel: c.nivel };
     tarjetaCorreccion(c);
     registrarError(c); // al banco de errores, como en la charla
+    apuntarCorreccion(c, { hablado });
   }
   registrarVocabulario(r.vocabulario || []);
   const en = r.respuesta_en || '';

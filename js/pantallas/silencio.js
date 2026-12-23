@@ -9,6 +9,7 @@ import * as cerebro from '../silencio.js';
 import * as gemini from '../gemini.js';
 import * as voz from '../voz.js';
 import { crearFichas } from '../fichas.js';
+import { temaDe, apuntarCorreccion } from '../alumno.js';
 import { cuantoEspanol, porQue, explicacion, veredicto, siguiente } from '../explicar.js';
 import { quieto, RESORTE, SUAVE } from '../movimiento.js';
 import { hoyEnMeta, segmentos } from '../componentes.js';
@@ -482,8 +483,8 @@ function escribe(e) {
     }
     if (!x || x !== yo) return;
     x.ses.marcarHoy('escribe');
-    if (r.uso_estructura) x.ses.responder({ tipo: 'escribe', clave: 'escribe', tema: e.tema }, true);
-    for (const c of r.correcciones) registrarError({ ...c, importancia: 'media' });
+    if (r.uso_estructura && !r.correcciones.some((c) => temaDe(c) === e.tema)) x.ses.responder({ tipo: 'escribe', clave: 'escribe', tema: e.tema }, true);
+    for (const c of r.correcciones) registrarError({ ...c, importancia: 'media' }), apuntarCorreccion(c, { hablado: false });
     registrarVocabulario(r.vocabulario);
     corregido(r);
   });

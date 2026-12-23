@@ -35,6 +35,7 @@ function vacio() {
     zuri: { anecdotas: [] }, // lo mismo para Zuri (fase 2C)
     frases: [], // fase 1.3: frases enseñadas con su repaso (ver frases.js); base de las tarjetas de la fase 2
     lecciones: { hechas: {}, enCurso: null }, // fase 3A: ruta de lecciones (ver lecciones.js)
+    alumno: null, // fase 7B: la ficha por estructura (ver alumno.js); se llena sola la primera vez con lo que ya había
   };
 }
 

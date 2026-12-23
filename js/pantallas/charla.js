@@ -16,6 +16,7 @@ import * as voz from '../voz.js';
 import * as diag from '../diag.js';
 import { crearAvatar } from '../avatar.js';
 import { actualizarAprendizaje } from '../aprendizaje.js';
+import { ficha, apuntarCorreccion } from '../alumno.js';
 import { tutora, tutoraId, frase as fraseTutora } from '../tutoras.js';
 import * as repeticion from '../repeticion.js';
 import { asignarTiempos } from '../tts-edge.js';
@@ -659,6 +660,7 @@ async function enviar(entrada, burbuja) {
     if (r.correccion) {
       yo.correcciones.push(r.correccion);
       registrarError(r.correccion);
+      apuntarCorreccion(r.correccion, { hablado: !!(entrada.audio || entrada.dicho) });
       const modo = db().perfil.correccion;
       // Fase 1.6: con la fórmula «dilo» en pantalla, la tarjeta Dijiste/Mejor sobra (dice lo mismo).
       if (!resp.bucle && (modo === 'momento' || !modo || (modo === 'importantes' && r.correccion.importancia === 'alta'))) {
@@ -823,7 +825,7 @@ function enviarTexto(t) {
 /** Guarda lo necesario para poder deshacer el turno entero (si el teléfono entendió mal). */
 function fotoTurno(yo) {
   const d = db();
-  return { turnos: yo.turnos.length, correcciones: yo.correcciones.length, vocabulario: yo.vocabulario.length, hablados: yo.hablados, audios: yo.audios.slice(), errores: JSON.stringify(d.errores), vocab: JSON.stringify(d.vocabulario), frasesDb: JSON.stringify(d.frases || []), frasesSesion: JSON.stringify(yo.frases), esperaRepetir: JSON.stringify(yo.esperaRepetir), corregidasVivo: yo.corregidasVivo, practicar: yo.practicar.length };
+  return { turnos: yo.turnos.length, correcciones: yo.correcciones.length, vocabulario: yo.vocabulario.length, hablados: yo.hablados, audios: yo.audios.slice(), errores: JSON.stringify(d.errores), alumno: JSON.stringify(ficha()), vocab: JSON.stringify(d.vocabulario), frasesDb: JSON.stringify(d.frases || []), frasesSesion: JSON.stringify(yo.frases), esperaRepetir: JSON.stringify(yo.esperaRepetir), corregidasVivo: yo.corregidasVivo, practicar: yo.practicar.length };
 }
 
 /** Solo el último turno se puede deshacer: se conserva una foto, no una por burbuja (cada una copia tus errores y palabras). */
@@ -862,6 +864,7 @@ function noDijeEso(burbuja, entrada, d) {
   if (foto) {
     // solo este turno tocó la lista de errores: se vuelve a como estaba antes
     db().errores = JSON.parse(foto.errores);
+    db().alumno = JSON.parse(foto.alumno);
     guardar();
     yo.correcciones.length = Math.min(yo.correcciones.length, foto.correcciones);
   } else {
@@ -915,6 +918,7 @@ function deshacerDicho(burbuja, modo, entrada) {
     yo.audios = foto.audios;
     const d = db();
     d.errores = JSON.parse(foto.errores);
+    d.alumno = JSON.parse(foto.alumno);
     d.vocabulario = JSON.parse(foto.vocab);
     d.frases = JSON.parse(foto.frasesDb);
     yo.frases = JSON.parse(foto.frasesSesion);

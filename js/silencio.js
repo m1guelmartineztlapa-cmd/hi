@@ -1,7 +1,7 @@
 // Práctica sin hablar: el cerebro que decide QUÉ te toca y POR QUÉ. No pinta nada (eso es pantallas/silencio.js).
 // De dónde sale cada ejercicio, por orden de importancia:
 //   1. tus errores y tus palabras que tocan hoy (mismo calendario que el repaso hablado: 1, 3, 7 y 14 días);
-//   2. la estructura que más te cuesta: la que fallas al hablar, en lecciones o aquí;
+//   2. el foco del día (alumno.js): lo que más te cuesta al hablar, en lecciones o aquí;
 //   3. la que sigue a tu nivel, para avanzar.
 // Cada frase sube de dificultad sola: primero la reconoces, luego la armas con fichas y al final la escribes de memoria.
 import { db, guardar, norm, NIVELES } from './store.js';
@@ -12,151 +12,17 @@ import { rellenar, barajar } from './lecciones.js';
 import * as repaso from './repaso.js';
 import { palabras } from './repeticion.js';
 import { LECTURAS } from './silencio-textos.js';
+import { temaDe, erroresPorTema, mapa, camino, prioridad, ordenDelDia, nivelNum, apuntar } from './alumno.js';
+export { temaDe, erroresPorTema, mapa, camino, prioridad }; // viven en la ficha del alumno; se conservan aquí para quien ya los pedía
 
 const DIAS = [...INTERVALOS, 30, 60]; // lo que ya sabes vuelve cada vez más tarde
-const MEMORIA = 8; // últimas respuestas que cuentan para saber si dominas una estructura
 
 export function estado() {
   const d = db();
   const s = (d.silencio = d.silencio && typeof d.silencio === 'object' ? d.silencio : {});
   s.items = s.items || {}; // 'a1-01.h0' → [paso, próxima fecha]
-  s.temas = s.temas || {}; // 'a1-01' → { h: '1101…', dias, ultimo }
   s.leidas = s.leidas || []; // ids y títulos de lecturas hechas
   return s;
-}
-
-// ---------- ¿A qué estructura pertenece un error? ----------
-const IRREGULAR = /\b(went|had|ate|saw|bought|came|did|made|took|got|gave|said|told|found|left|slept|knew|thought|wrote|drank|ran|met|spent)\b/;
-/** Reglas [categoría, frase corregida, lección]; gana la primera que encaja. */
-const REGLAS = [
-  [null, /\b(am|is|are|'m|'s|'re) \d+( years old)?\b/, 'a1-02', (e) => /\b(have|has)\b/.test(e.dijiste)],
-  [/indirect|reported/, null, 'b2-07'],
-  [/third cond|tercer cond/, null, 'b2-03'],
-  [/second cond|segundo cond/, null, 'b2-01'],
-  [/condition|condicion/, null, 'b1-05'],
-  [/passive|pasiv/, null, 'b1-13'],
-  [/relative|relativ/, null, 'b1-09'],
-  [/phrasal/, null, 'b1-15'],
-  [/perfect/, /\b(for|since)\b/, 'a2-17'],
-  [/perfect/, null, 'a2-15'],
-  [/past cont|pasado cont/, null, 'b1-01'],
-  [/past|pasado/, /\bdid(n't| not)\b/, 'a2-04'],
-  [/past|pasado/, /\bdid\b.*\?/, 'a2-05'],
-  [/past|pasado/, /\b(was|were)\b/, 'a2-01'],
-  [/past|pasado/, IRREGULAR, 'a2-03'],
-  [/past|pasado/, null, 'a2-02'],
-  [/third person|tercera persona|agreement|concordancia|subject.verb/, /\bdoesn't\b/, 'a1-11'],
-  [/third person|tercera persona|agreement|concordancia|subject.verb/, /\bdoes\b/, 'a1-13'],
-  [/third person|tercera persona|agreement|concordancia|subject.verb/, /\bthere (is|are)\b/, 'a1-14'],
-  [/third person|tercera persona|agreement|concordancia|subject.verb/, null, 'a1-09'],
-  [/there (is|are)|haber/, null, 'a1-14'],
-  [/superlat/, null, 'a2-11'],
-  [/comparat/, /\bmore\b/, 'a2-10'],
-  [/comparat/, null, 'a2-09'],
-  [/future|futuro/, /\b(will|'ll)\b/, 'a2-08'],
-  [/future|futuro|going to/, null, 'a2-07'],
-  [/continu|progres/, /\?/, 'a1-19'],
-  [/continu|progres/, null, 'a1-18'],
-  [/have to|obligat|obligac/, null, 'a2-13'],
-  [/modal|should/, /\b(can|could)\b/, 'a1-16'],
-  [/modal|should/, null, 'a2-14'],
-  [/gerund|infinitiv|-ing/, /\b(like|love|hate|enjoy)s?\b/, 'a1-20'],
-  [/gerund|infinitiv|-ing/, null, 'b1-10'],
-  [/question|pregunta|auxiliar/, /\bdid\b/, 'a2-05'],
-  [/question|pregunta|auxiliar/, /\bdoes\b/, 'a1-13'],
-  [/question|pregunta|auxiliar/, /\b(are|is|am)\b/, 'a1-05'],
-  [/question|pregunta|auxiliar/, null, 'a1-12'],
-  [/negat|negac/, /\bdoesn't\b/, 'a1-11'],
-  [/negat|negac/, /\bdon't\b/, 'a1-10'],
-  [/negat|negac/, null, 'a1-06'],
-  [/quantif|countable|contable|much|many/, null, 'a1-21'],
-  [/possess|posesiv/, null, 'a1-07'],
-  [/article|articulo/, null, 'a1-03'],
-  [/preposit|preposic/, null, 'a1-22'],
-  [/make|\bdo\b/, null, 'a2-20'],
-  [/adjetivo.*(-ed|-ing)|participial/, null, 'a2-19'],
-  [/to be|verbo ser|be verb/, null, 'a1-04'],
-  [/present|verb form|forma verbal/, null, 'a1-08'],
-];
-const plano = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
-/** Lección que trabaja este error, o null (vocabulario suelto y demás). */
-export function temaDe(e) {
-  const deLeccion = /lecci[oó]n «(.+)»/i.exec(e.categoria || '');
-  if (deLeccion) return (LECCIONES.find((l) => l.titulo === deLeccion[1]) || {}).id || null;
-  const cat = plano(e.categoria);
-  const mejor = plano(e.mejor);
-  for (const [c, m, id, extra] of REGLAS) if ((!c || c.test(cat)) && (!m || m.test(mejor)) && (!extra || extra({ dijiste: plano(e.dijiste) }))) return id;
-  return null;
-}
-
-// ---------- Cuánto dominas cada estructura ----------
-const diasDesde = (f, hoy) => (f ? Math.round((new Date(`${hoy}T12:00:00`) - new Date(`${f}T12:00:00`)) / 864e5) : 99);
-
-/** Errores vivos por lección: {id: {veces, ejemplo, ultima}} */
-export function erroresPorTema() {
-  const out = {};
-  for (const e of db().errores || []) {
-    if (e.dominado || !e.mejor) continue;
-    const id = temaDe(e);
-    if (!id) continue;
-    const x = (out[id] = out[id] || { veces: 0, ejemplo: e, ultima: e.ultima || '' });
-    x.veces += e.veces || 1;
-    if (String(e.ultima || '') >= x.ultima) (x.ultima = e.ultima || ''), (x.ejemplo = e);
-  }
-  return out;
-}
-
-const nivelNum = () => Math.max(1, NIVELES.indexOf((db().perfil && db().perfil.nivel) || 'A1'));
-
-/** Todas las estructuras con su estado: 'cuesta' | 'camino' | 'dominada' | 'nueva', y el porqué en español. */
-export function mapa(hoy = hoyLocal()) {
-  const st = estado();
-  const err = erroresPorTema();
-  const hechas = (db().lecciones && db().lecciones.hechas) || {};
-  return LECCIONES.map((l) => {
-    const t = st.temas[l.id] || { h: '', dias: 0 };
-    const bien = [...t.h].filter((c) => c === '1').length;
-    const pct = t.h.length ? bien / t.h.length : null;
-    const e = err[l.id];
-    const vivo = e && diasDesde(e.ultima, hoy) <= 21;
-    let est = 'nueva';
-    if ((vivo && e.veces >= 1 && !(t.h.length >= 6 && pct >= 0.85)) || (t.h.length >= 3 && pct < 0.7)) est = 'cuesta';
-    else if (t.h.length >= 6 && pct >= 0.85 && t.dias >= 2) est = 'dominada';
-    else if (t.h.length || hechas[l.id]) est = 'camino';
-    const porque =
-      est === 'cuesta'
-        ? vivo ? `Lo fallaste ${e.veces} ${e.veces === 1 ? 'vez' : 'veces'}: «${e.ejemplo.dijiste}»` : `Aciertas ${bien} de cada ${t.h.length}`
-        : est === 'dominada' ? `${bien} de tus últimas ${t.h.length}, en ${t.dias} días distintos` : est === 'camino' ? (t.h.length ? `Aciertas ${bien} de ${t.h.length}` : 'Lección hecha: falta afianzarla') : 'Aún no la practicas';
-    return { id: l.id, nivel: l.nivel, titulo: l.titulo, estructura: l.estructura, estado: est, pct, porque, veces: e ? e.veces : 0, vivo: !!vivo, ultimo: t.ultimo || null };
-  });
-}
-
-/** Resumen por nivel: cuántas estructuras dominas de A1 a B2. */
-export function camino(m = mapa()) {
-  return ['A1', 'A2', 'B1', 'B2'].map((nivel) => {
-    const de = m.filter((x) => x.nivel === nivel);
-    const n = (e) => de.filter((x) => x.estado === e).length;
-    return { nivel, total: de.length, dominada: n('dominada'), camino: n('camino'), cuesta: n('cuesta') };
-  });
-}
-
-/** Las estructuras que tocan, la más urgente primero. */
-export function prioridad(hoy = hoyLocal(), m = mapa(hoy)) {
-  const nv = nivelNum();
-  const propias = m.filter((x) => NIVELES.indexOf(x.nivel) === nv);
-  const listo = propias.length && propias.filter((x) => x.estado === 'dominada' || x.estado === 'camino').length / propias.length >= 0.6;
-  const peso = (x) => {
-    const dif = NIVELES.indexOf(x.nivel) - nv;
-    let p = dif === 0 ? 3 : dif === -1 ? 1.5 : dif < 0 ? 0.5 : dif === 1 ? (listo ? 2.6 : 0.4) : 0.05;
-    if (x.vivo) p = Math.max(p, 2.5) + 4 + Math.min(6, x.veces * 1.6) - Math.max(0, dif - 1) * 2; // lo que fallas al hablar manda
-    if (x.pct !== null && x.pct < 0.7) p += 3 * (1 - x.pct);
-    if (x.estado === 'dominada') p *= 0.15;
-    if (x.ultimo === hoy) p *= 0.35; // no machacar lo mismo dos veces el mismo día
-    else if (x.ultimo && diasDesde(x.ultimo, hoy) <= 1) p *= 0.75;
-    return p;
-  };
-  return m.map((x, i) => ({ ...x, peso: peso(x) - i * 0.002 })).sort((a, b) => b.peso - a.peso);
 }
 
 // ---------- Comparar lo que escribes ----------
@@ -333,7 +199,7 @@ export function reparto(min, { nRepaso = 0, escribir = true } = {}) {
 export function planear({ minutos, audifonos = false, escribir = true, tema = null, hoy = hoyLocal() }) {
   const rep = tema ? [] : deRepaso(hoy);
   const hechoHoy = (estado().hoy && estado().hoy.fecha === hoy && estado().hoy) || {};
-  const pri = prioridad(hoy);
+  const pri = ordenDelDia(hoy);
   const focos = tema ? pri.filter((x) => x.id === tema) : pri.slice(0, 3);
   let fases = tema ? [{ id: 'foco', titulo: 'Lo que más te cuesta', min: minutos }] : reparto(minutos, { nRepaso: rep.length, escribir: escribir && !hechoHoy.escribe });
   if (hechoHoy.lectura) {
@@ -367,7 +233,7 @@ export class Sesion {
   /** Mezcla dos estructuras a la vez: alternar obliga a pensar cuál toca, como al hablar. */
   _llenarFoco() {
     const { hoy, audifonos, tema } = this.plan;
-    const lista = tema ? this.plan.focos : prioridad(hoy);
+    const lista = tema ? this.plan.focos : ordenDelDia(hoy);
     const grupos = [];
     for (const f of lista) {
       const g = deTema(f.id, hoy, { audifonos }).filter((e) => !this.vistos.has(e.clave));
@@ -441,7 +307,7 @@ export class Sesion {
       const t = (this.porTema[e.tema] = this.porTema[e.tema] || { bien: 0, total: 0 });
       t.total++;
       if (bien) t.bien++;
-      apuntarTema(e.tema, bien, this.plan.hoy);
+      apuntar(e.tema, 'escrito', bien, this.plan.hoy);
     }
     if (e.item) repaso.registrar(e.item, bien, this.plan.hoy);
     else if (/\.[hf]\d+$/.test(e.clave) && !e.practica) apuntarItem(e.clave, bien, this.plan.hoy);
@@ -470,14 +336,6 @@ export class Sesion {
   }
 }
 
-function apuntarTema(id, bien, hoy) {
-  const st = estado();
-  const t = (st.temas[id] = st.temas[id] || { h: '', dias: 0, ultimo: null });
-  t.h = (t.h + (bien ? '1' : '0')).slice(-MEMORIA);
-  if (t.ultimo !== hoy) t.dias++;
-  t.ultimo = hoy;
-}
-
 function apuntarItem(clave, bien, hoy) {
   const st = estado();
   const p = (st.items[clave] || [0])[0];
@@ -487,7 +345,6 @@ function apuntarItem(clave, bien, hoy) {
 
 /** Lo que la tutora debe saber de tu práctica escrita (va en su perfil del alumno). */
 export function paraTutora() {
-  if (!db().silencio) return '';
   const m = mapa();
   const debil = m.filter((x) => x.estado === 'cuesta' && x.pct !== null).slice(0, 3).map((x) => x.estructura);
   const firme = m.filter((x) => x.estado === 'dominada').slice(-4).map((x) => x.estructura);
