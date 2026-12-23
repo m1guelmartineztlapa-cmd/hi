@@ -408,11 +408,11 @@ export const LECCIONES = [
     'No preguntes «Where you went?»: es «Where did you go?».',
     [['Where did you go?', '¿A dónde fuiste?'], ['What did you eat?', '¿Qué comiste?'], ['When did you arrive?', '¿Cuándo llegaste?'], ['Why did she leave early?', '¿Por qué se fue temprano?']],
     [
-      ['Where ___ you go?', 'did', 'do', 'were', 'Pregunta en pasado: «Where did you go?».'],
+      ['Where ___ you go yesterday?', 'did', 'do', 'were', 'Pregunta en pasado: «Where did you go?».'],
       ['What did you ___?', 'eat', 'ate', 'eating', 'Después de «did» el verbo va en su forma normal.'],
       ['When did you ___?', 'arrive', 'arrived', 'arrive to', 'Después de «did» el verbo va en su forma normal.'],
       ['Why ___ she leave early yesterday?', 'did', 'was', 'does', '«Yesterday» = pasado: «did».'],
-      ['Who ___ you see at the party?', 'did', 'was', 'do', 'Pregunta en pasado: «did».'],
+      ['Who ___ you see at the party last night?', 'did', 'was', 'do', 'Pregunta en pasado: «did».'],
     ],
     ['una historia', 'Ask the student about a recent party, trip or special day with open past questions (Where / What / Who / When did you…?) and let them ask you some too.', 'Tell me about a special day you had this year. Where did you go?', 'Cuéntame de un día especial que tuviste este año. ¿A dónde fuiste?']),
 

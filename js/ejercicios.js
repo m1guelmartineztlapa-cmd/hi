@@ -3,6 +3,7 @@
 // guarda por posición («a2-04.h5» es el primer hueco nuevo). En ejercicios-a1.js y ejercicios-a2.js, por estructura:
 //   p: por qué está mal cada opción mala de los 5 huecos de la lección, [mala1, mala2]
 //   v: otras maneras buenas de decir las 4 frases de la lección, { posición: 'frase' }
+//   n: una pista para alguna de esas 4 frases, { posición: 'pista' }
 //   h: huecos nuevos [frase con ___, buena, mala1, mala2, por qué no la 1, por qué no la 2, pista]
 //   f: frases nuevas [inglés, español, pista]
 // En las frases, (a|b) son maneras igual de buenas y (a|) es algo que puede ir o no ir. La primera es la que se enseña.
@@ -30,7 +31,7 @@ export function completa(l) {
       ...l.huecos.map((x, i) => ({ ...x, porques: porques(x.opciones.slice(1), m.p[i]) })),
       ...m.h.map(([t, bien, mal1, mal2, por1, por2, pista]) => ({ t, opciones: [bien, mal1, mal2], porque: '', porques: porques([mal1, mal2], [por1, por2]), pista: pista || '' })),
     ],
-    frases: [...l.frases.map((x, i) => frase([x.en, ...[].concat(m.v[i] || [])], x.es)), ...m.f.map((x) => frase(...x))],
+    frases: [...l.frases.map((x, i) => frase([x.en, ...[].concat(m.v[i] || [])], x.es, (m.n || {})[i])), ...m.f.map((x) => frase(...x))],
   });
 }
 

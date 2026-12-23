@@ -40,7 +40,8 @@ const iguales = (a, b) => a === b || (a === 'zs' && b === 'is') || (a === 'is' &
 export function dedazo(a, b) {
   if (a === b || Math.min(a.length, b.length) < 5) return false;
   const raiz = (w) => w.replace(/(ies|es|s|ed|d|ing|er|est|ly)$/, '');
-  if (raiz(a) === raiz(b)) return false;
+  const conE = (x, y) => raiz(x) !== x && `${raiz(x)}e` === y; // «arrive» por «arrived»
+  if (raiz(a) === raiz(b) || conE(a, b) || conE(b, a)) return false;
   if (a.length === b.length) {
     const dif = [...a].map((c, i) => (c !== b[i] ? i : -1)).filter((i) => i >= 0);
     return dif.length === 1 || (dif.length === 2 && dif[1] === dif[0] + 1 && a[dif[0]] === b[dif[1]] && a[dif[1]] === b[dif[0]]);
