@@ -109,7 +109,7 @@ export function actualizarAprendizaje(sesion, res = {}) {
   }
   a.vocab = {
     bien: d.vocabulario.filter((v) => v.usada > 0).slice(-12).map((v) => v.en),
-    pendiente: d.vocabulario.filter((v) => !v.usada).slice(-12).map((v) => v.en),
+    pendiente: d.vocabulario.filter((v) => !v.usada && !v.sabida).slice(-12).map((v) => v.en),
   };
 
   // 6) Hora y duración típicas (de todas las sesiones guardadas).

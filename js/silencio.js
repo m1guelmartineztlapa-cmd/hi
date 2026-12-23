@@ -10,6 +10,7 @@ import { INTERVALOS, sumarDias } from './frases.js';
 import { LECCIONES, leccion as datosLeccion, NADA } from './lecciones-datos.js';
 import { rellenar, barajar } from './lecciones.js';
 import * as repaso from './repaso.js';
+import * as lista from './lista-palabras.js';
 import { palabras } from './repeticion.js';
 import { LECTURAS } from './silencio-textos.js';
 import { anotarForma, enComparacion, formaDeVuelta } from './formas.js';
@@ -113,7 +114,6 @@ function deTema(id, hoy, { audifonos = false } = {}) {
 
 /** Tus errores y tus palabras que tocan hoy (las de pronunciar se quedan para cuando puedas hablar). */
 export function deRepaso(hoy = hoyLocal()) {
-  const vocab = (db().vocabulario || []).filter((v) => v && v.en && v.es);
   return repaso
     .pendientes(hoy)
     .filter((x) => x.tipo !== 'palabra' && (x.tipo !== 'vocab' || x.es))
@@ -125,27 +125,37 @@ export function deRepaso(hoy = hoyLocal()) {
         const compara = p === 1 && !cierra && !corta;
         return { tipo: 'error', clave: x.clave, item: x, tema: temaDe(x.ref), dijiste: x.dijiste, en: x.modelo, porque: x.pista, compara, modo: corta || cierra || p >= 2 ? 'escribir' : compara ? formaDeVuelta(new Date(`${hoy}T12:00:00`).getDate() + i) : 'fichas', fichas: fichas(x.modelo, trozos(x.dijiste), x.clave + hoy), seg: 26 };
       }
-      const otras = distractores(x.ref, vocab, x.clave + hoy);
-      const elegir = !x.ref.ultimoRepaso && otras.length === 2;
-      return { tipo: 'vocab', clave: x.clave, item: x, en: x.modelo, es: x.es, ejemplo: x.ejemplo, modo: elegir ? 'elegir' : 'escribir', opciones: elegir ? barajar([x.modelo, ...otras.map((o) => o.en)], x.clave) : [], otras: elegir ? otras : [], porque: x.ref.ejemplo || '', seg: elegir ? 12 : 18 };
+      return x.nueva ? presentacion(x) : deVocab(x);
     });
 }
 
-/**
- * Las dos opciones equivocadas de una palabra, con su español: las parecidas de su ficha; si no hay,
- * otras tuyas de la misma clase; si tampoco, dos tuyas cualquiera.
- */
-function distractores(ref, vocab, semilla) {
-  if (ref.ficha) return ref.ficha.parecidas;
-  const otras = vocab.filter((v) => norm(v.en) !== norm(ref.en));
-  const misma = ref.clase ? otras.filter((v) => v.clase === ref.clase) : [];
-  return barajar(misma.length >= 2 ? misma : otras, semilla).slice(0, 2).map((v) => ({ en: v.en, es: v.es }));
+/** Una palabra nueva: primero se ve; se pregunta unos ejercicios después. */
+const presentacion = (x) => ({ tipo: 'nueva', clave: `${x.clave}:nueva`, item: x, en: x.modelo, es: x.es, seg: 12 });
+
+/** La pregunta de una palabra. La primera vez se elige entre tres; después se escribe de memoria. */
+function deVocab(x, { escribir = false } = {}) {
+  const otras = escribir || x.ref.ultimoRepaso ? [] : distractores(x);
+  const elegir = otras.length === 2;
+  // «an ____» regalaría la que empieza por vocal: al elegir, el artículo se enseña abierto.
+  const ejemplo = elegir ? x.ejemplo.replace(/\b(a|an) ____/i, (m, a) => `${a[0]}(n) ____`) : x.ejemplo;
+  return { tipo: 'vocab', clave: x.clave, item: x, en: x.modelo, es: x.es, ejemplo, ficha: x.enLista ? { def: x.def } : x.ref.ficha || null, modo: elegir ? 'elegir' : 'escribir', opciones: elegir ? barajar([x.modelo, ...otras.map((o) => o.en)], x.clave) : [], otras, porque: x.frase || '', seg: elegir ? 12 : 18 };
 }
 
-/** Palabras tuyas sin ficha, primero las que nunca se han pedido. */
+/** Las dos opciones equivocadas, con su español: las de su ficha, las de la lista de palabras o, si no cargó, otras tuyas. */
+function distractores(x) {
+  if (!x.enLista && x.ref.ficha) return x.ref.ficha.parecidas;
+  // Una expresión de varias palabras necesita otras expresiones: las sueltas se descartarían sin pensar.
+  const deLista = /\s/.test(x.modelo) ? [] : lista.malas({ ...x.datos, clase: x.datos.clase || x.ref.clase });
+  if (deLista.length === 2) return deLista;
+  const otras = (db().vocabulario || []).filter((v) => v && v.en && v.es && norm(v.en) !== norm(x.modelo));
+  const misma = x.ref.clase ? otras.filter((v) => v.clase === x.ref.clase) : [];
+  return barajar(misma.length >= 2 ? misma : otras, x.clave).slice(0, 2).map((v) => ({ en: v.en, es: v.es }));
+}
+
+/** Palabras tuyas sin ficha, primero las que nunca se han pedido. Las que están entre las 1.200 ya traen la suya, revisada. */
 export function palabrasSinFicha(max = 20) {
   return (db().vocabulario || [])
-    .filter((v) => v && v.en && v.es && !v.ficha && !v.dominado)
+    .filter((v) => v && v.en && v.es && !v.ficha && !v.dominado && !lista.ver(v).enLista)
     .sort((a, b) => String(a.fichaPedida || '').localeCompare(String(b.fichaPedida || '')))
     .slice(0, max)
     .map((v) => ({ en: v.en, es: v.es }));
@@ -226,6 +236,7 @@ export class Sesion {
     this.enFase = 0; // segundos practicados en esta fase
     this.vistos = new Set();
     this.vuelven = []; // lo que fallas vuelve a los pocos ejercicios
+    this.presentadas = []; // palabras nuevas que ya viste: su pregunta llega un poco después
     this.n = 0;
     this.bien = 0;
     this.total = 0;
@@ -268,9 +279,11 @@ export class Sesion {
     this.n++;
     const vuelve = this.vuelven.findIndex((x) => x.cuando <= this.n);
     if (vuelve >= 0) return { ...this.vuelven.splice(vuelve, 1)[0].e, repetido: true };
+    const vista = this.presentadas.findIndex((x) => x.cuando <= this.n);
+    if (vista >= 0) return this._dar(this.presentadas.splice(vista, 1)[0].e);
     const id = this.actual.id;
     if (id === 'repaso') {
-      const e = this.repaso.shift();
+      const e = this.repaso.shift() || (this.presentadas.shift() || {}).e;
       if (e) return this._dar(e);
       this.fase++;
       this.enFase = 0;
@@ -296,6 +309,24 @@ export class Sesion {
   _dar(e) {
     this.vistos.add(e.clave);
     return e;
+  }
+
+  /** Ya viste la palabra nueva: se pregunta tres ejercicios después. */
+  presentada(e) {
+    repaso.guardarNueva(e.item, this.plan.hoy);
+    this.presentadas.push({ e: deVocab(e.item), cuando: this.n + 3 });
+  }
+  /** «Ya la sé»: se comprueba en el momento, escribiéndola. */
+  comprobar(e) {
+    return { ...deVocab(e.item, { escribir: true }), nueva: e };
+  }
+  /** Acertó sin verla: queda dominada y entra otra. Si falló, sigue el camino de las nuevas. */
+  comprobada(e, bien) {
+    if (!bien) return this.presentada(e.nueva);
+    repaso.yaLaSabe(e.item, this.plan.hoy);
+    this.sabidas = (this.sabidas || 0) + 1;
+    const otra = repaso.otraNueva([...this.vistos].filter((c) => c.startsWith('v:')).map((c) => c.slice(2).replace(/:nueva$/, '')).concat(this.repaso.filter((x) => x.tipo === 'nueva').map((x) => x.en)));
+    if (otra) this.repaso.unshift(presentacion(otra));
   }
 
   tiempo(seg) {
@@ -341,7 +372,7 @@ export class Sesion {
       recuperados: this.recuperados,
       firmes: temas.filter((t) => t.total >= 2 && t.bien / t.total >= 0.8).sort((a, b) => b.total - a.total).slice(0, 3),
       flojos: temas.filter((t) => t.bien / t.total < 0.8).sort((a, b) => a.bien / a.total - b.bien / b.total).slice(0, 3),
-      manana: Object.values(estado().items).filter(([, f]) => f === manana).length + repaso.pendientes(manana).filter((x) => x.tipo !== 'palabra').length,
+      manana: Object.values(estado().items).filter(([, f]) => f === manana).length + repaso.pendientes(manana).filter((x) => x.tipo !== 'palabra' && !x.nueva).length,
     };
   }
 }

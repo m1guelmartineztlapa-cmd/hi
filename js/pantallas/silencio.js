@@ -7,6 +7,7 @@ import { db, guardar, guardarSesion, actualizarSesion, registrarError, registrar
 import { segundosContados } from '../practica.js';
 import * as cerebro from '../silencio.js';
 import * as gemini from '../gemini.js';
+import { cargada, cargarLista } from '../lista-palabras.js';
 import * as voz from '../voz.js';
 import { crearFichas } from '../fichas.js';
 import { temaDe, apuntarCorreccion, porqueDe, Mayus } from '../alumno.js';
@@ -57,6 +58,10 @@ export function silencio(tema = '') {
     x.cuerpo
   );
   portada();
+  if (!cargada()) {
+    const yo = x;
+    cargarLista().then((ok) => ok && x === yo && !x.ses && portada()); // las palabras nuevas entran en el plan
+  }
   return x.vista;
 }
 
@@ -71,8 +76,10 @@ function porqueFase(f) {
   const { repaso, focos } = x.plan;
   if (f.id === 'repaso') {
     const e = repaso.filter((r) => r.tipo === 'error').length;
-    const v = repaso.length - e;
-    return [e && `${e} ${e === 1 ? 'error tuyo' : 'errores tuyos'}`, v && `${v} ${v === 1 ? 'palabra' : 'palabras'}`].filter(Boolean).join(' y ');
+    const nuevas = repaso.filter((r) => r.tipo === 'nueva').length;
+    const v = repaso.length - e - nuevas;
+    const partes = [e && `${e} ${e === 1 ? 'error tuyo' : 'errores tuyos'}`, v && `${v} ${v === 1 ? 'palabra' : 'palabras'}`, nuevas && `${nuevas} ${nuevas === 1 ? 'palabra nueva' : 'palabras nuevas'}`].filter(Boolean);
+    return partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes.join('');
   }
   if (f.id === 'foco') return focos[0] ? `${Mayus(focos[0].nombre)}. ${porqueDe(focos[0].id)}` : 'Lo que sigue en tu nivel';
   if (f.id === 'lectura') return 'Una historia corta a tu nivel, con tres preguntas';
@@ -99,7 +106,7 @@ async function completarFichas() {
 
 function portada() {
   planear();
-  completarFichas();
+  if (cargada()) completarFichas(); // con la lista a mano se sabe cuáles ya traen su definición
   const { min, meta } = hoyEnMeta();
   const falta = minutosQueFaltan();
   const opciones = [...new Set([5, 10, falta || 15, 20])].filter((n) => n >= 3).sort((a, b) => a - b);
@@ -206,6 +213,7 @@ function mostrarFinal() {
 function seguir() {
   if (!x || !x.viva) return;
   voz.callar();
+  voz.enmudecer(!conAudio()); // si tocaste el altavoz de una palabra nueva, vuelve el silencio
   const ahora = segundosContados();
   x.ses.tiempo(ahora - x.marca);
   x.marca = ahora;
@@ -213,10 +221,14 @@ function seguir() {
   pintarBarra();
   const e = x.ses.siguiente(llevo());
   if (!e) return final();
+  pintar(e);
+}
+
+function pintar(e) {
   x.ejercicio = e;
   x.espanol = cuantoEspanol(e); // se decide antes de contestar: fallar ahora no cambia cómo se te explica
   if (conAudio()) voz.preparar([e, ...x.ses.foco.slice(0, 3)].map((s) => s.completa || s.en)); // el que contestas y los que vienen
-  const pinta = { hueco, frase, error: frase, vocab, dictado, lectura, escribe }[e.tipo];
+  const pinta = { hueco, frase, error: frase, nueva, vocab, dictado, lectura, escribe }[e.tipo];
   x.cuerpo.replaceChildren(...pinta(e).filter(Boolean));
   x.cuerpo.dataset.tipo = e.tipo;
   x.cuerpo.dataset.modo = e.modo || '';
@@ -236,7 +248,7 @@ function cerrar(e, bien, { completa, nota, traduccion, mismaIdea, es, en, noCuen
   let valor = bien;
   const nivel = x.espanol;
   if (noCuenta && bien) valor = null; // viste el español: ni avanza ni retrocede
-  const boton = h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'sil-siguiente', onclick: () => { boton.disabled = true; x.ses.responder(e, valor); seguir(); } }, siguiente(nivel));
+  const boton = h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'sil-siguiente', onclick: () => { boton.disabled = true; e.nueva ? x.ses.comprobada(e, bien) : x.ses.responder(e, valor); seguir(); } }, siguiente(nivel));
   const porque = porQue(e, completa);
   resultado(pie, bien, [
     h('p', { class: 'sil-veredicto', id: 'sil-veredicto', role: 'status', lang: nivel === 'ingles' && 'en', dataset: { bien: String(bien) } }, veredicto(bien, nivel)),
@@ -348,9 +360,33 @@ function frase(e) {
   return [tarjeta, c.form, pieVacio(...c.controles)];
 }
 
+/** Una palabra nueva: se ve entera antes de preguntarla. */
+function nueva(e) {
+  const p = e.item;
+  if (conAudio()) setTimeout(() => x && x.ejercicio === e && voz.hablarDespacio(e.en, 0.85), 250);
+  const oir = () => (voz.enmudecer(false), voz.hablarDespacio(e.en, 0.85)); // lo pides tú: suena aunque no traigas audífonos
+  return [
+    h(
+      'div',
+      { class: 'tarjeta sil-tarjeta palabra-nueva', id: 'palabra-nueva' },
+      etiqueta(e, 'Palabra nueva'),
+      h('div', { class: 'pn-palabra' }, h('p', { class: 'sil-pide', id: 'pn-en', lang: 'en' }, e.en), h('button', { type: 'button', class: 'btn-oir', id: 'pn-oir', 'aria-label': `Oír «${e.en}»`, onclick: oir }, icono('sonido'))),
+      h('p', { class: 'pn-es', id: 'pn-es' }, e.es),
+      p.def && h('p', { class: 'pn-def', id: 'pn-def', lang: 'en' }, p.def),
+      p.frase && h('p', { class: 'suave', id: 'pn-ejemplo', lang: 'en' }, p.frase)
+    ),
+    h(
+      'div',
+      { class: 'sil-pie', id: 'sil-pie' },
+      h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'ya-la-se', onclick: () => (voz.callar(), pintar(x.ses.comprobar(e))) }, 'Ya la sé'),
+      h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'sil-siguiente', onclick: () => (x.ses.presentada(e), seguir()) }, 'Aprenderla')
+    ),
+  ];
+}
+
 function vocab(e) {
   const ref = e.item.ref;
-  const ficha = ref.ficha;
+  const ficha = e.ficha;
   // Cuando ya la vas dominando, se pregunta en inglés; «En español» ayuda, pero entonces esa vez no cuenta.
   const enIngles = !!ficha && (ref.pasoRepaso || 0) >= 2;
   let ayudado = false;
@@ -359,8 +395,8 @@ function vocab(e) {
     ayudado = true;
     ayuda.replaceWith(h('p', { class: 'suave', id: 'palabra-es' }, e.es));
   } }, 'En español');
-  const tarjeta = h('div', { class: 'tarjeta sil-tarjeta' }, etiqueta(e, enIngles ? 'What’s the word?' : 'Tu palabra. ¿Cómo se dice?'), pide, e.ejemplo && h('p', { class: 'suave', lang: 'en' }, e.ejemplo), ayuda);
-  const pista = () => (ficha && ficha.def) || ref.ejemplo || null; // para pensarla en inglés: su definición o tu ejemplo
+  const tarjeta = h('div', { class: 'tarjeta sil-tarjeta' }, etiqueta(e, enIngles ? 'What’s the word?' : e.nueva ? 'A ver si la sabes. ¿Cómo se dice?' : 'Tu palabra. ¿Cómo se dice?'), pide, e.ejemplo && h('p', { class: 'suave', lang: 'en' }, e.ejemplo), ayuda);
+  const pista = () => (ficha && ficha.def) || e.porque || null; // para pensarla en inglés: su definición o tu ejemplo
   const fin = (bien, es, nota) => cerrar(e, bien, { completa: e.en, es, en: pista(), nota, noCuenta: ayudado });
   if (e.modo === 'elegir') {
     // Al contestar se dice qué es cada una de las otras.

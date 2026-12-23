@@ -4,16 +4,20 @@
 // paso de 14 días, queda «dominado» y ya no se pide (la tutora tampoco lo usa como foco).
 // Fase 3A: también tu vocabulario (db().vocabulario): ves la palabra en español (y el ejemplo con hueco) y la dices
 // en inglés. Mismos intervalos y «dominada» al acertar en el de 14 días. Límite diario para que no se haga eterno.
+// Fase 7C: cuando no quedan nuevas de tus charlas, entran las más usadas del inglés (lista-palabras.js).
 import { db, guardar, norm } from './store.js';
 import { hoyLocal } from './util.js';
 import { INTERVALOS, sumarDias } from './frases.js';
+import { metaMinutos } from './meta.js';
+import * as palabras from './lista-palabras.js';
 
 export const MAX_ERRORES = 5;
 export const MAX_PALABRAS = 4;
-// Fase 3A (decidido por Claude): como mucho 6 palabras de tu vocabulario al día, y de ellas como mucho 3 nuevas.
-// Con 5 errores + 4 palabras difíciles + 6 de vocabulario, la ronda más larga son 15 ítems (≈ 4-5 min).
-export const MAX_VOCAB = 6;
-export const MAX_VOCAB_NUEVAS = 3;
+// Fase 7C: el tope de tarjetas de palabras sube con tu meta (una por minuto, de 6 a 30) y las nuevas son la cuarta parte, 5 como
+// mucho. Con 6 al día, en 240 días solo se veían unas 180 palabras; con 20, unas 560, en 3 o 4 minutos diarios.
+export const topeVocab = (min = metaMinutos()) => Math.min(30, Math.max(6, min));
+export const nuevasAlDia = (min = metaMinutos()) => Math.min(5, Math.floor(topeVocab(min) / 4));
+export const RONDA = 15; // en voz alta, de 15 en 15: si quedan más, se ofrece otra ronda
 
 const toca = (x, hoy) => !x.dominado && (!x.proxima || x.proxima <= hoy);
 
@@ -46,57 +50,115 @@ export function ejemploConHueco(ejemplo, en) {
   return re.test(e) ? e.replace(re, '____') : '';
 }
 
-const itemVocab = (v, practica = false) => ({
-  tipo: 'vocab',
-  ref: v,
-  clave: `v:${norm(v.en)}`,
-  modelo: v.en,
-  es: v.es || '',
-  ejemplo: ejemploConHueco(v.ejemplo, v.en),
-  pista: '',
-  practica, // «Repasar todas»: una palabra que aún no toca se practica sin cambiar su fecha
-});
+const itemVocab = (v, practica = false) => {
+  const p = palabras.ver(v);
+  return {
+    tipo: 'vocab',
+    ref: v,
+    clave: `v:${norm(v.en)}`,
+    modelo: v.en,
+    es: p.es,
+    frase: p.ejemplo,
+    ejemplo: ejemploConHueco(p.ejemplo, v.en),
+    def: p.def,
+    enLista: p.enLista,
+    datos: p,
+    nueva: !v.ultimoRepaso && !practica, // primero se presenta y después se pregunta
+    pista: '',
+    practica, // «Repasar todas»: una palabra que aún no toca se practica sin cambiar su fecha
+  };
+};
+
+/** Tus palabras guardadas que aún no repasas, las más antiguas primero. */
+const nuevasTuyas = (lista) => lista.filter((v) => !v.ultimoRepaso).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+
+/** Reparto del día: las que vuelven primero; con lo que quede del tope, las nuevas de tus charlas y luego las de la lista. */
+function repartoVocab(hoy) {
+  const todas = (db().vocabulario || []).filter((v) => v && v.en);
+  const lista = todas.filter((v) => !v.dominado);
+  const hechasHoy = todas.filter((v) => v.ultimoRepaso === hoy).length;
+  const nuevasHoy = todas.filter((v) => v.primerRepaso === hoy).length;
+  const quedan = Math.max(0, topeVocab() - hechasHoy);
+  const vuelven = lista
+    .filter((v) => v.ultimoRepaso && v.ultimoRepaso !== hoy && toca(v, hoy))
+    .sort((a, b) => String(a.proxima).localeCompare(String(b.proxima)))
+    .slice(0, quedan);
+  const cupo = Math.min(quedan - vuelven.length, Math.max(0, nuevasAlDia() - nuevasHoy));
+  const tuyas = nuevasTuyas(lista).slice(0, cupo);
+  const deLista = Math.min(cupo - tuyas.length, Math.max(0, palabras.TARJETAS - todas.filter((v) => v.ngsl).length));
+  return { vuelven, tuyas, deLista, tengo: todas.map((v) => v.en) };
+}
 
 /**
- * Palabras de tu vocabulario que tocan hoy, con el límite diario: primero las que vuelven (las más atrasadas),
- * luego las nuevas (las más antiguas). Las repasadas hoy ya cuentan para el límite.
+ * Palabras que tocan hoy, dentro del tope. Las repasadas hoy ya cuentan para él.
  * todas = true: «Repasar todas» (todas menos las dominadas, sin límite; las que no tocan no cambian su fecha).
  */
 export function vocabPendiente(hoy = hoyLocal(), { todas = false } = {}) {
-  const lista = (db().vocabulario || []).filter((v) => v && v.en && !v.dominado);
   if (todas) {
+    const lista = (db().vocabulario || []).filter((v) => v && v.en && !v.dominado);
     const tocan = lista.filter((v) => toca(v, hoy)).sort((a, b) => String(a.proxima || a.fecha).localeCompare(String(b.proxima || b.fecha)));
     const resto = lista.filter((v) => !toca(v, hoy));
     return [...tocan.map((v) => itemVocab(v)), ...resto.map((v) => itemVocab(v, true))];
   }
-  const todasLista = db().vocabulario || [];
-  const hechasHoy = todasLista.filter((v) => v.ultimoRepaso === hoy).length;
-  const nuevasHoy = todasLista.filter((v) => v.primerRepaso === hoy).length;
-  let quedan = Math.max(0, MAX_VOCAB - hechasHoy);
-  const vuelven = lista.filter((v) => v.ultimoRepaso && v.ultimoRepaso !== hoy && toca(v, hoy)).sort((a, b) => String(a.proxima).localeCompare(String(b.proxima)));
-  const nuevas = lista.filter((v) => !v.ultimoRepaso).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
-  const out = vuelven.slice(0, quedan);
-  quedan -= out.length;
-  out.push(...nuevas.slice(0, Math.min(quedan, Math.max(0, MAX_VOCAB_NUEVAS - nuevasHoy))));
-  return out.map((v) => itemVocab(v));
+  const { vuelven, tuyas, deLista, tengo } = repartoVocab(hoy);
+  // Las de la lista no se guardan hasta que las ves.
+  return [...vuelven, ...tuyas, ...palabras.siguientes(deLista, tengo).map((p) => ({ en: p.en, ngsl: 1 }))].map((v) => itemVocab(v));
+}
+
+/** Otra palabra nueva, cuando dices «Ya la sé» y aciertas. fuera: las que ya salieron en esta sesión. */
+export function otraNueva(fuera = []) {
+  const van = new Set(fuera.map(norm));
+  const todas = (db().vocabulario || []).filter((v) => v && v.en);
+  const tuya = nuevasTuyas(todas.filter((v) => !v.dominado && !van.has(norm(v.en))))[0];
+  if (tuya) return itemVocab(tuya);
+  const [p] = palabras.siguientes(1, [...todas.map((v) => v.en), ...fuera]);
+  return p ? itemVocab({ en: p.en, ngsl: 1 }) : null;
+}
+
+/** La palabra de la lista entra en tus datos al verla: solo la palabra, su fecha y su progreso. */
+export function guardarNueva(item, hoy = hoyLocal()) {
+  const lista = (db().vocabulario = db().vocabulario || []);
+  const ya = lista.find((v) => v && norm(v.en) === norm(item.modelo));
+  if (!ya) {
+    item.ref.fecha = hoy;
+    item.ref.usada = 0;
+    lista.push(item.ref);
+    guardar();
+  }
+  return ya || item.ref;
+}
+
+/** «Ya la sé» y acertaste: queda dominada. No es una de las nuevas del día ni gasta tope. */
+export function yaLaSabe(item, hoy = hoyLocal()) {
+  const v = guardarNueva(item, hoy);
+  v.dominado = v.sabida = hoy;
+  guardar();
+  return v;
 }
 
 /** Lo que toca repasar hoy: errores (más repetidos primero), palabras difíciles y tu vocabulario. */
-export function pendientes(hoy = hoyLocal()) {
+export function pendientes(hoy = hoyLocal(), { conVocab = true } = {}) {
   const errores = (db().errores || [])
     .filter((e) => e.mejor && e.dijiste && toca(e, hoy))
     .sort((a, b) => (b.veces || 1) - (a.veces || 1) || String(b.ultima).localeCompare(String(a.ultima)))
     .slice(0, MAX_ERRORES)
     .map((e) => ({ tipo: 'error', ref: e, clave: `e:${norm(e.categoria)}|${norm(e.mejor)}`, dijiste: e.dijiste, modelo: e.mejor, pista: e.por_que || '' }));
-  const palabras = palabrasDificiles()
+  const dificiles = palabrasDificiles()
     .filter((p) => toca(p, hoy))
     .slice(-MAX_PALABRAS)
     .map((p) => ({ tipo: 'palabra', ref: p, clave: `p:${norm(p.palabra)}`, modelo: p.palabra, pista: p.consejo || '' }));
-  return [...errores, ...palabras, ...vocabPendiente(hoy)];
+  return [...errores, ...dificiles, ...(conVocab ? vocabPendiente(hoy) : [])];
+}
+
+/** Cuántas cosas tocan hoy (sin necesitar la lista de palabras cargada: lo usa la rutina al abrir Inicio). */
+export function cuantosPendientes(hoy = hoyLocal()) {
+  const { vuelven, tuyas, deLista } = repartoVocab(hoy);
+  return pendientes(hoy, { conVocab: false }).length + vuelven.length + tuyas.length + deLista;
 }
 
 /** Apunta el resultado de un ítem. Devuelve {proxima, dominado}. */
 export function registrar(item, bien, hoy = hoyLocal()) {
+  if (item.tipo === 'vocab') guardarNueva(item, hoy);
   // Las palabras pueden estar repetidas en la lista: se actualizan todas las entradas de esa palabra.
   const objetivos =
     item.tipo === 'palabra'

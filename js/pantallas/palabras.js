@@ -2,7 +2,8 @@
 // (nueva, en repaso, dominada), un botón para oírla y «Repasar todas» (repaso hablado, 0 peticiones a Gemini).
 import { h } from '../util.js';
 import { db } from '../store.js';
-import { estadoPalabra } from '../repaso.js';
+import { estadoPalabra, topeVocab, nuevasAlDia } from '../repaso.js';
+import { cargada, cargarLista, cuantasLlevo, ver, TOTAL, EN_LECCIONES } from '../lista-palabras.js';
 import * as voz from '../voz.js';
 import { icono } from '../iconos.js';
 import { ir } from '../app.js';
@@ -27,8 +28,19 @@ export function resumenPalabras() {
 }
 
 export function palabras() {
+  if (!cargada()) {
+    // El significado de las palabras de la lista está en su archivo: se lee y se pinta la pantalla con todo.
+    const caja = h('section', { class: 'pantalla pantalla-palabras' });
+    cargarLista().then(() => caja.isConnected && caja.replaceWith(pantalla()));
+    return caja;
+  }
+  return pantalla();
+}
+
+function pantalla() {
   const lista = [...(db().vocabulario || [])].reverse(); // las más nuevas arriba
   const n = resumenPalabras();
+  const llevo = cuantasLlevo(db().vocabulario || []);
   const cuerpo = h('div', { id: 'lista-palabras-caja' });
   const pintar = () => {
     const vis = lista.filter((v) => filtro === 'todas' || estadoPalabra(v) === filtro);
@@ -51,12 +63,12 @@ export function palabras() {
                 'li',
                 { class: `palabra-fila estado-${e}`, dataset: { estado: e, en: v.en } },
                 h('button', { type: 'button', class: 'btn-oir', 'aria-label': `Oír «${v.en}»`, onclick: () => voz.hablarDespacio(v.en, 0.85) }, icono('sonido')),
-                h('span', { class: 'palabra-texto' }, h('strong', {}, v.en), h('small', { class: 'suave' }, v.es || '—')),
+                h('span', { class: 'palabra-texto' }, h('strong', {}, v.en), h('small', { class: 'suave' }, ver(v).es || '—')),
                 h('span', { class: 'palabra-estado' }, h('span', { class: `insignia-estado ${e}` }, ETIQUETA[e]), e === 'repaso' && v.proxima ? h('small', { class: 'suave' }, `vuelve ${fechaCorta(v.proxima)}`) : null)
               );
             })
           )
-        : h('p', { class: 'suave centrado', id: 'palabras-vacio' }, lista.length ? 'No hay palabras con este estado.' : 'Aún no tienes palabras. La tutora guarda las nuevas que aparecen en tus charlas.')
+        : h('p', { class: 'suave centrado', id: 'palabras-vacio' }, lista.length ? 'No hay palabras con este estado.' : 'Aún no tienes palabras. Las primeras salen en tu repaso de hoy.')
     );
   };
   pintar();
@@ -71,7 +83,14 @@ export function palabras() {
       h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num', id: 'n-palabras' }, String(n.total)), h('span', { class: 'suave' }, n.total === 1 ? 'palabra' : 'palabras')),
       h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num', id: 'n-dominadas' }, `${n.dominada}`), h('span', { class: 'suave' }, 'dominadas'))
     ),
-    h('p', { class: 'suave pequeno' }, 'En el Repaso de cada día salen hasta 6 (3 nuevas como mucho): ves el español y la dices en inglés. Vuelven a 1, 3, 7 y 14 días; al acertar en la de 14 días, queda dominada.'),
+    h(
+      'div',
+      { class: 'tarjeta llevo-lista', id: 'llevo-lista' },
+      h('p', {}, h('strong', { id: 'n-llevo' }, String(llevo)), ` de las ${TOTAL.toLocaleString('es-MX')} palabras más usadas del inglés`),
+      h('div', { class: 'llevo-barra', role: 'img', 'aria-label': `${llevo} de ${TOTAL}` }, h('i', { style: `width:${Math.max(llevo ? 1.5 : 0, (100 * llevo) / TOTAL)}%` })),
+      h('small', { class: 'suave' }, `Otras ${EN_LECCIONES} (como «the» o «with») te las enseñan las lecciones.`)
+    ),
+    h('p', { class: 'suave pequeno' }, `Con tu meta, cada día salen hasta ${topeVocab()} (${nuevasAlDia() === 1 ? '1 nueva' : `${nuevasAlDia()} nuevas`} como mucho), en voz alta o en silencio. Vuelven a 1, 3, 7 y 14 días; al acertar en la de 14 días, queda dominada.`),
     h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'repasar-todas', disabled: porRepasar === 0, onclick: () => (voz.desbloquear(false), ir('#/repaso/palabras')) }, icono('mic'), `Repasar todas (${porRepasar})`),
     cuerpo
   );

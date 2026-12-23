@@ -9,7 +9,8 @@ import * as diag from '../diag.js';
 import { revisar } from '../repeticion.js';
 import { alinear } from '../pronunciacion.js';
 import { fraseColoreada, botonEscucharme } from '../ui-pronunciacion.js';
-import { pendientes, registrar, vocabPendiente } from '../repaso.js';
+import { pendientes, registrar, vocabPendiente, cuantosPendientes, guardarNueva, yaLaSabe, otraNueva, RONDA } from '../repaso.js';
+import { cargada, cargarLista } from '../lista-palabras.js';
 import { temaDe, apuntar } from '../alumno.js';
 import { anotarForma } from '../formas.js';
 import { icono } from '../iconos.js';
@@ -35,7 +36,8 @@ const fecha = (f) => (f ? new Date(`${f}T12:00:00`).toLocaleDateString('es-MX', 
 export function repaso(param) {
   salirDelRepaso();
   const todas = param === 'palabras';
-  r = { viva: true, todas, items: todas ? vocabPendiente(undefined, { todas: true }) : pendientes(), i: 0, resultados: [], inicio: Date.now(), t0: segundosContados(), sesion: null };
+  const items = todas ? vocabPendiente(undefined, { todas: true }) : pendientes().slice(0, RONDA); // de 15 en 15
+  r = { viva: true, todas, total: items.length, items: conPresentacion(items, todas), i: 0, resultados: [], inicio: Date.now(), t0: segundosContados(), sesion: null };
   const volver = (r.volver = todas ? '#/palabras' : '#/inicio');
   ui = { cuerpo: h('div', { class: 'reto-cuerpo' }) };
   const vista = h(
@@ -44,6 +46,32 @@ export function repaso(param) {
     h('header', { class: 'barra-reto' }, h('button', { class: 'btn-redondo', id: 'salir-repaso', 'aria-label': 'Salir del repaso', onclick: () => ir(volver) }, icono('cerrar')), h('strong', {}, todas ? 'Repasar todas mis palabras' : 'Repaso de hoy')),
     ui.cuerpo
   );
+  if (!cargada()) {
+    // La primera vez hay que leer la lista de palabras (décimas de segundo; sin internet y sin guardar, se sigue sin ella).
+    const yo = r;
+    cargarLista().then((ok) => {
+      if (r !== yo) return;
+      if (ok) (yo.items = conPresentacion(todas ? vocabPendiente(undefined, { todas: true }) : pendientes().slice(0, RONDA), todas)), (yo.total = yo.items.filter((x) => x.tipo !== 'nueva').length);
+      empezar(todas, volver);
+    });
+  } else empezar(todas, volver);
+  return vista;
+}
+
+/** Cada palabra nueva se presenta y se pregunta dos o tres tarjetas después. */
+function conPresentacion(items, todas) {
+  if (todas) return items;
+  const out = [];
+  const espera = [];
+  for (const it of items) {
+    if (it.nueva) out.push({ tipo: 'nueva', de: it, modelo: it.modelo }), espera.push({ it, en: out.length + 2 });
+    else out.push(it);
+    while (espera.length && espera[0].en <= out.length) out.push(espera.shift().it);
+  }
+  return [...out, ...espera.map((x) => x.it)];
+}
+
+function empezar(todas, volver) {
   if (!r.items.length) {
     ui.cuerpo.append(
       comenta(VACIO.repaso),
@@ -51,11 +79,10 @@ export function repaso(param) {
       h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir(volver) }, 'Volver')
     );
   } else pintarItem();
-  return vista;
 }
 
 /** El audio de lo que toca y de lo que viene, listo antes de que lo pidas. */
-export const prepararRepaso = (items) => voz.preparar(items.map((it) => ({ texto: it.modelo, factor: it.tipo === 'error' ? 0 : 0.7 })));
+export const prepararRepaso = (items) => voz.preparar(items.filter((it) => it.modelo).map((it) => ({ texto: it.modelo, factor: it.tipo === 'error' ? 0 : 0.7 })));
 
 function pintarItem() {
   const it = r.items[r.i];
@@ -66,7 +93,9 @@ function pintarItem() {
   r.acertado = false;
   ui.resultado = h('div', { class: 'resultado-dila', id: 'resultado-repaso' });
   ui.mic = h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'decir-repaso', onclick: tocarMic }, icono('mic'), ' Dilo');
-  const cabecera = h('small', { class: 'suave', id: 'contador-repaso' }, `${r.i + 1} de ${r.items.length}`);
+  if (it.tipo === 'nueva') return pintarNueva(it, n);
+  // Las presentaciones no cuentan: el número es de tarjetas contestadas.
+  const cabecera = h('small', { class: 'suave', id: 'contador-repaso' }, it.prueba ? 'A ver si la sabes' : `${Math.min(r.resultados.filter((x) => !x.sabida).length + 1, r.total)} de ${r.total}`);
   const tarjeta =
     it.tipo === 'vocab'
       ? h(
@@ -75,7 +104,7 @@ function pintarItem() {
           h('small', { class: 'suave' }, it.practica ? 'Tus palabras · práctica libre' : 'Tus palabras'),
           h('h2', { id: 'palabra-es' }, it.es || '(sin traducción)'),
           h('p', { class: 'suave' }, '¿Cómo se dice en inglés? Dilo en voz alta.'),
-          it.ejemplo && h('p', { class: 'ejemplo-hueco', id: 'ejemplo-repaso' }, it.ejemplo),
+          it.ejemplo && h('p', { class: 'ejemplo-hueco', id: 'ejemplo-repaso' }, it.enLista ? it.ejemplo.replace('____', `${it.modelo[0]}____`) : it.ejemplo), // la primera letra distingue «big» de «large»
           h('button', { type: 'button', class: 'btn-mini', id: 'ayuda-repaso', onclick: () => ((r.ayuda = true), voz.hablarDespacio(it.modelo), (ui.solucion.hidden = false)) }, 'No me acuerdo: oírla'),
           (ui.solucion = h('p', { class: 'bien', hidden: true }, it.modelo))
         )
@@ -106,6 +135,43 @@ function pintarItem() {
     h('button', { type: 'button', class: 'btn', id: 'saltar-repaso', onclick: () => siguiente(r.acertado ? !r.ayuda : null, n) }, 'Saltar')
   );
   if (it.tipo === 'palabra') setTimeout(() => r && r.i === n && micro.estado() === 'libre' && voz.hablarDespacio(it.modelo), 300);
+}
+
+/** Palabra nueva: se ve y se oye antes de preguntarla. */
+function pintarNueva(it, n) {
+  const p = it.de;
+  const oir = () => voz.hablarDespacio(p.modelo, 0.85);
+  ui.cuerpo.replaceChildren(
+    h('small', { class: 'suave', id: 'contador-repaso' }, 'Palabra nueva'),
+    h(
+      'div',
+      { class: 'tarjeta tema-reto palabra-nueva', id: 'palabra-nueva' },
+      h('div', { class: 'pn-palabra' }, h('h2', { id: 'pn-en', lang: 'en' }, p.modelo), h('button', { type: 'button', class: 'btn-oir', id: 'pn-oir', 'aria-label': `Oír «${p.modelo}»`, onclick: oir }, icono('sonido'))),
+      h('p', { class: 'pn-es', id: 'pn-es' }, p.es || '(sin traducción)'),
+      p.def && h('p', { class: 'pn-def', id: 'pn-def', lang: 'en' }, p.def),
+      p.frase && h('p', { class: 'suave', id: 'pn-ejemplo', lang: 'en' }, p.frase)
+    ),
+    h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'aprenderla', onclick: () => r && r.i === n && (guardarNueva(p), avanzar()) }, 'Aprenderla'),
+    h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'ya-la-se', onclick: () => {
+      if (!r || r.i !== n) return;
+      voz.callar();
+      r.items[n] = { ...p, prueba: true };
+      pintarItem();
+    } }, 'Ya la sé')
+  );
+  setTimeout(() => r && r.i === n && r.items[n] === it && micro.estado() === 'libre' && oir(), 300);
+}
+
+/** Comprobaste una que decías saber. Bien: queda dominada, su pregunta sobra y entra otra. Mal: se queda como nueva. */
+function comprobada(it, bien, n) {
+  const yo = r;
+  if (bien !== true) return bien === false && guardarNueva(it);
+  yaLaSabe(it);
+  yo.resultados.push({ modelo: it.modelo, es: it.es, tipo: 'vocab', bien: true, sabida: true, dominado: true });
+  const j = yo.items.findIndex((x, k) => k > n && x.tipo === 'vocab' && x.modelo === it.modelo);
+  const otra = yo.resultados.filter((x) => x.sabida).length < RONDA ? otraNueva(yo.items.map((x) => x.modelo)) : null;
+  if (j >= 0) otra ? (yo.items[j] = otra) : (yo.items.splice(j, 1), yo.total--);
+  if (otra) yo.items.splice(n + 1, 0, { tipo: 'nueva', de: otra, modelo: otra.modelo });
 }
 
 const tocarMic = () => micro.conBoton(ui.mic, 'Otra vez', { segundos: 20, alTerminar: revisarDicho });
@@ -150,13 +216,22 @@ function siguiente(bien, n) {
   micro.cancelar();
   voz.callar();
   const it = yo.items[yo.i];
+  if (it.prueba) {
+    comprobada(it, bien, n);
+    return avanzar();
+  }
   if (bien !== null && !it.practica) anotarForma(it.clave, 'decir', bien, { explica: it.ref && it.ref.explica });
   const res = bien === null ? null : registrar(it, bien);
   if (bien !== null && it.tipo === 'error') apuntar(temaDe(it.ref), 'hablado', bien);
   yo.resultados.push({ modelo: it.modelo, es: it.es, tipo: it.tipo, bien, ...(res || {}) });
+  avanzar();
+}
+
+function avanzar() {
+  voz.callar();
   guardarProgreso();
-  yo.i++;
-  if (yo.i < yo.items.length) return pintarItem();
+  r.i++;
+  if (r.i < r.items.length) return pintarItem();
   final();
 }
 
@@ -174,13 +249,15 @@ function final() {
   actualizarSesion(r.sesion, { repaso: { ...r.sesion.repaso, completo: !r.todas, todas: !!r.todas } }); // la ronda entera cuenta como paso hecho («Repasar todas» no: es práctica libre)
   const rs = r.resultados;
   const bien = rs.filter((x) => x.bien).length;
+  const quedan = todas ? 0 : cuantosPendientes();
   ui.cuerpo.replaceChildren(
     comenta(fraseRepaso(bien, rs.length), { emocion: bien ? 'feliz' : 'neutral' }),
     h('div', { class: 'tarjeta', id: 'final-repaso' }, h('h2', {}, `${bien} de ${rs.length} bien`), h(
       'ul',
       { class: 'lista-simple' },
-      rs.map((x) => h('li', {}, h('strong', {}, x.modelo), x.tipo === 'vocab' && x.es ? h('span', { class: 'suave' }, ` · ${x.es}`) : null, h('br'), h('small', { class: 'suave' }, x.bien === null ? 'Saltado: sigue pendiente.' : x.practica ? (x.bien ? 'Bien (práctica: su fecha de repaso no cambia).' : 'Practícala otra vez (su fecha de repaso no cambia).') : x.dominado ? 'Dominado: ya no se repasa.' : x.bien ? `Vuelve el ${fecha(x.proxima)}` : `Vuelve mañana (${fecha(x.proxima)})`)))
+      rs.map((x) => h('li', {}, h('strong', {}, x.modelo), x.tipo === 'vocab' && x.es ? h('span', { class: 'suave' }, ` · ${x.es}`) : null, h('br'), h('small', { class: 'suave' }, x.bien === null ? 'Saltado: sigue pendiente.' : x.sabida ? 'Ya la sabías: no se repasa.' : x.practica ? (x.bien ? 'Bien (práctica: su fecha de repaso no cambia).' : 'Practícala otra vez (su fecha de repaso no cambia).') : x.dominado ? 'Dominado: ya no se repasa.' : x.bien ? `Vuelve el ${fecha(x.proxima)}` : `Vuelve mañana (${fecha(x.proxima)})`)))
     )),
-    h('button', { class: 'btn btn-principal btn-ancho', id: 'fin-repaso', onclick: () => ir(volver) }, todas ? 'Volver a Mis palabras' : 'Seguir con mi práctica')
+    h('button', { class: 'btn btn-principal btn-ancho', id: 'fin-repaso', onclick: () => ir(volver) }, todas ? 'Volver a Mis palabras' : 'Seguir con mi práctica'),
+    ...(quedan ? [h('button', { class: 'btn btn-secundario btn-ancho', id: 'otra-ronda', onclick: () => ir('#/repaso') }, `Otra ronda (${quedan === 1 ? 'queda 1' : `quedan ${quedan}`})`)] : [])
   );
 }

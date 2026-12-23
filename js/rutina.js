@@ -4,19 +4,14 @@
 // con la fluidez floja la última vez, el reto crece. El progreso sale de los minutos guardados de cada sesión.
 import { db, guardar } from './store.js';
 import { hoyLocal } from './util.js';
-import { pendientes } from './repaso.js';
+import { cuantosPendientes } from './repaso.js';
+import { METAS, metaMinutos } from './meta.js';
 import { ESCENARIOS } from './datos.js';
 import { hecha } from './lecciones.js';
 import { foco } from './alumno.js';
 import { leccion } from './lecciones-datos.js';
 
-// Fase 2A: meta diaria tipo Libros, de 5 a 60 min en pasos de 5 (sustituye a las 4 metas de la 1.8).
-export const METAS = Array.from({ length: 12 }, (_, i) => (i + 1) * 5);
-export const META_POR_DEFECTO = 20; // lo que pediste: 20 minutos al día (decidido por Claude como valor inicial)
-export const metaMinutos = () => {
-  const v = Number(db().ajustes.metaMinutos);
-  return METAS.includes(v) ? v : META_POR_DEFECTO;
-};
+export { METAS, META_POR_DEFECTO, metaMinutos } from './meta.js';
 
 /** Última fluidez medida (de una charla o de un reto). */
 function ultimaFluidez(sesiones) {
@@ -44,7 +39,7 @@ export function reparto(meta, nPendientes, fluidez, conFoco = false) {
     charla = meta - repaso - clase - reto;
   }
   return [
-    (repaso || !clase) && { id: 'repaso', titulo: 'Repaso de tus errores', minutos: repaso },
+    (repaso || !clase) && { id: 'repaso', titulo: 'Errores y palabras', minutos: repaso },
     clase && (conFoco === 'practica' ? { id: 'practica', titulo: 'Practica el foco de hoy', minutos: clase } : { id: 'leccion', titulo: 'Lección del día', minutos: clase }),
     { id: 'charla', titulo: 'Charla', minutos: charla },
     { id: 'reto', titulo: 'Pronunciación y fluidez', minutos: reto },
@@ -84,7 +79,7 @@ export function estadoHoy(hoy = hoyLocal()) {
   const d = db();
   const meta = metaMinutos();
   const r = (d.rutina = d.rutina || { dias: [], hoy: null });
-  const quedan = pendientes(hoy).length;
+  const quedan = cuantosPendientes(hoy);
   const f = foco(hoy);
   if (!r.hoy || r.hoy.fecha !== hoy || r.hoy.meta !== meta) {
     r.hoy = { fecha: hoy, meta, pasos: reparto(meta, quedan, ultimaFluidez(d.sesiones), hecha(f.id) ? 'practica' : 'leccion'), pendientesInicio: quedan };
