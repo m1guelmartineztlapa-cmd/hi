@@ -31,7 +31,7 @@ export const siguiente = (nivel) => (nivel === 'ingles' ? 'Next' : 'Siguiente');
 export function porQue(e, completa) {
   if (e.tipo === 'vocab') return { es: null, en: null }; // el vocabulario trae los suyos: significados y definición
   const p = pista(e.tema);
-  if (e.tipo === 'hueco') return { es: e.porque, en: p && p.en }; // el porqué de ese hueco es el más exacto
+  if (e.tipo === 'hueco') return { es: e.porque || (p && p.es), en: p && p.en }; // el porqué de ese hueco es el más exacto
   if (e.tipo === 'error') {
     // Lo que dijo tu tutora, si es corto; si no, el de la estructura.
     const es = e.porque && palabras(e.porque) <= 18 ? e.porque : p ? p.es : e.porque;

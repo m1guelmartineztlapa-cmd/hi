@@ -15,7 +15,7 @@ export const DATOS_MIN = 20;
 export const DIFERENCIA = 0.15;
 export const NOMBRE_FORMA = { elegir: 'eligiendo', fichas: 'armando la frase con fichas', escribir: 'escribiendo de memoria', decir: 'diciéndolo en voz alta' };
 const EXPLICA = { ejemplo: 'con un ejemplo', regla: 'con la regla', repetir: 'repitiendo la frase buena' };
-const MAX_CLAVES = 900;
+const MAX_CLAVES = 1800;
 
 function datos() {
   const d = db();

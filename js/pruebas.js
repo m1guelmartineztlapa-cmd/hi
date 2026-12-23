@@ -4,6 +4,7 @@ import { db, guardar } from './store.js';
 import { hoyLocal } from './util.js';
 import { leccion } from './lecciones-datos.js';
 import { barajar, rellenar } from './lecciones.js';
+import { expandir } from './ejercicios.js';
 import { LECTURAS } from './silencio-textos.js';
 import { apuntar, ponerFocos, prioridad, deLaCharla } from './alumno.js';
 import { RUTA, pruebas, siguienteNivel, nivelActual, trabajar, estadoExamen, alaFicha } from './nivel.js';
@@ -16,12 +17,6 @@ export const PESOS = { escrito: 0.5, lectura: 0.2, hablado: 0.3 };
 const BLOQUE = 6;
 export const TOPE_UBICACION = 30;
 // ---------- El banco ----------
-/** «(a|b) c» → ['a c', 'b c']: todas las maneras aceptadas de decirlo. */
-export function expandir(t) {
-  const m = /\(([^()]*\|[^()]*)\)/.exec(t);
-  return m ? m[1].split('|').flatMap((x) => expandir(t.slice(0, m.index) + x + t.slice(m.index + m[0].length))) : [t.replace(/\s+/g, ' ').replace(/ ([.,!?])/g, '$1').trim()];
-}
-
 /** 'a1-01:h' (hueco) o 'a1-01:f' (frase) → la pregunta lista para preguntar(). */
 export function preguntaDe(q) {
   const [tema, tipo] = q.split(':');

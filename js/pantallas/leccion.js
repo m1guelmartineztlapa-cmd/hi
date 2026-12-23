@@ -21,11 +21,10 @@ import { fraseColoreada, botonEscucharme } from '../ui-pronunciacion.js';
 import { tutora, tutoraId } from '../tutoras.js';
 import { leccion as datosLeccion, LECCIONES } from '../lecciones-datos.js';
 import * as lec from '../lecciones.js';
-import { prueba } from './prueba.js';
 import { apuntar, apuntarCorreccion } from '../alumno.js';
 import { cuantoEspanol, porQue, explicacion, veredicto, siguiente } from '../explicar.js';
 import { icono } from '../iconos.js';
-import { ir } from '../app.js';
+import { ir, alAbrir } from '../app.js';
 
 const NOMBRE_PASO = ['Explicación', 'Dilo en voz alta', 'Completa la frase', 'Mini charla'];
 let x = null; // lección en curso en pantalla
@@ -49,7 +48,8 @@ export function leccion(param = '') {
   const [id, modo] = String(param).split('/');
   const l = datosLeccion(id);
   if (!l) return void ir('#/lecciones');
-  if (modo === 'prueba') return prueba(id); // «Ya me lo sé»
+  if (modo === 'prueba') return alAbrir(() => import('./prueba.js'), (m) => m.prueba(id))(); // «Ya me lo sé»
+  lec.cargarBanco(); // el porqué de cada opción mala
   if (lec.estado(id) === 'bloqueada') {
     aviso('Esa lección es de un nivel que aún no se abre.');
     return void ir('#/lecciones');
@@ -248,11 +248,12 @@ function pasoHuecos() {
       if (b.dataset.opcion === buena) b.classList.add('correcta');
     }
     if (!bien) boton.classList.add('incorrecta');
+    if (!bien) ejercicio.porque = lec.porqueOpcion(l, i, op);
     const fallados = [...x.av.huecosFallados];
     apuntar(l.id, 'escrito', bien);
     if (!bien) {
       // Error al banco de errores (como los de la charla): vuelve en el repaso hablado.
-      registrarError({ categoria: `lección «${l.titulo}»`, dijiste: lec.rellenar(hu.t, op), mejor: completa, por_que: hu.porque, importancia: 'media' });
+      registrarError({ categoria: `lección «${l.titulo}»`, dijiste: lec.rellenar(hu.t, op), mejor: completa, por_que: ejercicio.porque, importancia: 'media' });
       fallados.push({ dijiste: lec.rellenar(hu.t, op), mejor: completa });
     }
     lec.guardarAvance({ huecosFallados: fallados });

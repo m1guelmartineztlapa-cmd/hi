@@ -9,6 +9,12 @@ import { ficha, mapa, foco, nivelListo, nivelNum, prioridad, porqueDe } from './
 import { LECCIONES, leccion, NADA } from './lecciones-datos.js';
 import { tutora } from './tutoras.js';
 
+/** El banco de A1 y A2 (24 ejercicios por estructura): llega al entrar a practicar. Sin él se usan los 9 de la lección. */
+export let banco = null;
+export const cargarBanco = () => (banco ? Promise.resolve(true) : import('./ejercicios.js').then((m) => ((banco = m), true), () => false));
+/** Por qué está mal la opción que elegiste, o el porqué general del hueco. */
+export const porqueOpcion = (l, i, op) => ((banco && banco.completa(l).huecos[i].porques) || {})[op] || l.huecos[i].porque;
+
 export const PASOS = ['explicacion', 'frases', 'huecos', 'charla'];
 export const TURNOS_CHARLA = 3; // turnos tuyos en la mini charla (la primera pregunta de la tutora es local: 0 peticiones)
 
@@ -114,22 +120,6 @@ export function barajar(opciones, semilla) {
     [r[i], r[j]] = [r[j], r[i]];
   }
   return r;
-}
-
-/**
- * «Ya me lo sé»: las 5 preguntas de una lección. Cada intento empieza por otras (la lección tiene 5 huecos y 4 frases) y
- * ninguna frase sale dos veces: si saliera como hueco y como traducción, la primera daría la respuesta de la segunda.
- */
-export function preguntasDe(l, intento = 0) {
-  const gira = (lista, n) => [...lista.slice(n % lista.length), ...lista.slice(0, n % lista.length)];
-  const plana = (t) => t.toLowerCase().replace(/[^a-z' ]/g, '').trim();
-  // Primero las frases más cortas: tienen menos maneras de decirse.
-  const frases = gira(l.frases.map((x, i) => ({ id: `${l.id}:f${i}`, tema: l.id, tipo: 'frase', es: x.es, en: [x.en] })).sort((a, b) => a.en[0].length - b.en[0].length), intento * 2);
-  const todos = gira(l.huecos.map((x, i) => ({ id: `${l.id}:h${i}`, tema: l.id, tipo: 'hueco', t: x.t, opciones: x.opciones, pista: x.pista, completa: rellenar(x.t, x.opciones[0]) })), intento * 3);
-  const pares = frases.flatMap((a, i) => frases.slice(i + 1).map((b) => [a, b]));
-  const libres = (par) => todos.filter((x) => !par.some((f) => plana(f.en[0]) === plana(x.completa)));
-  const par = pares.find((p) => libres(p).length >= 3) || pares[0];
-  return [...[...libres(par), ...todos].slice(0, 3), ...par];
 }
 
 export const inicioCharla = (l, idTutora) => ({

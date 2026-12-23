@@ -8,7 +8,7 @@ import { db, guardar, norm, NIVELES } from './store.js';
 import { hoyLocal } from './util.js';
 import { INTERVALOS, sumarDias } from './frases.js';
 import { LECCIONES, leccion as datosLeccion, NADA } from './lecciones-datos.js';
-import { rellenar, barajar } from './lecciones.js';
+import { rellenar, barajar, banco } from './lecciones.js';
 import * as repaso from './repaso.js';
 import * as lista from './lista-palabras.js';
 import { palabras } from './repeticion.js';
@@ -52,8 +52,9 @@ export function dedazo(a, b) {
   return corta.slice(i) === larga.slice(i + 1);
 }
 
-/** {bien, dedazos: [[escrito, bueno]]}. Mayúsculas, puntos y contracciones no cuentan. */
+/** {bien, dedazos: [[escrito, bueno]]}. Mayúsculas, puntos y contracciones no cuentan. modelo: una frase o varias que valen. */
 export function comparar(escrito, modelo) {
+  if (Array.isArray(modelo)) return modelo.map((m) => comparar(escrito, m)).sort((a, b) => b.bien - a.bien || a.dedazos.length - b.dedazos.length)[0];
   const arreglado = String(escrito || '').replace(/[’‘`´]/g, "'").split(/(\s+)/).map((w) => (w.includes("'") ? w : conApostrofo(w))).join('');
   const a = enPalabras(arreglado);
   const b = enPalabras(modelo);
@@ -89,16 +90,18 @@ const tocaItem = (clave, hoy) => {
 function deTema(id, hoy, { audifonos = false } = {}) {
   const l = datosLeccion(id);
   if (!l) return [];
-  const out = [];
+  const { huecos, frases } = banco ? banco.completa(l) : l;
+  const hs = [];
+  const fs = [];
   const dia = new Date(`${hoy}T12:00:00`).getDate() + LECCIONES.indexOf(l) * l.frases.length;
-  l.huecos.forEach((hu, i) => {
+  huecos.forEach((hu, i) => {
     const clave = `${id}.h${i}`;
     if (!tocaItem(clave, hoy)) return;
     const buena = hu.opciones[0];
     const escribible = paso(clave) >= 1 && buena !== NADA && !/^'/.test(buena);
-    out.push({ tipo: 'hueco', clave, tema: id, t: hu.t, buena, opciones: barajar(hu.opciones, clave + hoy), completa: rellenar(hu.t, buena), porque: hu.porque, pista: hu.pista, modo: escribible ? 'escribir' : 'elegir', paso: paso(clave), seg: escribible ? 18 : 14 });
+    hs.push({ tipo: 'hueco', clave, tema: id, t: hu.t, buena, opciones: barajar(hu.opciones, clave + hoy), completa: rellenar(hu.t, buena), porque: hu.porque, porques: hu.porques, pista: hu.pista, modo: escribible ? 'escribir' : 'elegir', paso: paso(clave), seg: escribible ? 18 : 14 });
   });
-  l.frases.forEach((f, i) => {
+  frases.forEach((f, i) => {
     const clave = `${id}.f${i}`;
     if (!tocaItem(clave, hoy)) return;
     const p = paso(clave);
@@ -107,8 +110,11 @@ function deTema(id, hoy, { audifonos = false } = {}) {
     const compara = p === 1 && !cierra;
     const modo = cierra || p >= 2 ? 'escribir' : compara ? formaDeVuelta(dia + i) : 'fichas';
     const oir = audifonos && !cierra && !compara && p >= 1 && (i + new Date(`${hoy}T12:00:00`).getDate()) % 2 === 0;
-    out.push({ tipo: oir ? 'dictado' : 'frase', clave, tema: id, en: f.en, es: f.es, modo, compara, fichas: fichas(f.en, l.huecos.flatMap((x) => x.opciones.slice(1)), clave + hoy), porque: l.ojo, paso: p, seg: modo === 'escribir' ? 30 : 22 });
+    fs.push({ tipo: oir ? 'dictado' : 'frase', clave, tema: id, en: f.en, es: f.es, vale: f.vale, pista: f.pista, modo, compara, fichas: fichas(f.en, l.huecos.flatMap((x) => x.opciones.slice(1)), clave + hoy), porque: l.ojo, paso: p, seg: modo === 'escribir' ? 30 : 22 });
   });
+  // De 5 huecos y 4 frases en 5 y 4: así no pasas media sesión solo eligiendo.
+  const out = [];
+  while (hs.length || fs.length) out.push(...hs.splice(0, 5), ...fs.splice(0, 4));
   return out;
 }
 

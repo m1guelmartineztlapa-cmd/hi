@@ -3,7 +3,7 @@
 // No suena nada, salvo que digas que traes audífonos. El tiempo cuenta para la meta, la racha y la rutina.
 // Peticiones a Gemini: como mucho 2 por sesión (una lectura a tu medida y corregir lo que escribes). Sin conexión también funciona.
 import { h, hoyLocal } from '../util.js';
-import { db, guardar, guardarSesion, actualizarSesion, registrarError, registrarVocabulario, modoDemo } from '../store.js';
+import { db, guardar, guardarSesion, actualizarSesion, registrarError, registrarVocabulario, modoDemo, norm } from '../store.js';
 import { segundosContados } from '../practica.js';
 import * as cerebro from '../silencio.js';
 import * as gemini from '../gemini.js';
@@ -15,7 +15,7 @@ import { cuantoEspanol, porQue, explicacion, veredicto, siguiente } from '../exp
 import { quieto, RESORTE, SUAVE } from '../movimiento.js';
 import { hoyEnMeta, segmentos } from '../componentes.js';
 import { leccion as datosLeccion } from '../lecciones-datos.js';
-import { barajar } from '../lecciones.js';
+import { barajar, cargarBanco } from '../lecciones.js';
 import { tutora } from '../tutoras.js';
 import { comenta } from '../anfitriona.js';
 import { icono, macizo } from '../iconos.js';
@@ -59,6 +59,7 @@ export function silencio(tema = '') {
   );
   portada();
   cerebro.cargarLecturas();
+  cargarBanco();
   if (!cargada()) {
     const yo = x;
     cargarLista().then((ok) => ok && x === yo && !x.ses && portada()); // las palabras nuevas entran en el plan
@@ -316,16 +317,18 @@ function hueco(e) {
   const [a, b] = e.t.split('___');
   const frase = h('p', { class: 'frase-hueco', lang: 'en' }, a, h('span', { class: 'hueco', 'aria-label': 'hueco' }, '____'), b || '');
   const tarjeta = h('div', { class: 'tarjeta tarjeta-hueco' }, etiqueta(e, nombreTema(e)), frase, e.pista && h('small', { class: 'suave' }, `(${e.pista})`));
-  const fin = (bien, puesta, nota) => {
+  const fin = (bien, puesta, nota, op) => {
+    const es = (!bien && (e.porques || {})[op]) || porQue(e).es; // al fallar, qué tiene de malo justo la que elegiste
     frase.replaceChildren(e.completa);
     frase.classList.add(bien ? 'bien' : 'mal');
-    if (!bien && puesta) registrarError({ categoria: `lección «${datosLeccion(e.tema).titulo}»`, dijiste: puesta, mejor: e.completa, por_que: e.porque, importancia: 'media' });
-    cerrar(e, bien, { completa: e.completa, nota });
+    if (!bien && puesta) registrarError({ categoria: `lección «${datosLeccion(e.tema).titulo}»`, dijiste: puesta, mejor: e.completa, por_que: es, importancia: 'media' });
+    cerrar(e, bien, { completa: e.completa, nota, es });
   };
-  if (e.modo === 'elegir') return [tarjeta, opciones(e.opciones, e.buena, (op, bien) => fin(bien, bien ? '' : e.t.replace(/\s*___/, op === '(nada)' ? '' : /^'/.test(op) ? op : ` ${op}`).trim())), pieVacio()];
+  if (e.modo === 'elegir') return [tarjeta, opciones(e.opciones, e.buena, (op, bien) => fin(bien, bien ? '' : e.t.replace(/\s*___/, op === '(nada)' ? '' : /^'/.test(op) ? op : ` ${op}`).trim(), '', op)), pieVacio()];
   const c = campoEscribir((t) => {
-    const r = cerebro.comparar(t, e.buena);
-    fin(r.bien, '', notaDedazo(r));
+    const op = e.opciones.find((o) => norm(o) === norm(t));
+    const r = op && op !== e.buena ? { bien: false, dedazos: [] } : cerebro.comparar(t, e.buena); // «thirst» no es un dedazo de «thirsty»
+    fin(r.bien, '', notaDedazo(r), op);
   }, { corto: true, marcador: 'La palabra que falta…' });
   return [tarjeta, c.form, pieVacio(...c.controles)];
 }
@@ -347,10 +350,11 @@ function frase(e) {
     'div',
     { class: 'tarjeta sil-tarjeta' },
     etiqueta(e, propio ? 'Esto lo dijiste tú. ¿Cómo va bien?' : nombreTema(e)),
-    propio ? h('p', { class: 'sil-pide tachado', lang: 'en' }, e.dijiste) : h('p', { class: 'sil-pide' }, e.es)
+    propio ? h('p', { class: 'sil-pide tachado', lang: 'en' }, e.dijiste) : h('p', { class: 'sil-pide' }, e.es),
+    e.pista && !propio && h('small', { class: 'suave' }, `(${e.pista})`)
   );
   const revisar = (t) => {
-    const r = cerebro.comparar(t, e.en);
+    const r = cerebro.comparar(t, e.vale || e.en);
     const nota = r.bien ? notaDedazo(r) : t ? h('span', {}, 'Escribiste: ', h('span', { lang: 'en' }, t)) : '';
     cerrar(e, r.bien, { completa: e.en, nota, mismaIdea: !!t && e.modo === 'escribir' });
   };

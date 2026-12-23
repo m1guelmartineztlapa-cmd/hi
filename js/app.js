@@ -26,7 +26,7 @@ import { alMostrar, moverPastilla, pantallaEncendida } from './movimiento.js';
 import './hojas.js'; // fase 3B: cerrar las hojas deslizando hacia abajo
 
 /** Pantallas que solo se descargan al abrirlas (las pruebas llevan su banco de preguntas). */
-const alAbrir = (cargar, pinta) => (param) => {
+export const alAbrir = (cargar, pinta) => (param) => {
   const caja = h('section', { class: 'pantalla' });
   cargar().then(
     (m) => caja.isConnected && caja.replaceWith(pinta(m, param)),

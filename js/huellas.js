@@ -14,9 +14,9 @@ const EMO = '(?:bor|excit|interest|tir|surpris|scar|confus|relax|disappoint|frus
 
 const R = {
   'a1-01': '\\bi am (?!an? |the |not |from |so |very |[a-z]+ing\\b|\\d)[a-z]+|\\bmy name is\\b|\\bwhat is your name\\b|\\bnice to meet you\\b',
-  'a1-02': '\\b(?:am|is|are) \\d+\\b|\\bhow old (?:is|are)\\b',
+  'a1-02': '\\b(?:am|is|are) (?:not )?\\d+\\b|\\bhow old (?:is|are)\\b',
   'a1-03': '\\b(?:am|is|are) an? [a-z]+',
-  'a1-04': '\\b(?:am|is|are) (?:not )?from\\b|\\bwhere (?:am|is|are) [a-z]+(?: [a-z]+)? from\\b',
+  'a1-04': '\\b(?:am|is|are) (?:not )?from\\b|\\b(?:is|are) (?:you|he|she|they|(?:your|his|her) [a-z]+) from\\b|\\bwhere (?:am|is|are) [a-z]+(?: [a-z]+)? from\\b',
   'a1-05': '\\b(?:is|are|am) (?:i|you|he|she|it|we|they|your|my|his|her|the|this|that)\\b|\\b(?:yes|no) (?:i|he|she|it|we|they) (?:am|is|are)\\b',
   'a1-06': '\\b(?:am|is|are) not\\b',
   'a1-07': '\\b(?:my|your|his|her|our|their) [a-z]+|\\b(?:this|that) is\\b',
