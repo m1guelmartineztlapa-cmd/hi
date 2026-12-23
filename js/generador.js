@@ -18,7 +18,7 @@ import { pedir } from './gemini.js';
 import * as diag from './diag.js';
 
 /** ¿Está encendido? Solo si la muestra leída a mano llegó a 95 buenos de 100 (plan/capturas-hi/fase-7c/muestra-generador.json). */
-export const ACTIVO = true; // 98 de 102 el 2026-12-23. Medido sobre todo en A1 y A2; en B1, 8 ejercicios, y en B2, ninguno
+export const ACTIVO = true; // 98 de 102 el 2026-12-23. Medido sobre todo en A1 y A2; en B1, 8 ejercicios; en B2, ninguno: por eso ahí no se usa
 export const DE_FONDO = 3; // peticiones de fondo al día, entre todas
 const MIAS = 2; // las que gasta una tanda
 export const HUECOS = 8;
@@ -50,6 +50,8 @@ export function pedirTurno(quien, hoy = hoyLocal(), activo = ACTIVO) {
 
 // ---------- Lo guardado ----------
 const diasEntre = (f, hoy) => (f ? Math.round((new Date(`${hoy}T12:00:00`) - new Date(`${f}T12:00:00`)) / 864e5) : 99);
+/** En B2 no se midió ningún ejercicio: ahí se practica solo con los de la app. */
+const medido = (id) => !!leccion(id) && leccion(id).nivel !== 'B2';
 const datos = () => {
   const d = db();
   const g = (d.generador = d.generador && typeof d.generador === 'object' ? d.generador : {});
@@ -75,7 +77,7 @@ export function encargo(hoy = hoyLocal()) {
   const f = foco(hoy).id;
   const nivel = (d.perfil && d.perfil.nivel) || 'A1';
   const err = erroresPorTema();
-  const otros = Object.entries(err).filter(([id, e]) => id !== f && leccion(id) && diasEntre(e.ultima, hoy) <= 21).sort((a, b) => b[1].ultima.localeCompare(a[1].ultima) || b[1].veces - a[1].veces).slice(0, 2).map(([id]) => id);
+  const otros = Object.entries(err).filter(([id, e]) => id !== f && medido(id) && diasEntre(e.ultima, hoy) <= 21).sort((a, b) => b[1].ultima.localeCompare(a[1].ultima) || b[1].veces - a[1].veces).slice(0, 2).map(([id]) => id);
   const reparte = (n) => Array.from({ length: n }, (_, i) => (otros.length && i % 5 >= 3 ? otros[Math.floor(i / 5) % otros.length] : f));
   const gustos = [...((d.aprendizaje || {}).temas || []).map((t) => t.tema), ...((d.perfil || {}).intereses || [])].filter(Boolean);
   const lugares = barajar([...SITUACIONES, ...gustos.slice(0, 6)], `lugar ${hoy}`);
@@ -348,6 +350,7 @@ export async function tanda({ hoy = hoyLocal(), activo = ACTIVO } = {}) {
   try {
     await cargarLista();
     if (!g.crudos) {
+      if (!medido(foco(hoy).id)) return 0;
       const enc = encargo(hoy);
       if (!pedirTurno('generador', hoy, activo)) return 0;
       Object.assign(g, { dia: hoy, crudos: null });
