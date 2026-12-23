@@ -399,7 +399,7 @@ function temaSabe() {
               }, 'Olvidar')
             )
           )
-        : [h('li', { class: 'suave' }, 'Todavía nada: tu tutora aprende cómo aprendes al terminar cada sesión.')])
+        : [h('li', { class: 'suave' }, 'Cómo te conviene que te explique lo va descubriendo al terminar cada charla.')])
     );
   };
   pintar();

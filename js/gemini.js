@@ -19,7 +19,6 @@ import * as frases from './frases.js';
 import * as demo from './demo.js';
 import * as diag from './diag.js';
 import * as peldano from './peldano.js';
-import { revisarCorreccion } from './correcciones.js';
 
 /**
  * Modelos probados. El elegido (MODELO) sale de la comparación con medidas reales
@@ -563,10 +562,13 @@ export async function pedir(body, { onEspera, onTexto, senal, limite, sinReinten
 
 /** Fase 1.5: corrección con los campos nuevos; «mejor» y «por_que» se mantienen para el resto de la app. */
 export const NIVELES_CORRECCION = ['almost', 'not_quite', 'se_dice'];
+const soloLetras = (t) => String(t).toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
 export function normCorreccion(c) {
   if (!c || typeof c !== 'object') return null;
   const modelo = String(c.modelo || c.mejor || '').trim();
   if (!modelo) return null;
+  // Fase 7D: si solo cambian mayúsculas, comas o apóstrofos («Im tired»), hablando no hay error: no se corrige ni se guarda.
+  if (c.dijiste && soloLetras(c.dijiste) === soloLetras(modelo)) return null;
   const porque = String(c.porque_es || c.por_que || '').trim();
   return { ...c, dijiste: String(c.dijiste || ''), modelo, mejor: modelo, porque_es: porque, por_que: porque, pista: String(c.pista || '').trim(), nivel: NIVELES_CORRECCION.includes(c.nivel) ? c.nivel : 'not_quite' };
 }
@@ -611,6 +613,8 @@ export function normalizarTurno(r) {
 
 /** Pide un turno (o la apertura) en streaming; onFrase recibe cada frase de Eva al llegar. */
 async function pedirTurno(body, opc = {}) {
+  // Las reglas fijas llegan con el primer turno (no pesan al abrir la app). Si no se pudieran leer, decide Gemini solo.
+  const revisar = opc.alumno ? await import('./correcciones.js').then((m) => m.revisarCorreccion, () => null) : null;
   const t0 = performance.now();
   let tPrimera = null;
   const fr = new Fraseador((f) => {
@@ -624,7 +628,7 @@ async function pedirTurno(body, opc = {}) {
     if (cabeceraDada) return;
     cabeceraDada = true;
     // Fase 3A: reglas fijas en el teléfono para los errores cuyo arreglo es siempre el mismo (edad con «have»…).
-    if (c && !c.aclaracion && opc.alumno) c = { ...c, correccion: revisarCorreccion(c.correccion, opc.alumno) };
+    if (c && !c.aclaracion && revisar) c = { ...c, correccion: revisar(c.correccion, opc.alumno) };
     opc.onCabecera && opc.onCabecera(c);
   };
   const onTexto = (t) => {
@@ -645,7 +649,7 @@ async function pedirTurno(body, opc = {}) {
     throw new ErrorGemini('invalida', MENSAJES.invalida);
   }
   const r = normalizarTurno(leido.datos);
-  if (!r.aclaracion && opc.alumno) r.correccion = revisarCorreccion(r.correccion, opc.alumno);
+  if (!r.aclaracion && revisar) r.correccion = revisar(r.correccion, opc.alumno);
   darCabecera({ aclaracion: r.aclaracion, correccion: r.correccion, broma: r.broma, reto: r.reto });
   fr.actualizar(texto, true); // por si quedó la última frase sin entregar
   r._medidas = {
