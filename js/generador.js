@@ -228,6 +228,8 @@ const parecida = (a, b) => {
 };
 
 /** Pasa por las reglas lo que contestó Gemini. Devuelve los que valen y por qué se cae cada uno de los demás. */
+/** A Gemini se le cuela alguna palabra en portugués («Depois de «didn't»…»). Lo que va entre «» es inglés y no cuenta. */
+const otroIdioma = (q) => /[ãõçêôâà]|(?:^|\s)(?:depois|você|com|em|um|uma|muito|quando|sem|isso|também|então|já|é|são|ele|ela|seu|sua)(?=[\s,.;:]|$)/i.test(q.replace(/«[^»]*»/g, '«»'));
 export function filtro1(r, enc) {
   const g = datos();
   const mias = new Set((db().vocabulario || []).flatMap((v) => (v && v.en ? norm(v.en).split(' ') : [])));
@@ -257,11 +259,13 @@ export function filtro1(r, enc) {
       const pq = [texto(x.porque1), texto(x.porque2)].map((q) => (/[.!?]$/.test(q) ? q : `${q}.`));
       if (pq.some((q) => cuantas(q) < 3 || cuantas(q) > 16) || pq[0] === pq[1]) return 'explicación corta, larga o repetida';
       if (pq.some((q) => /\b(?:the|is not|because|option|sentence|wrong)\b(?![^«]*»)/i.test(q))) return 'explicación en inglés';
+      if (pq.some(otroIdioma)) return 'explicación en otro idioma';
       en = rellenar(t, op[0]);
       Object.assign(e, { t, opciones: op, porques: pq });
     } else {
       e.es = texto(x.es);
       if (cuantas(e.es) < 2 || cuantas(e.es) > 12) return 'español corto o largo';
+      if (otroIdioma(e.es)) return 'español en otro idioma';
     }
     if (/[_()[\]*/]/.test(en) || !/[.?!]$/.test(en) || !/^[A-Z"']/.test(en)) return 'mal escrita';
     if (cuantas(en) < 3 || cuantas(en) > 16) return 'corta o larga';
