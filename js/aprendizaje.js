@@ -198,6 +198,17 @@ export function bloqueFoco() {
   return `- FOCUS OF TODAY: the student needs to SAY sentences like ${l.frases.slice(0, 3).map((x) => `"${x.en}"`).join(', ')} (${l.estructura}).${e} Create the occasion: most of your questions (at least 2 of every 3) must be ones whose natural answer needs that structure. How: ${l.charla.pide} Fit it to what you are talking about and vary the question. Before you write a question, imagine their shortest natural answer: if it would be correct WITHOUT that structure, ask something else (at most 1 of every 3 questions may be free). Never name the structure, never quiz, never ask them to "use" or "practice" it.`;
 }
 
+/**
+ * Recordatorio del foco para una respuesta concreta (n = las que lleva dichas la tutora): 2 de cada 3. Medido con Gemini real:
+ * solo con el bloque de arriba, a partir de la tercera pregunta se le olvidaba.
+ */
+export function recordarFoco(n) {
+  if (n % 3 === 0) return null;
+  const l = leccion(foco().id);
+  const e = l.frases[n % l.frases.length];
+  return `Your question this turn must be one whose natural answer is a sentence like "${sinPunto(e.en)}" (${l.estructura}), about what you are talking about and in their own words. If they answered something like it, go one step further. Do not mention this.`;
+}
+
 /** Bloque en inglés para el prompt de sistema. Máx. ~500 tokens. conFoco: false en la mini charla de una lección (ahí manda la lección). */
 export function bloquePrompt({ conFoco = true } = {}) {
   const a = db().aprendizaje || aprendizajeVacio();

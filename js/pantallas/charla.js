@@ -9,7 +9,7 @@
 // - Eva muestra emociones y «escucha» (asiente con el nivel del micrófono) mientras hablas.
 import { h, aviso, hoyLocal } from '../util.js';
 import { escenario } from '../datos.js';
-import { db, guardar, registrarError, registrarVocabulario, registrarPronunciacion, guardarSesion, actualizarSesion, registrarNivelSesion, NIVELES } from '../store.js';
+import { db, guardar, registrarError, registrarVocabulario, registrarPronunciacion, guardarSesion, actualizarSesion, NIVELES } from '../store.js';
 import * as gemini from '../gemini.js';
 import * as grab from '../grabadora.js';
 import * as voz from '../voz.js';
@@ -1292,10 +1292,9 @@ async function terminar() {
   const vistas = apuntarCharla(yo, res.estructuras);
   if (vistas.length) diag.registrar(`ficha: ${vistas.map((v) => `${v.id} ${v.bien ? 'bien' : 'mal'} («${v.frase}»)`).join('; ')}`);
   actualizarAprendizaje(yo, res);
-  const nivel = registrarNivelSesion(res.nivel_sesion, yo.hablados);
-  ultimoResumen = { ...registro, fluidezAnterior: anterior ? anterior.fluidez : null, correcciones: yo.correcciones, subida: nivel.subio ? { ...nivel, motivo: res.motivo } : null, peldano: pel };
+  ultimoResumen = { ...registro, fluidezAnterior: anterior ? anterior.fluidez : null, correcciones: yo.correcciones, peldano: pel };
   salirDeCharla();
-  ir(nivel.subio ? '#/nivel' : '#/resumen', { reemplazar: true });
+  ir('#/resumen', { reemplazar: true });
 }
 
 // ---------- Fase 2B: «Más español, por favor» ----------

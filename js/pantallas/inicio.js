@@ -11,6 +11,7 @@ import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js'
 import { icono, macizo } from '../iconos.js';
 import { estadoHoy } from '../rutina.js';
 import { foco } from '../alumno.js';
+import { comprobado, ofrecerUbicacion, posponerUbicacion, estadoExamen, pruebas } from '../nivel.js';
 import { escenario } from '../datos.js';
 import { carrusel, entrarDeLado } from '../movimiento.js';
 import { fraseInicio } from '../anfitriona.js';
@@ -28,6 +29,28 @@ function lineaFoco() {
   return h('p', { class: 'foco-hoy', id: 'foco-hoy', dataset: { id: f.id } }, 'Hoy: ', h('strong', {}, f.nombre), `. ${f.porqueCorto}`);
 }
 
+/** Una tarjeta fina arriba: qué es, un botón y, si se puede dejar para otro día, «Luego». */
+function avisoFino({ id, titulo, detalle, boton, alTocar, alPosponer }) {
+  const caja = h(
+    'div',
+    { class: 'tarjeta aviso-respaldo aviso-nivel', id },
+    h('p', {}, h('strong', {}, titulo), h('small', {}, detalle)),
+    h('div', { class: 'fila' }, h('button', { type: 'button', class: 'btn btn-principal btn-chico', id: `${id}-ir`, onclick: alTocar }, boton), alPosponer && h('button', { type: 'button', class: 'btn btn-secundario btn-chico', id: `${id}-luego`, onclick: () => (alPosponer(), caja.remove()) }, 'Luego'))
+  );
+  return caja;
+}
+
+/** Fase 7B: la prueba de ubicación hasta que la hagas, o el examen cuando se abre o te falta la parte hablada. */
+function avisoNivel() {
+  const e = estadoExamen();
+  const examen = { titulo: `Examen de ${e.nivel}`, alTocar: () => ir('#/examen') };
+  if (e.estado === 'hablado') return avisoFino({ ...examen, id: 'aviso-examen', detalle: `Te falta hablar. Hasta el ${fechaLarga(e.vence)}.`, boton: 'Terminar' });
+  if (e.estado === 'amedias') return avisoFino({ ...examen, id: 'aviso-examen', detalle: 'Lo tienes a medias.', boton: 'Seguir' });
+  if (ofrecerUbicacion()) return avisoFino({ id: 'aviso-ubicacion', titulo: `${db().perfil.nivel || 'A1'}, sin comprobar`, detalle: pruebas().aMedias ? 'Tienes la prueba a medias.' : '10 minutos para saber tu nivel.', boton: pruebas().aMedias ? 'Seguir' : 'Empezar', alTocar: () => ir('#/ubicacion'), alPosponer: posponerUbicacion });
+  if (e.estado === 'abierto' && !(pruebas().pospuesta > hoyLocal())) return avisoFino({ ...examen, id: 'aviso-examen', detalle: 'Ya está abierto: unos 12 minutos.', boton: 'Empezar', alPosponer: posponerUbicacion });
+  return null;
+}
+
 export function inicio() {
   const nombre = apodo();
   setTimeout(() => prepararRepaso(pendientes().slice(0, 6)), 1500); // el repaso de hoy suena al primer toque
@@ -38,11 +61,12 @@ export function inicio() {
       'header',
       { class: 'cabeza' },
       h('p', { class: 'cabeza-fecha' }, fechaLarga(hoyLocal()), modoDemo() && h('span', { class: 'etiqueta-demo' }, 'Demo')),
-      h('button', { type: 'button', class: 'cabeza-nivel', id: 'nivel-pill', onclick: () => ir('#/progreso'), 'aria-label': `Tu nivel: ${db().perfil.nivel || 'A1'}. Ver progreso` }, db().perfil.nivel || 'A1'),
+      h('button', { type: 'button', class: 'cabeza-nivel', id: 'nivel-pill', onclick: () => ir('#/progreso'), 'aria-label': `Tu nivel: ${db().perfil.nivel || 'A1'}${comprobado() ? '' : ', sin comprobar'}. Ver progreso` }, db().perfil.nivel || 'A1'),
       h('h1', { class: 'titulo-grande' }, `${saludo()}${nombre ? `, ${nombre}` : ''}`),
       lineaFoco()
     ),
     tarjetaApodo(),
+    avisoNivel(),
     heroeTutora(),
     tarjetaRutina(),
     avisoRespaldo()

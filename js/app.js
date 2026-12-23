@@ -6,7 +6,7 @@ import * as onb from './pantallas/onboarding.js';
 import { inicio } from './pantallas/inicio.js';
 import { hablar } from './pantallas/hablar.js';
 import { charla, salirDeCharla, charlaOcupada } from './pantallas/charla.js';
-import { resumen, nivelSubido } from './pantallas/resumen.js';
+import { resumen } from './pantallas/resumen.js';
 import { perfil } from './pantallas/perfil.js';
 import { reto, salirDelReto } from './pantallas/reto.js';
 import { repaso, salirDelRepaso } from './pantallas/repaso.js';
@@ -25,6 +25,17 @@ import { aviso } from './util.js';
 import { alMostrar, moverPastilla, pantallaEncendida } from './movimiento.js';
 import './hojas.js'; // fase 3B: cerrar las hojas deslizando hacia abajo
 
+/** Pantallas que solo se descargan al abrirlas (las pruebas llevan su banco de preguntas). */
+const alAbrir = (cargar, pinta) => (param) => {
+  const caja = h('section', { class: 'pantalla' });
+  cargar().then(
+    (m) => caja.isConnected && caja.replaceWith(pinta(m, param)),
+    () => caja.replaceChildren(h('h1', { class: 'titulo-grande' }, 'No se pudo abrir'), h('p', { class: 'suave' }, 'Falta descargar esta pantalla. Revisa tu internet y vuelve a entrar.'), h('button', { type: 'button', class: 'btn btn-principal btn-ancho', onclick: () => ir('#/inicio') }, 'Volver al inicio'))
+  );
+  return caja;
+};
+let salirDelExamen = () => {};
+
 const RUTAS = {
   bienvenida: { pinta: onb.bienvenida },
   cuestionario: { pinta: (n) => onb.cuestionario(n) },
@@ -34,7 +45,8 @@ const RUTAS = {
   hablar: { pinta: (cat) => hablar(cat), pestana: 'hablar', listo: true },
   charla: { pinta: (id) => charla(id), listo: true },
   resumen: { pinta: resumen, listo: true },
-  nivel: { pinta: nivelSubido, listo: true },
+  ubicacion: { pinta: alAbrir(() => import('./pantallas/ubicacion.js'), (m) => m.ubicacion()), listo: true }, // fase 7B
+  examen: { pinta: alAbrir(() => import('./pantallas/examen.js'), (m) => ((salirDelExamen = m.salirDelExamen), m.examen())), listo: true },
   silencio: { pinta: (tema) => silencio(tema), listo: true }, // práctica sin hablar
   perfil: { pinta: (sub) => perfil(sub), pestana: 'perfil', listo: true },
   reto: { pinta: reto, listo: true }, // fase 1.7
@@ -70,6 +82,7 @@ function pintar() {
   if (nombre !== 'repaso') salirDelRepaso();
   if (nombre !== 'leccion') salirDeLeccion();
   if (nombre !== 'silencio') salirDelSilencio();
+  if (nombre !== 'examen') salirDelExamen();
   if (nombre !== 'silencio' && nombre !== 'charla') voz.enmudecer(false); // fuera de la práctica callada, la voz vuelve
   document.querySelector('.hoja-fondo')?.remove(); // una hoja abierta no sobrevive al cambio de pantalla
   // Fase 2A: el tiempo de práctica solo corre en charla, reto (con «Dila tú»), repaso y (3A) lecciones.
@@ -142,7 +155,7 @@ pestanas.append(
   ].map(([id, txt]) => h('a', { href: `#/${id}`, dataset: { pestana: id } }, icono(id, 'pestana-icono'), h('span', {}, txt)))
 );
 
-const PRACTICAS = ['charla', 'reto', 'repaso', 'leccion', 'silencio'];
+const PRACTICAS = ['charla', 'reto', 'repaso', 'leccion', 'silencio', 'ubicacion', 'examen'];
 practica.registrarOcupado(() => charlaOcupada() || micro.estado() !== 'libre' || !!(leccionActual() && leccionActual().ocupado));
 practica.registrarAMedias(silencioAMedias);
 practica.registrarCelebracion(() => {

@@ -1,8 +1,8 @@
 // Resumen al cerrar la sesión: logros, errores (con Quick Fix si eligió «al final») y palabras nuevas.
 import { h } from '../util.js';
-import { rachaActual, progresoNivel, norm } from '../store.js';
+import { rachaActual, norm } from '../store.js';
+import { textoNivel } from '../nivel.js';
 import * as peldano from '../peldano.js';
-import { crearAvatar } from '../avatar.js';
 import { escenario } from '../datos.js';
 import { ultimoResumen } from './charla.js';
 import { ir } from '../app.js';
@@ -12,7 +12,6 @@ import { hoyEnMeta } from '../componentes.js';
 import * as voz from '../voz.js';
 import { icono, macizo } from '../iconos.js';
 import { comenta, fraseResumen } from '../anfitriona.js';
-import { tutora } from '../tutoras.js';
 
 export function resumen() {
   const r = ultimoResumen;
@@ -56,9 +55,8 @@ export function resumen() {
   );
 }
 
-/** «Nivel A1 · hacia A2: 2/3 sesiones» */
+/** Tu nivel (comprobado o no) y tu peldaño de español. */
 export function lineaProgreso() {
-  const p = progresoNivel();
   // Fase 2B: el peldaño de español va aparte del nivel (si sube, lo anuncia la tutora en la siguiente charla).
   const e = peldano.estado();
   const r = ultimoResumen && ultimoResumen.peldano;
@@ -67,27 +65,7 @@ export function lineaProgreso() {
     : e.actual >= peldano.TOTAL
       ? `Peldaño de español ${e.actual} de ${peldano.TOTAL}: todo en inglés.`
       : `Peldaño de español ${e.actual} de ${peldano.TOTAL} · charlas buenas seguidas: ${e.buenas || 0}/${peldano.BUENAS_PARA_SUBIR}${r && r.cuenta && !r.buena ? ' (esta no contó como buena)' : ''}`;
-  return h('div', {}, h('p', { class: 'progreso-nivel' }, p.siguiente ? `Nivel ${p.nivel} · hacia ${p.siguiente}: ${p.n}/${p.meta} sesiones` : `Nivel ${p.nivel} · nivel máximo de la app`), h('p', { class: 'progreso-nivel', id: 'peldano-resumen' }, pel));
-}
-
-/** Pantalla de celebración al subir de nivel. */
-export function nivelSubido() {
-  const r = ultimoResumen;
-  if (!r || !r.subida) return ir('#/inicio');
-  const eva = crearAvatar('escena', tutora().ID);
-  eva.emocion('celebrando');
-  setTimeout(() => eva.estado('hablando'), 300);
-  setTimeout(() => eva.estado('reposo'), 1800);
-  return h(
-    'section',
-    { class: 'pantalla centrada celebracion', id: 'celebracion' },
-    h('div', { class: 'confeti', 'aria-hidden': 'true' }, icono('medalla')),
-    eva.el,
-    h('h1', {}, `¡Subiste a ${r.subida.a}!`),
-    h('p', { class: 'suave' }, `Tres sesiones seguidas hablando a nivel ${r.subida.a}. Desde ahora ${tutora().NOMBRE} te hablará un poco más avanzado.`),
-    r.subida.motivo && h('p', { class: 'nota' }, r.subida.motivo),
-    h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/resumen') }, 'Ver el resumen')
-  );
+  return h('div', {}, h('p', { class: 'progreso-nivel' }, `Tu nivel: ${textoNivel()}. Sube con el examen, no con las charlas.`), h('p', { class: 'progreso-nivel', id: 'peldano-resumen' }, pel));
 }
 
 /** Fase 1.3: frases nuevas y repasadas, y cuáles salieron bien. */

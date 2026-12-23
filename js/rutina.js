@@ -102,7 +102,7 @@ export function estadoHoy(hoy = hoyLocal()) {
       seg.practica += s.segundos || 0; // practicaste justo el foco de hoy
       continue;
     }
-    if (s.tipo === 'silencio') {
+    if (s.tipo === 'silencio' || s.tipo === 'examen') { // la ubicación y el examen también cuentan para tu día
       callados += s.segundos || 0;
       continue;
     }

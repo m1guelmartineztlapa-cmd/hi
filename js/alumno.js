@@ -361,7 +361,7 @@ function conPorque(a, hoy) {
   const x = estadoUno(a.id, hoy);
   const sin = diasEntre(x.ultimo, hoy);
   const porque =
-    a.motivo === 'examen' ? 'Te falló en el examen.'
+    a.motivo === 'examen' ? 'Para tu próximo examen.'
     : x.vivo && x.estado !== 'dominada' ? `Lo fallaste ${x.veces} ${x.veces === 1 ? 'vez' : 'veces'}.`
     : x.estado === 'cuesta' ? `Aciertas ${x.bien} de cada ${x.total}.`
     : x.estado === 'dominada' ? (x.ultimo && sin >= DIAS_OLVIDO ? `Llevas ${sin} días sin practicarlo.` : 'Ya lo escribes bien. Falta decirlo.')

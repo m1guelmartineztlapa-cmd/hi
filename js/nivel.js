@@ -1,0 +1,102 @@
+// Fase 7B: tu nivel, comprobado con pruebas. Aquí está lo que se guarda, qué falta para abrir el examen y en qué estado va.
+// Las preguntas y las notas están en pruebas.js, que solo se carga al abrir una prueba. Lo guardado:
+// db().pruebas = {
+//   comprobado: { nivel, fecha, como: 'ubicacion' | 'examen' } | null,   // el nivel más alto que has demostrado
+//   vistas: { 'a1-01:h': fecha }, lecturas: [ids], habladas: [ids],      // para no repetir preguntas
+//   ubicacion: { fecha, nivel | null, total, bien, huecos: [ids] } | null, pospuesta: fecha | null,
+//   examenes: [{ nivel, fecha, escrito, lectura, hablado, total, aprobado, motivo, fallos: [ids] }],
+//   curso: el examen a medias | null, aMedias: la ubicación a medias | null
+// }
+// perfil.nivel es el nivel que estás trabajando: con A1 comprobado, trabajas A2. Nunca baja solo.
+import { db, guardar } from './store.js';
+import { hoyLocal } from './util.js';
+import { mapa, apuntar, nivelNum } from './alumno.js';
+
+export const DOMINADAS_PARA_ABRIR = 0.8;
+export const USADAS_PARA_ABRIR = 0.6;
+export const DIAS_REPETIR = 3;
+export const DIAS_HABLADO = 7;
+export const RUTA = ['A1', 'A2', 'B1', 'B2'];
+export const masDias = (f, n) => { const [a, m, d] = f.split('-').map(Number); return hoyLocal(new Date(a, m - 1, d + n)); };
+export const siguienteNivel = (n) => RUTA[RUTA.indexOf(n) + 1] || null;
+/** El nivel que trabajas, de A1 a B2. */
+export const nivelActual = () => RUTA[nivelNum() - 1];
+
+export function pruebas() {
+  const d = db();
+  const p = (d.pruebas = d.pruebas && typeof d.pruebas === 'object' ? d.pruebas : {});
+  for (const [k, v] of Object.entries({ comprobado: null, vistas: {}, lecturas: [], habladas: [], ubicacion: null, pospuesta: null, examenes: [], curso: null, aMedias: null })) if (p[k] === undefined) p[k] = v;
+  return p;
+}
+export const comprobado = () => pruebas().comprobado;
+
+/** ¿Hay que ofrecer la prueba de ubicación? Hasta hacerla (o aprobar un examen), salvo que la hayas pospuesto. */
+export function ofrecerUbicacion(hoy = hoyLocal()) {
+  const p = pruebas();
+  return !p.ubicacion && !p.comprobado && !(p.pospuesta && p.pospuesta > hoy);
+}
+export function posponerUbicacion(hoy = hoyLocal()) {
+  pruebas().pospuesta = masDias(hoy, 3);
+  guardar();
+}
+
+/** Cambia el nivel que trabajas. Hacia abajo, solo cuando lo pides tú («Practicar desde…»). */
+export function trabajar(nivel, como, hoy = hoyLocal()) {
+  const p = db().perfil;
+  if (p.nivel === nivel) return;
+  p.historialNivel = [...(p.historialNivel || []), { de: p.nivel || 'A1', a: nivel, fecha: hoy, como }];
+  p.nivel = nivel;
+  guardar();
+}
+
+/** Qué falta para abrir el examen del nivel que trabajas. */
+export function requisitos(m = mapa()) {
+  const nivel = nivelActual();
+  const de = m.filter((x) => x.nivel === nivel);
+  const dominadas = de.filter((x) => x.estado === 'dominada').length;
+  const usadas = de.filter((x) => x.usada).length;
+  const hacenDom = Math.ceil(de.length * DOMINADAS_PARA_ABRIR - 1e-9);
+  const hacenUsa = Math.ceil(de.length * USADAS_PARA_ABRIR - 1e-9);
+  return { nivel, total: de.length, dominadas, usadas, hacenDom, hacenUsa, cumple: dominadas >= hacenDom && usadas >= hacenUsa };
+}
+
+/** Estado del examen: 'aprobado' (solo B2, la meta final) | 'hablado' (falta esa parte) | 'amedias' | 'espera' | 'abierto' | 'cerrado'. */
+export function estadoExamen(hoy = hoyLocal()) {
+  const p = pruebas();
+  caducar(hoy);
+  const r = requisitos();
+  const ultimo = p.examenes.filter((x) => x.nivel === r.nivel).pop() || null;
+  const base = { ...r, ultimo };
+  const c = p.curso;
+  if (c && c.tipo === 'examen') return { ...base, nivel: c.nivel, estado: c.pendiente ? 'hablado' : 'amedias', vence: masDias(c.inicio, DIAS_HABLADO) };
+  if (p.comprobado && p.comprobado.nivel === 'B2' && p.comprobado.como === 'examen') return { ...base, estado: 'aprobado' };
+  if (ultimo && !ultimo.aprobado && ultimo.motivo !== 'caducado' && masDias(ultimo.fecha, DIAS_REPETIR) > hoy) return { ...base, estado: 'espera', desde: masDias(ultimo.fecha, DIAS_REPETIR) };
+  // Suspender no obliga a volver a reunir los requisitos: a los 3 días se abre otra vez con otras preguntas.
+  return { ...base, estado: r.cumple || (ultimo && !ultimo.aprobado) ? 'abierto' : 'cerrado' };
+}
+
+/** La parte hablada se guarda 7 días. Después el examen caduca: no cuenta como suspenso y lo contestado va a tu ficha. */
+export function caducar(hoy = hoyLocal()) {
+  const p = pruebas();
+  const c = p.curso;
+  if (!c || c.tipo !== 'examen' || masDias(c.inicio, DIAS_HABLADO) >= hoy) return false;
+  alaFicha(c, hoy);
+  p.examenes.push({ nivel: c.nivel, fecha: hoy, aprobado: false, motivo: 'caducado', fallos: [] });
+  p.curso = null;
+  guardar();
+  return true;
+}
+
+/** Lo contestado por escrito en el examen pasa a tu ficha (al cerrarlo, no antes). */
+export function alaFicha(c, hoy) {
+  for (const r of c.resp) apuntar(r.q.split(':')[0], 'escrito', r.bien, hoy);
+}
+
+/** Texto corto del nivel: «A1 comprobado · vas por A2», o «A2 · sin comprobar». */
+export function textoNivel() {
+  const c = comprobado();
+  const n = nivelActual();
+  if (!c) return `${n} · sin comprobar`;
+  if (c.nivel === 'B2') return 'B2 comprobado';
+  return c.nivel === n ? `${n} comprobado` : `${c.nivel} comprobado · vas por ${n}`;
+}

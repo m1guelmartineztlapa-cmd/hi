@@ -6,11 +6,12 @@
 // - Fluidez     = palabras por minuto al hablar (mediana, tope 100) − 10 por cada charla con pausas de 3 s o más.
 // - Comprensión = 100 × (1 − usos de «Traducir» ÷ respuestas de la tutora); «Más español» cuenta como 2 usos.
 //                 Solo con charlas de la 2B en adelante (antes no se contaba «Traducir»).
-import { db, NIVELES, progresoNivel } from './store.js';
+import { db, NIVELES } from './store.js';
 import { h } from './util.js';
 import * as peldano from './peldano.js';
-import { segmentos } from './componentes.js';
+import { segmentos, fechaLarga } from './componentes.js';
 import { macizo } from './iconos.js';
+import { nivelActual, textoNivel, comprobado, pruebas, estadoExamen } from './nivel.js';
 
 export const CHARLAS_MIN = 3;
 const recorte = (x) => Math.max(0, Math.min(100, Math.round(x)));
@@ -70,7 +71,7 @@ export function calcular(d = db()) {
   return { ...base, pocos: false, barras, mediana, motivo: ultimaCon ? ultimaCon.resumen.motivo : '', falta: queFalta(pel, barras) };
 }
 
-/** 2-3 cosas concretas que faltan para el siguiente peldaño (y, si ya estás arriba, para el siguiente nivel). */
+/** 1-3 cosas concretas que faltan para el siguiente peldaño (cuánto español usa la tutora). El nivel sube aparte, con el examen. */
 export function queFalta(pel, barras = []) {
   const l = [];
   if (pel.actual < peldano.TOTAL) l.push(`${peldano.BUENAS_PARA_SUBIR - (pel.buenas || 0)} ${peldano.BUENAS_PARA_SUBIR - (pel.buenas || 0) === 1 ? 'charla buena más' : 'charlas buenas seguidas más'} para el peldaño ${pel.actual + 1} (llevas ${pel.buenas || 0} de ${peldano.BUENAS_PARA_SUBIR}).`);
@@ -87,27 +88,52 @@ export function queFalta(pel, barras = []) {
     };
     if (debil) l.push(`Tu barra más baja es ${debil.nombre.toLowerCase()} (${debil.valor}): ${CONSEJO[debil.id]}`);
   }
-  if (l.length < 2) {
-    const pn = progresoNivel();
-    if (pn.siguiente) l.push(`Para el nivel ${pn.siguiente}: ${pn.meta - pn.n} charlas seguidas a nivel ${pn.siguiente} (llevas ${pn.n}).`);
-  }
   return l.slice(0, 3);
 }
 
-/** Progreso: el nivel en grande, las cuatro medidas en fichas de color y lo que falta para subir. */
+/** Lo que falta para el examen y su botón, o la prueba de ubicación si aún no la haces. */
+function tarjetaExamen() {
+  const e = estadoExamen();
+  const linea = (id, texto, van, hacen) => h('li', { id, dataset: { van, hacen } }, h('span', {}, h('strong', {}, `${van} de ${hacen}`), ` ${texto}`), segmentos(Math.min(1, van / hacen), 10));
+  const cuentas = h('ul', { class: 'pr-falta', id: 'tn-examen' }, linea('tn-dominadas', `estructuras de ${e.nivel} dominadas`, e.dominadas, e.hacenDom), linea('tn-usadas', 'usadas bien al hablar', e.usadas, e.hacenUsa));
+  const faltan = [Math.max(0, e.hacenDom - e.dominadas), Math.max(0, e.hacenUsa - e.usadas)];
+  const TEXTO = {
+    cerrado: `El examen de ${e.nivel} se abre cuando ${[faltan[0] && `domines ${faltan[0]} más`, faltan[1] && `uses ${faltan[1]} más al hablar`].filter(Boolean).join(' y ')}.`,
+    abierto: `El examen de ${e.nivel} está abierto. Son unos 12 minutos.`,
+    amedias: `Tienes el examen de ${e.nivel} a medias.`,
+    hablado: `Te falta la parte hablada del examen de ${e.nivel}. Tienes hasta el ${fechaLarga(e.vence || '')}.`,
+    espera: `El examen de ${e.nivel} se abre otra vez el ${fechaLarga(e.desde || '')}.`,
+    aprobado: 'Aprobaste el examen de B2: la meta de la app.',
+  };
+  const BOTON = { abierto: `Hacer el examen de ${e.nivel}`, amedias: 'Seguir el examen', hablado: 'Hacer la parte hablada' };
+  const sinUbicar = !pruebas().ubicacion && !comprobado();
+  return h(
+    'div',
+    { class: 'tarjeta tn-examen', id: 'tarjeta-examen', dataset: { estado: e.estado } },
+    e.estado !== 'aprobado' && cuentas,
+    h('p', { class: 'suave', id: 'tn-examen-texto' }, TEXTO[e.estado]),
+    BOTON[e.estado] && h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'ir-examen', onclick: () => (location.hash = '#/examen') }, BOTON[e.estado]),
+    sinUbicar && h('button', { type: 'button', class: `btn ${BOTON[e.estado] ? 'btn-secundario' : 'btn-principal'} btn-ancho`, id: 'ir-ubicacion', onclick: () => (location.hash = '#/ubicacion') }, pruebas().aMedias ? 'Seguir la prueba de ubicación' : 'Comprobar mi nivel (10 min)')
+  );
+}
+
+/** Progreso: tu nivel (comprobado o no), lo que falta para el examen, las cuatro medidas de tus charlas y tu peldaño. */
 export function tarjetaTuNivel(d = db()) {
   const t = calcular(d);
   const p = peldano.PELDANOS[t.peldano];
   const escalera = h('div', { class: 'peldanos-escalera', 'aria-hidden': 'true' }, [1, 2, 3, 4, 5].map((n) => h('span', { class: n <= t.peldano ? 'hecho' : '' })));
   const pel = h('div', { class: 'tn-peldano' }, escalera, h('p', { id: 'tn-peldano' }, h('strong', {}, `Peldaño ${t.peldano} de ${peldano.TOTAL}: ${p.nombre}. `), h('span', { class: 'suave' }, p.detalle)));
-  const cabeza = (porque) => h('div', { class: 'tn-cabeza' }, h('h2', {}, 'Tu nivel'), h('span', { class: 'tn-nivel', id: 'tn-nivel' }, t.nivel), porque);
+  const cabeza = h('div', { class: 'tn-cabeza' }, h('h2', {}, 'Tu nivel'), h('span', { class: 'tn-nivel', id: 'tn-nivel' }, nivelActual()), h('p', { class: 'suave', id: 'tn-comprobado', dataset: { comprobado: (comprobado() || {}).nivel || '' } }, comprobado() ? textoNivel() : 'Sin comprobar'));
   if (t.pocos) {
-    return h('div', { class: 'tu-nivel', id: 'tu-nivel' }, cabeza(h('p', { class: 'suave', id: 'tn-pocos' }, `Después de ${CHARLAS_MIN} charlas verás tus barras (llevas ${t.charlas}).`)), h('div', { class: 'tarjeta' }, pel));
+    return h('div', { class: 'tu-nivel', id: 'tu-nivel' }, cabeza, tarjetaExamen(), h('div', { class: 'tarjeta' }, h('p', { class: 'suave', id: 'tn-pocos' }, `Después de ${CHARLAS_MIN} charlas verás aquí tus medidas (llevas ${t.charlas}).`), pel));
   }
   return h(
     'div',
     { class: 'tu-nivel', id: 'tu-nivel' },
-    cabeza(h('p', { class: 'suave', id: 'tn-porque' }, `${t.mediana ? `Tus últimas charlas van en ${t.mediana}` : 'Aún no hay nivel de tus charlas'}${t.motivo ? `. ${t.motivo}` : '.'}`)),
+    cabeza,
+    tarjetaExamen(),
+    h('h3', { class: 'tn-sub' }, 'Tus últimas charlas'),
+    h('p', { class: 'suave', id: 'tn-porque' }, `${t.mediana ? `Suenan a ${t.mediana}` : 'Aún no hay nivel de tus charlas'}${t.motivo ? `. ${t.motivo}` : '.'}`),
     h(
       'ul',
       { class: 'barras-nivel' },
@@ -122,6 +148,6 @@ export function tarjetaTuNivel(d = db()) {
         )
       )
     ),
-    h('div', { class: 'tarjeta tn-falta' }, h('h3', {}, 'Para subir'), h('ul', { class: 'lista-falta', id: 'tn-falta' }, t.falta.map((x) => h('li', {}, x))), pel)
+    h('div', { class: 'tarjeta tn-falta' }, h('h3', {}, 'Para oír menos español'), h('ul', { class: 'lista-falta', id: 'tn-falta' }, t.falta.map((x) => h('li', {}, x))), pel)
   );
 }
