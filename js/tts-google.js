@@ -1,6 +1,6 @@
 // Voz de Eva con Google Cloud Text-to-Speech, voces «Chirp 3 HD» (fase 1.3, alternativa A elegida por Miguel).
 // - 1 petición por frase a texttospeech.googleapis.com (no es Gemini: no gasta el límite de Gemini).
-// - La clave va aparte, en "hi.claveTts", solo en este dispositivo: nunca entra en un respaldo ni en Diagnóstico.
+// - La clave va aparte, en "hi.claveTts": viaja en tu respaldo, nunca en la copia para compartir ni en Diagnóstico.
 // - Audio MP3 (el formato que todos los iPhone reproducen y decodifican para mover los labios).
 // - Si falta la clave, Google tarda más de 6 s o responde con error, voz.js usa la voz del sistema
 //   para esa frase y el turno sigue. Tras un fallo, el motor «descansa» un rato para no hacer esperar

@@ -2,12 +2,15 @@
 // Qué toca y por qué lo decide silencio.js con tus errores, tus palabras y tu nivel; aquí solo se pinta y se responde.
 // No suena nada, salvo que digas que traes audífonos. El tiempo cuenta para la meta, la racha y la rutina.
 // Peticiones a Gemini: como mucho 2 por sesión (una lectura a tu medida y corregir lo que escribes). Sin conexión también funciona.
-import { h } from '../util.js';
-import { db, guardar, guardarSesion, actualizarSesion, registrarError, registrarVocabulario } from '../store.js';
+import { h, hoyLocal } from '../util.js';
+import { db, guardar, guardarSesion, actualizarSesion, registrarError, registrarVocabulario, modoDemo } from '../store.js';
 import { segundosContados } from '../practica.js';
 import * as cerebro from '../silencio.js';
 import * as gemini from '../gemini.js';
 import * as voz from '../voz.js';
+import { crearFichas } from '../fichas.js';
+import { cuantoEspanol, porQue, explicacion, veredicto, siguiente } from '../explicar.js';
+import { quieto, RESORTE, SUAVE } from '../movimiento.js';
 import { hoyEnMeta, segmentos } from '../componentes.js';
 import { leccion as datosLeccion } from '../lecciones-datos.js';
 import { barajar } from '../lecciones.js';
@@ -75,8 +78,27 @@ function porqueFase(f) {
   return `Tres o cuatro frases. ${tutora().NOMBRE} te las corrige`;
 }
 
+/**
+ * Ficha de tus palabras (definición en inglés y opciones de la misma clase): una petición al día como mucho,
+ * en segundo plano. Se pide al abrir esta portada, así que nunca durante una charla. Si falla, se sigue igual.
+ */
+async function completarFichas() {
+  const hoy = hoyLocal();
+  if (db().ajustes.fichasDia === hoy || modoDemo() || navigator.onLine === false) return;
+  const lista = cerebro.palabrasSinFicha();
+  if (!lista.length) return;
+  db().ajustes.fichasDia = hoy;
+  guardar();
+  const yo = x;
+  const r = await gemini.fichasPalabras(lista);
+  if (!r) return;
+  cerebro.guardarFichas(r, hoy);
+  if (x === yo && !x.ses) planear(); // todavía en la portada: la sesión ya sale con ellas
+}
+
 function portada() {
   planear();
+  completarFichas();
   const { min, meta } = hoyEnMeta();
   const falta = minutosQueFaltan();
   const opciones = [...new Set([5, 10, falta || 15, 20])].filter((n) => n >= 3).sort((a, b) => a - b);
@@ -146,10 +168,38 @@ function guardarTiempo() {
   else actualizarSesion(x.sesion, datos);
 }
 
+// La barra se crea una vez; después solo avanza (con transición).
 function pintarBarra() {
   const seg = llevo();
   const total = x.plan.minutos;
-  x.barra.replaceChildren(segmentos(seg / (total * 60), 10), h('span', { class: 'sil-reloj', id: 'sil-reloj' }, `${Math.min(total, Math.floor(seg / 60))}/${total} min`));
+  if (!x.barra.querySelector('.sil-avance')) x.barra.replaceChildren(h('span', { class: 'segmentos sil-avance', 'aria-hidden': 'true' }, Array.from({ length: 10 }, () => h('i', {}, h('b')))), h('span', { class: 'sil-reloj', id: 'sil-reloj' }));
+  const lleno = Math.max(0, Math.min(1, seg / (total * 60))) * 10;
+  x.barra.querySelectorAll('.sil-avance b').forEach((b, i) => (b.style.scale = `${Math.max(0, Math.min(1, lleno - i))} 1`));
+  x.barra.lastChild.textContent = `${Math.min(total, Math.floor(seg / 60))}/${total} min`;
+}
+
+/** Lo nuevo entra deslizándose. Un segundo toque seguido no le pega a sus botones de abajo (no salta nada). */
+function entrar() {
+  const cuerpo = x.cuerpo;
+  cuerpo.classList.add('recien');
+  clearTimeout(x.recien);
+  x.recien = setTimeout(() => cuerpo.classList.remove('recien'), 350);
+  if (!quieto() && cuerpo.animate) cuerpo.animate([{ translate: '16px 0', opacity: 0 }, { translate: '0px 0', opacity: 1 }], { duration: 200, easing: SUAVE });
+}
+
+/** El panel del resultado sube; el botón principal no se mueve: el color crece a su alrededor. */
+function resultado(pie, bien, hijos) {
+  pie.className = `sil-pie ${bien ? 'bien' : 'mal'}`;
+  pie.replaceChildren(h('div', { class: 'sil-panel', 'aria-hidden': 'true' }), ...hijos.filter(Boolean));
+  x.cuerpo.classList.remove('recien');
+  if (quieto()) return;
+  for (const el of pie.children) if (el.animate && el.id !== 'sil-siguiente') el.animate([{ translate: '0 24px', opacity: 0 }, { translate: '0px 0px', opacity: 1 }], { duration: 260, easing: RESORTE });
+}
+
+/** Si el resultado no cabe, se baja hasta el final: el botón queda donde estaba. */
+function mostrarFinal() {
+  const raiz = document.scrollingElement;
+  if (raiz.scrollHeight > innerHeight + 1) raiz.scrollTo({ top: raiz.scrollHeight, behavior: quieto() ? 'auto' : 'smooth' });
 }
 
 function seguir() {
@@ -163,12 +213,14 @@ function seguir() {
   const e = x.ses.siguiente(llevo());
   if (!e) return final();
   x.ejercicio = e;
+  x.espanol = cuantoEspanol(e); // se decide antes de contestar: fallar ahora no cambia cómo se te explica
   if (conAudio()) voz.preparar([e, ...x.ses.foco.slice(0, 3)].map((s) => s.completa || s.en)); // el que contestas y los que vienen
   const pinta = { hueco, frase, error: frase, vocab, dictado, lectura, escribe }[e.tipo];
   x.cuerpo.replaceChildren(...pinta(e).filter(Boolean));
   x.cuerpo.dataset.tipo = e.tipo;
   x.cuerpo.dataset.modo = e.modo || '';
   window.scrollTo(0, 0);
+  entrar();
   const campo = x.cuerpo.querySelector('.sil-campo');
   if (campo) campo.focus({ preventScroll: true });
 }
@@ -177,25 +229,26 @@ function seguir() {
 const etiqueta = (e, texto) => h('p', { class: 'sil-etiqueta' }, e.repetido ? 'Otra vez, para que se quede' : texto);
 const nombreTema = (e) => (e.tema ? datosLeccion(e.tema).estructura : '');
 
-/** Veredicto, porqué y «Siguiente». */
-function cerrar(e, bien, { completa, nota, mismaIdea } = {}) {
+/** Veredicto → frase correcta → porqué → «Think in English» → botón. `es` y `en` cambian el porqué y la pista. */
+function cerrar(e, bien, { completa, nota, traduccion, mismaIdea, es, en, noCuenta } = {}) {
   const pie = x.cuerpo.querySelector('#sil-pie');
   let valor = bien;
-  const boton = h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'sil-siguiente', onclick: () => { boton.disabled = true; x.ses.responder(e, valor); seguir(); } }, 'Siguiente');
-  pie.className = `sil-pie ${bien ? 'bien' : 'mal'}`;
-  pie.replaceChildren(
-    ...[
-      h('p', { class: 'sil-veredicto', id: 'sil-veredicto', role: 'status' }, bien ? 'Correcto' : 'Todavía no'),
-      completa && h('p', { class: 'sil-completa', lang: 'en' }, completa),
-      nota && h('p', { class: 'sil-nota' }, nota),
-      e.porque && h('p', { class: 'suave' }, e.porque),
-      mismaIdea && !bien && h('button', { type: 'button', class: 'btn-mini', id: 'misma-idea', onclick: (ev) => { valor = null; ev.target.replaceWith(h('small', { class: 'suave' }, 'Vale. Esta no cuenta como fallo.')); } }, 'La mía decía lo mismo'),
-      boton,
-    ].filter(Boolean)
-  );
+  const nivel = x.espanol;
+  if (noCuenta && bien) valor = null; // viste el español: ni avanza ni retrocede
+  const boton = h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'sil-siguiente', onclick: () => { boton.disabled = true; x.ses.responder(e, valor); seguir(); } }, siguiente(nivel));
+  const porque = porQue(e, completa);
+  resultado(pie, bien, [
+    h('p', { class: 'sil-veredicto', id: 'sil-veredicto', role: 'status', lang: nivel === 'ingles' && 'en', dataset: { bien: String(bien) } }, veredicto(bien, nivel)),
+    completa && h('p', { class: 'sil-completa', lang: 'en' }, completa),
+    traduccion && h('p', { class: 'sil-nota' }, traduccion),
+    nota && h('p', { class: 'sil-nota' }, nota),
+    ...explicacion({ es: es || porque.es, en: en || porque.en }, { nivel, bien }),
+    mismaIdea && !bien && h('button', { type: 'button', class: 'btn-mini', id: 'misma-idea', onclick: (ev) => { valor = null; ev.target.replaceWith(h('small', { class: 'suave' }, 'Vale. Esta no cuenta como fallo.')); } }, 'La mía decía lo mismo'),
+    boton,
+  ]);
   if (completa) decir(completa);
   boton.focus({ preventScroll: true });
-  boton.scrollIntoView({ block: 'nearest' });
+  mostrarFinal();
 }
 const pieVacio = (...hijos) => h('div', { class: 'sil-pie', id: 'sil-pie' }, ...hijos);
 
@@ -212,7 +265,9 @@ function campoEscribir(alComprobar, { corto = false, marcador = 'Escribe en ingl
     alComprobar(t);
   };
   const form = h('form', { class: 'sil-form', onsubmit: (ev) => (ev.preventDefault(), campo.value.trim() && enviar(campo.value)) }, campo);
-  return { form, controles: [listo, h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'no-me-acuerdo', onclick: () => enviar('') }, 'No me acuerdo')], enviarForm: listo.addEventListener('click', (ev) => (ev.preventDefault(), campo.value.trim() && enviar(campo.value))) };
+  listo.addEventListener('click', (ev) => (ev.preventDefault(), campo.value.trim() && enviar(campo.value)));
+  // «No me acuerdo» va arriba: «Comprobar» queda siempre abajo, donde luego sale «Siguiente».
+  return { form, controles: [h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'no-me-acuerdo', onclick: () => enviar('') }, 'No me acuerdo'), listo] };
 }
 
 function notaDedazo(r) {
@@ -250,8 +305,7 @@ function hueco(e) {
     frase.replaceChildren(e.completa);
     frase.classList.add(bien ? 'bien' : 'mal');
     if (!bien && puesta) registrarError({ categoria: `lección «${datosLeccion(e.tema).titulo}»`, dijiste: puesta, mejor: e.completa, por_que: e.porque, importancia: 'media' });
-    cerrar(e, bien, { nota });
-    decir(e.completa);
+    cerrar(e, bien, { completa: e.completa, nota });
   };
   if (e.modo === 'elegir') return [tarjeta, opciones(e.opciones, e.buena, (op, bien) => fin(bien, bien ? '' : e.t.replace(/\s*___/, op === '(nada)' ? '' : /^'/.test(op) ? op : ` ${op}`).trim())), pieVacio()];
   const c = campoEscribir((t) => {
@@ -262,28 +316,13 @@ function hueco(e) {
 }
 
 function fichasDe(e, alComprobar) {
-  const linea = h('div', { class: 'sil-linea', id: 'sil-linea', 'aria-label': 'Tu frase', 'aria-live': 'polite' });
-  const caja = h('div', { class: 'sil-fichas', id: 'sil-fichas' });
   const listo = h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'sil-comprobar', disabled: true, onclick: () => {
     listo.disabled = true;
-    for (const b of [...linea.children, ...caja.children]) b.disabled = true;
-    alComprobar([...linea.children].map((b) => b.textContent).join(' '));
+    f.congelar();
+    alComprobar(f.texto());
   } }, 'Comprobar');
-  for (const t of e.fichas) {
-    const hueco = h('span', { class: 'sil-hueco-ficha' });
-    const b = h('button', { type: 'button', class: 'sil-ficha', lang: 'en' }, t);
-    b.addEventListener('click', () => {
-      if (b.parentNode === linea) hueco.replaceWith(b);
-      else {
-        hueco.style.width = `${b.offsetWidth}px`;
-        b.replaceWith(hueco);
-        linea.append(b);
-      }
-      listo.disabled = !linea.children.length;
-    });
-    caja.append(b);
-  }
-  return { linea, caja, listo };
+  const f = crearFichas(e.fichas, () => (listo.disabled = !f.linea.children.length));
+  return { ...f, listo };
 }
 
 /** Armar o escribir una frase: desde el español, o arreglando una que dijiste mal. */
@@ -302,18 +341,34 @@ function frase(e) {
   };
   if (e.modo === 'fichas') {
     const f = fichasDe(e, revisar);
-    return [tarjeta, f.linea, f.caja, pieVacio(f.listo)];
+    return [tarjeta, f.linea, f.pista, f.caja, pieVacio(f.listo)];
   }
   const c = campoEscribir(revisar);
   return [tarjeta, c.form, pieVacio(...c.controles)];
 }
 
 function vocab(e) {
-  const tarjeta = h('div', { class: 'tarjeta sil-tarjeta' }, etiqueta(e, 'Tu palabra. ¿Cómo se dice?'), h('p', { class: 'sil-pide' }, e.es), e.ejemplo && h('p', { class: 'suave', lang: 'en' }, e.ejemplo));
-  if (e.modo === 'elegir') return [tarjeta, opciones(e.opciones, e.en, (_, bien) => cerrar(e, bien, { completa: e.en })), pieVacio()];
+  const ref = e.item.ref;
+  const ficha = ref.ficha;
+  // Cuando ya la vas dominando, se pregunta en inglés; «En español» ayuda, pero entonces esa vez no cuenta.
+  const enIngles = !!ficha && (ref.pasoRepaso || 0) >= 2;
+  let ayudado = false;
+  const pide = h('p', { class: 'sil-pide', lang: enIngles && 'en' }, enIngles ? ficha.def : e.es);
+  const ayuda = enIngles && h('button', { type: 'button', class: 'btn-mini', id: 'palabra-espanol', onclick: () => {
+    ayudado = true;
+    ayuda.replaceWith(h('p', { class: 'suave', id: 'palabra-es' }, e.es));
+  } }, 'En español');
+  const tarjeta = h('div', { class: 'tarjeta sil-tarjeta' }, etiqueta(e, enIngles ? 'What’s the word?' : 'Tu palabra. ¿Cómo se dice?'), pide, e.ejemplo && h('p', { class: 'suave', lang: 'en' }, e.ejemplo), ayuda);
+  const pista = () => (ficha && ficha.def) || ref.ejemplo || null; // para pensarla en inglés: su definición o tu ejemplo
+  const fin = (bien, es, nota) => cerrar(e, bien, { completa: e.en, es, en: pista(), nota, noCuenta: ayudado });
+  if (e.modo === 'elegir') {
+    // Al contestar se dice qué es cada una de las otras.
+    const significan = e.otras.map((o) => `${o.en} = ${o.es}`).join(' · ');
+    return [tarjeta, opciones(e.opciones, e.en, (_, bien) => fin(bien, significan)), pieVacio()];
+  }
   const c = campoEscribir((t) => {
     const r = cerebro.comparar(t, e.en);
-    cerrar(e, r.bien, { completa: e.en, nota: notaDedazo(r) });
+    fin(r.bien, `${e.en} = ${e.es}`, notaDedazo(r));
   }, { corto: true, marcador: `Empieza con «${e.en[0]}»…` });
   return [tarjeta, c.form, pieVacio(...c.controles)];
 }
@@ -323,7 +378,7 @@ function dictado(e) {
   const tarjeta = h('div', { class: 'tarjeta sil-tarjeta' }, etiqueta(e, 'Escucha y escribe lo que oyes'), h('div', { class: 'fila' }, oir, h('button', { type: 'button', class: 'btn btn-secundario', onclick: () => voz.hablarDespacio(e.en, 0.7) }, 'Más despacio')));
   const c = campoEscribir((t) => {
     const r = cerebro.comparar(t, e.en);
-    cerrar({ ...e, porque: e.es }, r.bien, { completa: e.en, nota: r.bien ? notaDedazo(r) : t ? `Escribiste: ${t}` : '' });
+    cerrar(e, r.bien, { completa: e.en, traduccion: e.es, nota: r.bien ? notaDedazo(r) : t ? `Escribiste: ${t}` : '' });
   });
   setTimeout(() => x && x.ejercicio === e && voz.hablar(e.en), 250);
   return [tarjeta, c.form, pieVacio(...c.controles)];
@@ -349,14 +404,14 @@ function lectura(e) {
       h('details', { class: 'tarjeta sil-releer' }, h('summary', {}, `Volver a «${l.titulo}»`), texto),
       h('div', { class: 'tarjeta sil-tarjeta' }, h('p', { class: 'sil-etiqueta' }, `Pregunta ${i + 1} de ${l.preguntas.length}`), h('p', { class: 'sil-pide', lang: 'en' }, q.q)),
       opciones(barajar(q.opciones, `${l.id}${i}`), q.opciones[0], (_, ok) => {
-        pie.className = `sil-pie ${ok ? 'bien' : 'mal'}`;
-        pie.replaceChildren(h('p', { class: 'sil-veredicto', id: 'sil-veredicto', role: 'status' }, ok ? 'Correcto' : 'Todavía no'), q.porque ? h('p', { class: 'suave' }, q.porque) : '', h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'sil-siguiente', onclick: () => preguntas(i + 1, bien + (ok ? 1 : 0)) }, 'Siguiente'));
-        pie.querySelector('button').scrollIntoView({ block: 'nearest' });
+        resultado(pie, ok, [h('p', { class: 'sil-veredicto', id: 'sil-veredicto', role: 'status', dataset: { bien: String(ok) } }, ok ? 'Correcto' : 'Todavía no'), q.porque && h('p', { class: 'suave' }, q.porque), h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'sil-siguiente', onclick: () => preguntas(i + 1, bien + (ok ? 1 : 0)) }, 'Siguiente')]);
+        mostrarFinal();
       }),
       pie
     );
     x.cuerpo.dataset.tipo = 'pregunta';
     window.scrollTo(0, 0);
+    entrar();
   };
   if (conAudio()) voz.preparar(l.texto.replace(/\s+/g, ' '));
   return [
@@ -405,7 +460,7 @@ function escribe(e) {
     corregir.disabled = n < 12;
     cuenta.textContent = n < 12 ? `${n} de 12 palabras` : `${n} palabras`;
   });
-  const pie = pieVacio(cuenta, corregir, h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'saltar-escribir', onclick: seguir }, 'Hoy no quiero escribir'));
+  const pie = pieVacio(cuenta, h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'saltar-escribir', onclick: seguir }, 'Hoy no quiero escribir'), corregir);
   corregir.addEventListener('click', async () => {
     const yo = x;
     campo.readOnly = true;
@@ -448,6 +503,7 @@ function corregido(r) {
   );
   decir(r.version_natural);
   window.scrollTo(0, 0);
+  entrar();
 }
 
 // ---------- Final ----------
@@ -471,6 +527,7 @@ function final() {
     ].filter(Boolean)
   );
   window.scrollTo(0, 0);
+  entrar();
 }
 
 // Para las pruebas: qué ejercicio hay en pantalla y su respuesta.

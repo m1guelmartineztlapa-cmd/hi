@@ -1,7 +1,10 @@
 /* «En silencio» (js/pantallas/silencio.js). Solo nombra colores de temas.css: sirve en oscuro y en claro. */
-.pantalla.silencio { display: flex; flex-direction: column; min-height: calc(100dvh - var(--inf, 0px)); padding-bottom: calc(var(--inf, 0px) + 20px); }
+#app:has(.pantalla.silencio) { padding-bottom: 0; } /* el hueco de abajo lo pone la pantalla: así no sobra desplazamiento */
+.pantalla.silencio { display: flex; flex-direction: column; min-height: calc(100dvh - var(--sup, 0px) - 12px); padding-bottom: calc(var(--inf, 0px) + 14px); overflow-y: clip; }
 .sil-barra { flex: 1; display: flex; align-items: center; gap: 12px; }
 .sil-barra .segmentos { flex: 1; }
+.sil-avance i { overflow: hidden; background: rgb(var(--velo) / 0.13); }
+.sil-avance b { display: block; height: 100%; background: color-mix(in srgb, var(--tono) 82%, var(--realce)); scale: 0 1; transform-origin: left; transition: scale 0.4s cubic-bezier(0.22, 0.8, 0.24, 1); }
 .sil-reloj { font-size: 14px; font-weight: 600; color: var(--sub); font-variant-numeric: tabular-nums; }
 .sil-cuerpo { flex: 1; display: flex; flex-direction: column; gap: 14px; }
 .sil-cuerpo > .tarjeta { margin: 0; }
@@ -31,25 +34,38 @@
 .sil-escrito { min-height: 148px; line-height: 1.45; }
 .sil-campo:disabled { opacity: 1; -webkit-text-fill-color: var(--tinta); color: var(--tinta); }
 
-.sil-linea { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; min-height: 112px; padding: 14px; border-radius: 20px; box-shadow: inset 0 0 0 1.5px rgb(var(--velo) / 0.14); }
+.sil-linea { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; min-height: 124px; padding: 14px; border-radius: 20px; box-shadow: inset 0 0 0 1.5px rgb(var(--velo) / 0.14); } /* 124: caben dos líneas sin empujar lo de abajo */
 .sil-fichas { display: flex; flex-wrap: wrap; gap: 8px; }
-.sil-ficha { min-height: 44px; padding: 8px 15px; border: 0; border-radius: 14px; background: rgb(var(--velo) / 0.12); color: var(--tinta); font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; transition: transform 0.12s ease-out; }
-.sil-ficha:active:not(:disabled) { transform: scale(0.96); }
+.sil-ficha { position: relative; min-height: 44px; padding: 8px 15px; border: 0; border-radius: 14px; background: rgb(var(--velo) / 0.12); color: var(--tinta); font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; transition: scale 0.12s ease-out; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.sil-ficha:active:not(:disabled) { scale: 0.96; }
+.sil-linea .sil-ficha:not(:disabled) { touch-action: none; }
+.sil-ficha.moviendo { z-index: 1; }
+.sil-linea .sil-ficha.arrastrando { z-index: 2; scale: 1.05; cursor: grabbing; background: color-mix(in srgb, rgb(var(--velo)) 16%, var(--fondo)); box-shadow: 0 10px 22px var(--sombra-flota); }
+.sil-ficha.fuera { opacity: 0.55; }
+.sil-arrastra { margin: -8px 0 0; font-size: 13px; color: var(--sub); text-align: center; transition: opacity 0.2s; }
+.sil-arrastra.ida { opacity: 0; }
 .sil-hueco-ficha { height: 44px; border-radius: 14px; background: rgb(var(--velo) / 0.05); }
 
 .sil-pie, .sil-pie.bien, .sil-pie.mal { color: var(--tinta); font-weight: 400; }
 .sil-pie { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
 .sil-pie p { margin: 0; }
 .sil-pie .btn-ancho { margin-top: 4px; }
-.sil-pie.bien, .sil-pie.mal { padding: 18px; border-radius: 24px; }
-.sil-pie.bien { background: var(--bien-f); }
-.sil-pie.mal { background: var(--neutra); box-shadow: var(--filo); }
+/* El color del resultado va en una capa detrás: llega hasta el borde de la pantalla sin mover el botón. */
+.sil-pie.bien, .sil-pie.mal { position: relative; isolation: isolate; padding-top: 16px; }
+.sil-panel { position: absolute; inset: 0 -16px calc(-14px - var(--inf, 0px)); z-index: -1; border-radius: 24px 24px 0 0; }
+.sil-pie.bien .sil-panel { background: var(--bien-f); }
+.sil-pie.mal .sil-panel { background: var(--neutra); box-shadow: var(--filo); }
 .sil-veredicto { font-size: 17px; font-weight: 700; }
 .sil-pie.bien .sil-veredicto { color: var(--bien-t); }
 .sil-pie.mal .sil-veredicto { color: var(--mal-t); }
 .sil-pie.bien .suave { color: var(--tinta); }
 .sil-completa { font-size: 19px; font-weight: 600; }
 .sil-pie .btn-mini { align-self: flex-start; }
+.sil-porque { line-height: 1.35; }
+.sil-piensa { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+.sil-piensa-rotulo { font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: var(--sub); }
+.sil-pie.bien .sil-piensa-rotulo { color: var(--bien-t); }
+.sil-piensa-pista { font-size: 18px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 
 .sil-titulo { font-size: 26px; margin: -8px 0 0; letter-spacing: -0.015em; }
 .sil-texto { font-size: 19px; line-height: 1.55; }
@@ -76,7 +92,8 @@
 .charla.callada .mic-caja, .charla.callada #teclear { display: none; }
 .charla.callada .fila-controles { justify-content: flex-end; }
 .charla.callada.muda :is(.btn-mini:has(> .ico:only-child), .barra-acciones #no-oigo) { display: none; }
-@media (prefers-reduced-motion: reduce) { .sil-ficha { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sil-ficha, .sil-avance b { transition: none; } }
+.sil-cuerpo.recien .sil-pie, .sil-cuerpo.recien :is(#fin-silencio, #cinco-mas) { pointer-events: none; }
 
 /* Inicio: el segundo botón de la portada. La portada es de noche en los dos aspectos. */
 .heroe-tutora .btn-callado { width: calc(100% - 28px); margin: 8px 14px 0; min-height: 50px; border: 0; border-radius: 25px; background: rgb(255 255 255 / 0.14); color: #fff; }

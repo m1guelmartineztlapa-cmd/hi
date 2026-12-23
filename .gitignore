@@ -2,3 +2,5 @@ node_modules/
 *.log
 .DS_Store
 __pycache__/
+# Los respaldos pueden llevar tus claves: nunca al repositorio.
+hi-respaldo-*.json

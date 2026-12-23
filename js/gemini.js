@@ -786,6 +786,90 @@ export async function lectura(encargo, opc = {}) {
   }
 }
 
+// ---------- Fichas de tus palabras ----------
+export const CLASES = ['noun', 'verb', 'adjective', 'adverb', 'phrase'];
+export const MAX_FICHAS = 20;
+const ESQUEMA_FICHAS = {
+  type: 'object',
+  properties: {
+    fichas: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { palabra: STR, clase: { type: 'string', enum: CLASES }, def: STR, parecidas: { type: 'array', items: { type: 'object', properties: { en: STR, es: STR, clase: { type: 'string', enum: CLASES } }, required: ['en', 'es', 'clase'] } } },
+        required: ['palabra', 'clase', 'def', 'parecidas'],
+      },
+    },
+  },
+  required: ['fichas'],
+};
+
+/** lista: [{en, es}] */
+export function cuerpoFichas(lista) {
+  const sistema = [
+    'You write vocabulary cards for a Spanish-speaking adult learning American English (CEFR A1-A2).',
+    'Return one card for EACH item of the list. Keep "palabra" exactly as given and use the meaning given in Spanish.',
+    '- "clase": noun, verb, adjective, adverb or phrase. Use "phrase" for any expression of two or more words, including phrasal verbs.',
+    '- "def": what it means in very simple, NATURAL English, the way a children\'s dictionary would say it. 10 words or fewer. Only A1-A2 words. NEVER use the word itself, any form of it, or any word of the expression (you may say "you" or "yourself"). Keep the key idea of the meaning. Start with a capital letter and end with a period. Example for "device": "A small machine, like a phone."',
+    '- The definition must be exactly TRUE: not narrower and not wider than the word (do not add a place, a time or an amount the word does not have). Define the ENGLISH word and beware of Spanish false friends. Example for "early": "Before the usual or planned time."',
+    '- "parecidas": exactly 2 OTHER English words or expressions of the same "clase", level and grammatical form, from the SAME everyday situation as the word, so the learner has to think: for "towel": soap, blanket; for "device": cable, screen. But their meaning must be CLEARLY different: not a synonym, and the definition must be plainly false for them (no overlap: for "bored" do not use "sad" or "tired"). Each with "es" (its meaning in neutral Latin American Spanish, 1 to 3 words) and "clase" (its own real word class). BOTH must have the SAME "clase" as the word: for a "phrase", give two other expressions of two or more words (for "treat myself": take a break, save money), never a single noun.',
+  ].join('\n');
+  const pedido = JSON.stringify(lista.map((v) => ({ palabra: v.en, es: v.es })));
+  return cuerpo(sistema, [{ role: 'user', parts: [{ text: pedido }] }], ESQUEMA_FICHAS, 0.2);
+}
+
+const PALABRAS_SUELTAS = new Set('a an the to up out on off in of at my your his her me you it for with and or be do go get take make have'.split(' '));
+/** La palabra y sus formas (plural, -ing, pasado…): si la definición trae alguna, regala la respuesta. */
+function formas(w) {
+  const r = [w, `${w}s`, `${w}es`, `${w}d`, `${w}ed`, `${w}ing`, `${w}r`, `${w}er`, `${w}ers`, `${w}${w.slice(-1)}ing`, `${w}${w.slice(-1)}ed`];
+  if (w.endsWith('e')) r.push(`${w.slice(0, -1)}ing`);
+  if (w.endsWith('y')) r.push(`${w.slice(0, -1)}ies`, `${w.slice(0, -1)}ied`);
+  if (w.endsWith('s') && w.length > 3) r.push(w.slice(0, -1));
+  return r;
+}
+const limpio = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+/**
+ * Revisa lo que contestó el modelo. Devuelve, por cada palabra pedida: {en, clase, ficha}.
+ * «ficha» es null si la definición trae la palabra o es larga, si las parecidas repiten o si falta un dato.
+ */
+export function normalizarFichas(r, pedidas) {
+  const s = (x) => String(x || '').trim();
+  const llegaron = Array.isArray(r && r.fichas) ? r.fichas : [];
+  return pedidas.map((v) => {
+    const x = llegaron.find((f) => f && limpio(f.palabra) === limpio(v.en));
+    if (!x) return { en: v.en, clase: null, ficha: null };
+    const clase = CLASES.includes(x.clase) ? x.clase : null;
+    const def = s(x.def);
+    const enDef = new Set(limpio(def).split(' '));
+    const palabra = limpio(v.en);
+    const propias = palabra.split(' ').length > 1 ? palabra.split(' ').filter((w) => !PALABRAS_SUELTAS.has(w)) : [palabra];
+    // Una palabra compuesta también se regala si la definición trae sus dos partes («homework»: school work done at home).
+    const compuesta = [...enDef].some((a) => [...enDef].some((b) => a + b === palabra));
+    const regala = compuesta || ` ${limpio(def)} `.includes(` ${palabra} `) || propias.some((w) => formas(w).some((f) => enDef.has(f)));
+    const otras = (Array.isArray(x.parecidas) ? x.parecidas : []).slice(0, 2);
+    const parecidas = otras.map((p) => ({ en: s(p && p.en), es: s(p && p.es) }));
+    // De la misma clase que la palabra; y si es una expresión, las otras también (si no, se descartan sin pensar).
+    const mismaClase = otras.every((p) => p && p.clase === clase) && (clase !== 'phrase' || parecidas.every((p) => p.en.includes(' ')));
+    const distintas = new Set([palabra, ...parecidas.map((p) => limpio(p.en))]).size === 3 && parecidas.every((p) => limpio(p.es) !== limpio(v.es) && p.es.toLowerCase() !== s(v.es).toLowerCase());
+    const completa = clase && def && def.split(/\s+/).length <= 10 && parecidas.length === 2 && parecidas.every((p) => p.en && p.es);
+    return { en: v.en, clase, ficha: completa && !regala && distintas && mismaClase ? { clase, def, parecidas } : null };
+  });
+}
+
+/** Una petición para hasta 20 palabras. null si no hay clave, no hay red o falla: la app sigue con lo que hay. */
+export async function fichasPalabras(lista, opc = {}) {
+  if (modoDemo() || navigator.onLine === false || !lista.length) return null;
+  const pedidas = lista.slice(0, MAX_FICHAS);
+  try {
+    const { texto } = await pedir(cuerpoFichas(pedidas), opc);
+    return normalizarFichas(JSON.parse(texto), pedidas);
+  } catch (e) {
+    diag.registrar('fichas de palabras: no salieron', { error: e });
+    return null;
+  }
+}
+
 export const ESQUEMA_ESCRITO = {
   type: 'object',
   properties: {

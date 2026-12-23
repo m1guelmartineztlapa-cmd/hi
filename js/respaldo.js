@@ -1,7 +1,8 @@
 // Tus datos viven solo en este teléfono. Dos redes, sin que tengas que acordarte:
 // 1) Copia interna automática: una al día (se conservan 3) en otro almacén del navegador. Si los datos se dañan o se
 //    pierden, la bienvenida ofrece recuperarlos. No protege si borras la app: para eso está el respaldo fuera del teléfono.
-// 2) Respaldo fuera: Inicio te lo recuerda cada 14 días y se guarda con dos toques (Archivos, iCloud…). Sin tus claves.
+// 2) Respaldo fuera: Inicio te lo recuerda cada 14 días y se guarda con dos toques (Archivos, iCloud…). Lleva todo,
+//    claves incluidas, para que al traerlo no haya que configurar nada. Aparte hay una copia sin claves, para compartir.
 import { h, aviso, hoyLocal } from './util.js';
 import { db, guardar, exportar, validarRespaldo, importar } from './store.js';
 import { sumarDias } from './racha.js';
@@ -77,6 +78,23 @@ export async function ultimaCopia() {
 
 export const borrarCopias = () => conCopias('readwrite', (c) => c.clear()).catch(() => {});
 
+/** Al borrar una clave, también sale de las copias internas. */
+export const quitarClaveDeCopias = (llave) =>
+  conCopias('readwrite', (c) => {
+    c.openCursor().onsuccess = (e) => {
+      const x = e.target.result;
+      if (!x) return;
+      try {
+        const d = JSON.parse(x.value);
+        if (d.claves && d.claves[llave]) {
+          delete d.claves[llave];
+          x.update(JSON.stringify(d, null, 2));
+        }
+      } catch {}
+      x.continue();
+    };
+  }).catch(() => {});
+
 /** En la bienvenida: si hay una copia interna, un botón para recuperarla. */
 export function botonRecuperar(alRecuperar) {
   const caja = h('div', { id: 'recuperar', hidden: true });
@@ -84,7 +102,15 @@ export function botonRecuperar(alRecuperar) {
     if (!c) return;
     const dia = new Date(`${c.fecha}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' });
     caja.hidden = false;
-    caja.append(h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', onclick: () => (importar(c.datos), aviso('Listo: recuperé tus datos.'), alRecuperar()) }, `Recuperar mis datos del ${dia}`));
+    caja.append(h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', onclick: () => {
+      try {
+        importar(c.datos);
+        aviso('Listo: recuperé tus datos.');
+        alRecuperar();
+      } catch (e) {
+        aviso(e.message, 5000);
+      }
+    } }, `Recuperar mis datos del ${dia}`));
   });
   return caja;
 }
@@ -101,32 +127,44 @@ export function tocaRespaldo(hoy = hoyLocal()) {
 }
 export const posponer = () => ((db().ajustes.respaldoPospuesto = sumarDias(hoyLocal(), 7)), guardar());
 
-const hecho = () => {
-  db().ajustes.ultimoRespaldo = hoyLocal();
-  delete db().ajustes.respaldoPospuesto;
-  guardar();
-};
-
-/** Abre «Compartir» del iPhone con el archivo; donde no se pueda, lo descarga. Devuelve true si se guardó. */
-export async function sacarRespaldo() {
-  const nombre = `hi-respaldo-${hoyLocal()}.json`;
-  const texto = exportar();
+/**
+ * Abre «Compartir» del iPhone con el archivo; donde no se pueda, lo descarga. Devuelve true si se guardó.
+ * sinClaves: copia para compartir (no cuenta como tu respaldo).
+ */
+export async function sacarRespaldo({ sinClaves = false } = {}) {
+  const a = db().ajustes;
+  const antes = { ultimoRespaldo: a.ultimoRespaldo, respaldoPospuesto: a.respaldoPospuesto };
+  // La fecha se apunta antes de crear el archivo para que viaje dentro; si cancelas, se deshace.
+  if (!sinClaves) {
+    a.ultimoRespaldo = hoyLocal();
+    delete a.respaldoPospuesto;
+  }
+  const deshacer = () => {
+    for (const [k, v] of Object.entries(antes)) v === undefined ? delete db().ajustes[k] : (db().ajustes[k] = v);
+    guardar();
+  };
+  const nombre = `hi-respaldo-${sinClaves ? 'sin-claves-' : ''}${hoyLocal()}.json`;
+  const texto = exportar({ sinClaves });
   const archivo = new File([texto], nombre, { type: 'application/json' });
   const tactil = matchMedia('(pointer: coarse)').matches;
   if (tactil && navigator.canShare && navigator.canShare({ files: [archivo] })) {
     try {
       await navigator.share({ files: [archivo] });
-      hecho();
+      guardar();
       return true;
     } catch (e) {
-      if (e && e.name === 'AbortError') return false; // cerraste la hoja sin guardarlo: sigue pendiente
+      if (e && e.name === 'AbortError') {
+        deshacer(); // cerraste la hoja sin guardarlo: sigue pendiente
+        return false;
+      }
       diag.registrar('respaldo: compartir falló, se descarga', { error: e });
     }
   }
-  const a = h('a', { href: URL.createObjectURL(new Blob([texto], { type: 'application/json' })), download: nombre });
-  document.body.append(a);
-  a.click();
-  setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
-  hecho();
+  const enlace = h('a', { href: URL.createObjectURL(new Blob([texto], { type: 'application/json' })), download: nombre });
+  document.body.append(enlace);
+  enlace.click();
+  setTimeout(() => (URL.revokeObjectURL(enlace.href), enlace.remove()), 1000);
+  guardar();
   return true;
+
 }

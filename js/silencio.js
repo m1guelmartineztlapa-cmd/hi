@@ -250,10 +250,40 @@ export function deRepaso(hoy = hoyLocal()) {
         const p = x.ref.pasoRepaso || 0;
         return { tipo: 'error', clave: x.clave, item: x, tema: temaDe(x.ref), dijiste: x.dijiste, en: x.modelo, porque: x.pista, modo: p >= 1 || trozos(x.modelo).length < 3 ? 'escribir' : 'fichas', fichas: fichas(x.modelo, trozos(x.dijiste), x.clave + hoy), seg: 26 };
       }
-      const otras = barajar(vocab.filter((v) => norm(v.en) !== norm(x.modelo)).map((v) => v.en), x.clave + hoy).slice(0, 2);
+      const otras = distractores(x.ref, vocab, x.clave + hoy);
       const elegir = !x.ref.ultimoRepaso && otras.length === 2;
-      return { tipo: 'vocab', clave: x.clave, item: x, en: x.modelo, es: x.es, ejemplo: x.ejemplo, modo: elegir ? 'elegir' : 'escribir', opciones: elegir ? barajar([x.modelo, ...otras], x.clave) : [], porque: x.ref.ejemplo || '', seg: elegir ? 12 : 18 };
+      return { tipo: 'vocab', clave: x.clave, item: x, en: x.modelo, es: x.es, ejemplo: x.ejemplo, modo: elegir ? 'elegir' : 'escribir', opciones: elegir ? barajar([x.modelo, ...otras.map((o) => o.en)], x.clave) : [], otras: elegir ? otras : [], porque: x.ref.ejemplo || '', seg: elegir ? 12 : 18 };
     });
+}
+
+/**
+ * Las dos opciones equivocadas de una palabra, con su español: las parecidas de su ficha; si no hay,
+ * otras tuyas de la misma clase; si tampoco, dos tuyas cualquiera.
+ */
+function distractores(ref, vocab, semilla) {
+  if (ref.ficha) return ref.ficha.parecidas;
+  const otras = vocab.filter((v) => norm(v.en) !== norm(ref.en));
+  const misma = ref.clase ? otras.filter((v) => v.clase === ref.clase) : [];
+  return barajar(misma.length >= 2 ? misma : otras, semilla).slice(0, 2).map((v) => ({ en: v.en, es: v.es }));
+}
+
+/** Palabras tuyas sin ficha, primero las que nunca se han pedido. */
+export function palabrasSinFicha(max = 20) {
+  return (db().vocabulario || [])
+    .filter((v) => v && v.en && v.es && !v.ficha && !v.dominado)
+    .sort((a, b) => String(a.fichaPedida || '').localeCompare(String(b.fichaPedida || '')))
+    .slice(0, max)
+    .map((v) => ({ en: v.en, es: v.es }));
+}
+
+export function guardarFichas(resultado, hoy = hoyLocal()) {
+  for (const r of resultado)
+    for (const v of (db().vocabulario || []).filter((x) => x && norm(x.en) === norm(r.en))) {
+      v.fichaPedida = hoy;
+      if (r.clase) v.clase = r.clase;
+      if (r.ficha) v.ficha = r.ficha;
+    }
+  guardar();
 }
 
 // ---------- Lecturas ----------

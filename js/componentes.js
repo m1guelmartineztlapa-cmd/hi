@@ -70,6 +70,7 @@ export function abrirHojaMeta(alCambiar) {
       h('div', { class: 'hoja-asa', 'aria-hidden': 'true' }),
       h('h2', { id: 'hoja-meta-titulo' }, 'Tu meta diaria'),
       h('p', { class: 'suave' }, 'Cuenta todo lo que practicas con la app abierta: charlas, lecciones, repaso, reto y en silencio. El cambio vale desde hoy.'),
+      h('p', { class: 'suave pequeno', id: 'hoja-dia' }, 'Tu día termina a las 3 a. m.'),
       h(
         'div',
         { class: 'rejilla-metas' },

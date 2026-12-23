@@ -74,6 +74,8 @@
 .opcion-hueco.correcta { border-color: var(--bien); background: #e7f6ef; color: var(--bien); box-shadow: 0 3px 0 var(--bien); }
 .opcion-hueco.incorrecta { border-color: var(--mal); background: #fdeceb; color: var(--mal); box-shadow: 0 3px 0 var(--mal); }
 .pie-hueco p { margin: 4px 0; }
+.pie-hueco .sil-piensa { margin: 8px 0 4px; }
+.pie-hueco .sil-completa { font-size: 1.05rem; }
 .pie-hueco .bien, .pie-hueco .mal { font-weight: 800; font-size: 1.1rem; }
 .mal { color: var(--mal); }
 .objetivo-charla p { margin: 4px 0 0; }

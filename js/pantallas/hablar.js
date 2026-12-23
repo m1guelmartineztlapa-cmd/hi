@@ -1,6 +1,6 @@
 // Hablar: la charla libre a un toque, dos prácticas cortas y las 32 situaciones ordenadas por categorías.
 // #/hablar es la portada; #/hablar/<categoría> es la lista de esa categoría.
-import { h } from '../util.js';
+import { h, hoyLocal } from '../util.js';
 import { ESCENARIOS, LIBRE, CATEGORIAS, alAzar } from '../datos.js';
 import { db } from '../store.js';
 import { desbloquear } from '../voz.js';
@@ -104,7 +104,7 @@ function sugerida(ya) {
   const deHoy = ESCENARIOS.find((e) => e.id === charlaPropuesta(db().sesiones || []));
   if (deHoy) return deHoy;
   const faltan = ESCENARIOS.filter((e) => !ya.has(e.id));
-  return faltan.length ? faltan[Math.floor(Date.now() / 864e5) % faltan.length] : null;
+  return faltan.length ? faltan[Math.floor(new Date(`${hoyLocal()}T12:00:00`).getTime() / 864e5) % faltan.length] : null;
 }
 
 const botonAzar = (cat, clase = 'btn-mini btn-azar') =>

@@ -2,7 +2,8 @@
 // La portada enseña el valor de ahora de cada cosa; el detalle y lo que casi nunca se toca viven dentro.
 import { h, aviso, hoyLocal } from '../util.js';
 import { PREGUNTAS } from '../datos.js';
-import { db, guardar, guardarPerfil, leerClave, borrarClave, validarRespaldo, importar, borrarTodo, modoDemo, apodo } from '../store.js';
+import { db, guardar, guardarPerfil, leerClave, borrarClave, claveDe, rachaActual, validarRespaldo, importar, borrarTodo, modoDemo, apodo } from '../store.js';
+import { calcularRacha } from '../racha.js';
 import { vocesIngles, mejorVoz, hablar, desbloquear, motorActivo, alUsarRespaldo } from '../voz.js';
 import * as google from '../tts-google.js';
 import * as edge from '../tts-edge.js';
@@ -19,9 +20,9 @@ import { crearAvatar } from '../avatar.js';
 import { icono, macizo } from '../iconos.js';
 import { VERSION } from '../version.js';
 import { buscar } from '../actualizar.js';
-import { sacarRespaldo, diasSinRespaldo, ultimaCopia, borrarCopias } from '../respaldo.js';
+import { sacarRespaldo, diasSinRespaldo, ultimaCopia, borrarCopias, quitarClaveDeCopias } from '../respaldo.js';
 
-const TEMAS = { tutora: temaTutora, conversacion: temaConversacion, respuestas: temaRespuestas, sabe: temaSabe, datos: temaDatos, gemini: temaGemini, diagnostico: temaDiagnostico };
+const TEMAS = { tutora: temaTutora, conversacion: temaConversacion, respuestas: temaRespuestas, sabe: temaSabe, datos: temaDatos, gemini: temaGemini, diagnostico: temaDiagnostico, icono: temaIcono };
 
 export function perfil(sub) {
   if (sub === 'ajustes') sub = 'gemini'; // así lo llaman los avisos de «falta la clave»
@@ -66,6 +67,8 @@ function portada() {
       fila({ id: 'fila-datos', ico: 'nube', tono: 'verde', titulo: 'Respaldo y datos', valor: textoRespaldo(), alTocar: abrir('datos') }),
       fila({ id: 'fila-gemini', ico: 'llave', tono: 'morado', titulo: 'Conexión con Gemini', valor: modoDemo() ? 'Modo demo' : 'Conectada', alTocar: abrir('gemini') }),
       fila({ id: 'fila-diagnostico', ico: 'pulso', tono: 'rojo', titulo: 'Diagnóstico', alTocar: abrir('diagnostico') }),
+      // Solo en iPhone y iPad: es donde el icono se queda como estaba al agregar la app.
+      'standalone' in window.navigator && fila({ id: 'fila-icono', ico: 'cambiar', tono: 'azul', titulo: 'Cambiar el icono', alTocar: abrir('icono') }),
     ])
   );
 }
@@ -253,7 +256,7 @@ function claveGoogle(probarVoz) {
     'div',
     { id: 'clave-tts', class: 'clave-google' },
     h('h3', {}, 'Voz de Google (opcional)'),
-    h('p', { class: 'suave pequeno' }, 'Usa otra clave, distinta de la de Gemini: la de Google Cloud con «Cloud Text-to-Speech» activada. No entra en el respaldo.'),
+    h('p', { class: 'suave pequeno' }, 'Usa otra clave, distinta de la de Gemini: la de Google Cloud con «Cloud Text-to-Speech» activada. Tu respaldo la incluye.'),
     h('div', { class: 'bloque-clave' }, entrada, h('div', { class: 'fila' }, probar), estado),
     hay &&
       h('button', {
@@ -262,6 +265,7 @@ function claveGoogle(probarVoz) {
         onclick: () => {
           if (!confirm('¿Borrar la clave de la voz de este teléfono?')) return;
           google.borrarClaveTts();
+          quitarClaveDeCopias('hi.claveTts');
           ir('#/perfil/tutora');
         },
       }, 'Borrar la clave de la voz')
@@ -399,6 +403,7 @@ function temaSabe() {
 // ---------- Respaldo y datos ----------
 function temaDatos() {
   const archivo = entradaImportar();
+  const hayClaves = !!(leerClave() || google.leerClaveTts());
   const cuando = h('p', { class: 'suave pequeno', id: 'cuando-respaldo' });
   const pintarCuando = () => (cuando.textContent = db().ajustes.ultimoRespaldo ? `Último respaldo: ${textoRespaldo().toLowerCase()}.` : 'Aún no has guardado ninguno.');
   pintarCuando();
@@ -410,11 +415,13 @@ function temaDatos() {
       'div',
       { class: 'tarjeta', id: 'respaldo' },
       h('h3', {}, 'Respaldo'),
-      h('p', { class: 'suave pequeno' }, 'Todo vive solo en este teléfono. Guarda el archivo en iCloud o en Archivos para no perderlo. No incluye tus claves.'),
+      h('p', { class: 'suave pequeno' }, 'Todo vive solo en este teléfono. Guarda el archivo en iCloud o en Archivos para no perderlo: al traerlo, todo queda como antes.'),
       cuando,
       h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'exportar', onclick: async () => (await sacarRespaldo()) && pintarCuando() }, 'Guardar respaldo'),
+      hayClaves && h('p', { class: 'suave pequeno', id: 'aviso-claves' }, `Incluye ${leerClave() ? 'tu clave de Gemini' : 'tu clave de la voz'}: guárdalo para ti, no lo envíes a nadie.`),
       h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'importar', onclick: () => archivo.click() }, 'Traer un respaldo'),
       archivo,
+      hayClaves && h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'exportar-sin-claves', onclick: () => sacarRespaldo({ sinClaves: true }) }, 'Guardar una copia sin claves, para compartir'),
       copia
     ),
     h(
@@ -439,6 +446,20 @@ function temaDatos() {
   ];
 }
 
+const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+/** «12 días de racha, 80 palabras, 15 errores y tu clave de Gemini» (las claves no se enseñan nunca). */
+function queTrae(datos) {
+  const lista = [
+    contar(calcularRacha(datos.diario || {}), 'día de racha', 'días de racha'),
+    contar(datos.vocabulario.length, 'palabra', 'palabras'),
+    contar(datos.errores.length, 'error', 'errores'),
+    claveDe(datos, 'hi.clave') && 'tu clave de Gemini',
+    claveDe(datos, 'hi.claveTts') && 'tu clave de la voz',
+  ].filter(Boolean);
+  return `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`;
+}
+
 /** Campo oculto para importar un respaldo (se usa en Perfil y en la bienvenida). */
 export function entradaImportar() {
   const archivo = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, class: 'archivo-importar' });
@@ -447,10 +468,9 @@ export function entradaImportar() {
     if (!f) return;
     try {
       const datos = validarRespaldo(await f.text());
-      const n = `${datos.sesiones.length} sesiones, ${datos.errores.length} errores y ${datos.vocabulario.length} palabras`;
-      if (!confirm(`¿Reemplazar todo lo de este dispositivo por el respaldo (${n})? Esto no se puede deshacer.`)) return;
+      if (!confirm(`Este respaldo trae ${queTrae(datos)}.\n¿Reemplazar todo lo de este teléfono? No se puede deshacer.`)) return;
       importar(datos);
-      aviso('Respaldo importado.');
+      aviso('Todo listo: quedó como antes.', 5000);
       ir(db().perfil && db().perfil.listo ? '#/inicio' : '#/bienvenida');
     } catch (e) {
       aviso(e.message, 5000);
@@ -459,6 +479,37 @@ export function entradaImportar() {
     }
   });
   return archivo;
+}
+
+// ---------- Cambiar el icono ----------
+// iOS guarda el icono al agregar la app y una web no puede cambiarlo: se agrega otra vez y se trae el respaldo.
+function temaIcono() {
+  const direccion = location.origin + location.pathname;
+  const copiar = h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'icono-direccion' }, 'Copiar dirección');
+  copiar.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(direccion);
+      aviso('Dirección copiada.');
+    } catch {
+      aviso('Mantén el dedo sobre la dirección para copiarla.', 5000);
+    }
+  });
+  const paso = (titulo, ...hijos) => h('li', { class: 'tarjeta' }, h('h3', {}, titulo), ...hijos);
+  const nota = (texto) => h('p', { class: 'suave pequeno' }, texto);
+  return [
+    'Cambiar el icono',
+    h('img', { class: 'icono-nuevo', src: 'icons/apple-touch-icon.png', alt: 'El icono nuevo de hi', width: 96, height: 96 }),
+    h('p', { class: 'suave sub-intro' }, 'El iPhone guarda el icono cuando agregas la app, y una web no puede cambiarlo. Se agrega otra vez y se traen tus datos.'),
+    h('p', { class: 'icono-ahora', id: 'icono-ahora' }, `Ahora tienes ${contar(rachaActual(), 'día de racha', 'días de racha')} y ${contar(db().vocabulario.length, 'palabra', 'palabras')}.`),
+    h(
+      'ol',
+      { class: 'guia-pasos' },
+      paso('Guarda tu respaldo', nota('Elige «Guardar en Archivos».'), h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'icono-respaldo', onclick: async () => (await sacarRespaldo()) && aviso('Respaldo guardado.') }, 'Guardar respaldo')),
+      paso('Agrega la app otra vez', nota('Abre esta dirección en Safari y toca Compartir › Agregar a inicio. No borres todavía la app vieja.'), h('p', { class: 'guia-direccion', id: 'icono-url' }, direccion), copiar),
+      paso('Trae tus datos', nota('Abre la app nueva, toca «Ya tengo un respaldo» y elige el archivo.')),
+      paso('Comprueba y borra la vieja', nota(`Mira que la racha y las palabras coincidan y que ${tutora().NOMBRE} te conteste. Solo entonces borra la app vieja: al borrarla se eliminan sus datos.`), nota('El iPhone te pedirá otra vez permiso para el micrófono.'))
+    ),
+  ];
 }
 
 // ---------- Conexión con Gemini ----------
@@ -480,6 +531,7 @@ function temaGemini() {
           onclick: () => {
             if (!confirm('¿Borrar la clave de este teléfono?')) return;
             borrarClave();
+            quitarClaveDeCopias('hi.clave');
             ir('#/perfil/gemini');
           },
         }, 'Borrar la clave')

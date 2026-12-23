@@ -3,8 +3,8 @@
 import { h } from './util.js';
 
 export const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const RESORTE = 'cubic-bezier(0.22, 1.18, 0.36, 1)';
-const SUAVE = 'cubic-bezier(0.22, 0.8, 0.24, 1)';
+export const RESORTE = 'cubic-bezier(0.22, 1.18, 0.36, 1)';
+export const SUAVE = 'cubic-bezier(0.22, 0.8, 0.24, 1)';
 
 /**
  * Vibración corta. En iPhone no existe navigator.vibrate: tocar un interruptor nativo (Safari 17.4+) sí vibra, así que

@@ -21,6 +21,7 @@ import { fraseColoreada, botonEscucharme } from '../ui-pronunciacion.js';
 import { tutora, tutoraId } from '../tutoras.js';
 import { leccion as datosLeccion, LECCIONES } from '../lecciones-datos.js';
 import * as lec from '../lecciones.js';
+import { cuantoEspanol, porQue, explicacion, veredicto, siguiente } from '../explicar.js';
 import { icono } from '../iconos.js';
 import { ir } from '../app.js';
 
@@ -229,6 +230,8 @@ function pasoHuecos() {
   const frase = h('p', { class: 'frase-hueco', lang: 'en', id: 'frase-hueco' }, ...partirHueco(hu.t));
   const pie = h('div', { class: 'pie-hueco', id: 'pie-hueco' });
   let respondida = false;
+  const ejercicio = { tipo: 'hueco', tema: l.id, porque: hu.porque };
+  const nivel = cuantoEspanol(ejercicio); // antes de contestar
   const elegir = (op, boton) => {
     if (respondida) return;
     respondida = true;
@@ -251,9 +254,10 @@ function pasoHuecos() {
     diag.registrar(`lección ${l.id}: hueco ${i + 1} ${bien ? 'bien' : 'mal'}, 0 peticiones a Gemini`);
     voz.hablar(completa);
     pie.replaceChildren(
-      h('p', { class: bien ? 'bien' : 'mal', id: 'veredicto-hueco' }, bien ? '¡Correcto!' : 'Casi.'),
-      h('p', { class: 'suave' }, hu.porque),
-      h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'siguiente-hueco', onclick: () => (lec.guardarAvance({ hueco: i + 1, huecosBien: x.av.huecosBien + (bien ? 1 : 0) }), pasoHuecos()) }, 'Siguiente')
+      h('p', { class: bien ? 'bien' : 'mal', id: 'veredicto-hueco', role: 'status', lang: nivel === 'ingles' && 'en', dataset: { bien: String(bien) } }, nivel === 'ingles' ? veredicto(bien, nivel) : bien ? '¡Correcto!' : 'Casi.'),
+      h('p', { class: 'sil-completa', lang: 'en' }, completa),
+      ...explicacion(porQue(ejercicio, completa), { nivel, bien }),
+      h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'siguiente-hueco', onclick: () => (lec.guardarAvance({ hueco: i + 1, huecosBien: x.av.huecosBien + (bien ? 1 : 0) }), pasoHuecos()) }, siguiente(nivel))
     );
   };
   const botones = opciones.map((op) => {

@@ -17,13 +17,24 @@ export function h(tag, attrs = {}, ...hijos) {
   return el;
 }
 
-/** Fecha local AAAA-MM-DD (no UTC: la racha depende del día del usuario). */
-export function hoyLocal(d = new Date()) {
+/** El día de práctica no termina a medianoche sino a las 3 a. m.: practicar de 23:50 a 00:10 cuenta para un solo día. */
+export const CORTE_DIA_H = 3;
+function ahoraDelDia() {
+  const d = new Date();
+  d.setHours(d.getHours() - CORTE_DIA_H);
+  return d;
+}
+
+/**
+ * Fecha local AAAA-MM-DD (no UTC: la racha depende del día del usuario).
+ * Sin argumento, el día de práctica de ahora. Con argumento, la de esa fecha tal cual.
+ */
+export function hoyLocal(d = ahoraDelDia()) {
   const p = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-export function ayerLocal(d = new Date()) {
+export function ayerLocal(d = ahoraDelDia()) {
   const a = new Date(d);
   a.setDate(a.getDate() - 1);
   return hoyLocal(a);

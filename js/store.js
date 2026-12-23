@@ -1,5 +1,5 @@
 // Datos locales. Todo vive en localStorage bajo "hi.v2" (esquema versionado).
-// La clave de Gemini va aparte, en "hi.clave", para que nunca entre en un respaldo.
+// Las claves van aparte ("hi.clave" y "hi.claveTts"): el respaldo que guardas las lleva; la copia para compartir, no.
 // Fase 1.2: v1 → v2 (la tutora pasa a llamarse Eva y se añade el perfil de aprendizaje).
 // Los datos v1 se migran sin pérdida y la copia "hi.v1" se deja intacta como respaldo.
 import { hoyLocal } from './util.js';
@@ -8,6 +8,10 @@ import { diarioDesdeSesiones, calcularRacha, calcularRecord, rachaVieja } from '
 const LLAVE = 'hi.v2';
 const LLAVE_V1 = 'hi.v1';
 const LLAVE_CLAVE = 'hi.clave';
+const LLAVES_CLAVES = [LLAVE_CLAVE, 'hi.claveTts'];
+const LLAVE_ASPECTO = 'hi.aspecto';
+/** La clave que trae un respaldo, o nada si no es un texto. */
+export const claveDe = (d, llave) => (d && d.claves && typeof d.claves[llave] === 'string' && d.claves[llave].trim()) || '';
 const LLAVE_ROTA = 'hi.v2.ilegible';
 export const VERSION = 2;
 
@@ -58,11 +62,11 @@ function renombrar(v) {
 }
 
 // Fase 1.4: la voz por defecto pasa a Edge. Quien tenía «Google» guardado sin clave de Google pasa a Edge.
-function ajustesMigrados(base, guardados) {
+function ajustesMigrados(base, guardados, traeClaveTts) {
   const a = { ...base, ...(guardados || {}) };
-  let hayClaveTts = false;
+  let hayClaveTts = traeClaveTts;
   try {
-    hayClaveTts = !!localStorage.getItem('hi.claveTts');
+    hayClaveTts = hayClaveTts || !!localStorage.getItem('hi.claveTts');
   } catch {}
   if (a.motorVoz === 'google' && !hayClaveTts) delete a.motorVoz;
   if (![2, 3, 4].includes(Number(a.silencio))) a.silencio = 3;
@@ -79,6 +83,19 @@ function ajustesMigrados(base, guardados) {
   // Se mira lo guardado, no «a»: «a» ya trae el valor de fábrica y el cambio no se haría nunca.
   if (guardados && !guardados.anfitriona) (a.tutora = 'zuri'), (a.anfitriona = true);
   return a;
+}
+
+// Fase 7A: el día pasa a terminar a las 3 a. m. Lo que la versión anterior apuntó pasada la medianoche quedó con la
+// fecha siguiente, que aquí aún no empieza: se junta con el día en curso. Se hace una sola vez.
+function juntarMadrugada(diario, hoy) {
+  const d = { ...diario };
+  for (const f of Object.keys(d).filter((x) => x > hoy)) {
+    const antes = d[hoy];
+    d[hoy] = antes ? { ...d[f], ...antes, segundos: (antes.segundos || 0) + (d[f].segundos || 0) } : d[f];
+    if (d[f].celebrado) d[hoy] = { ...d[hoy], celebrado: true };
+    delete d[f];
+  }
+  return d;
 }
 
 /** Lleva cualquier versión anterior a la actual, sin perder nada. */
@@ -103,16 +120,21 @@ export function migrar(d) {
     if ((d.sesiones || []).length) d.migracion2a = { vieja, nueva, fecha: hoyLocal() };
     if (nueva < vieja) d.avisoRacha = nueva;
   }
-  return {
+  const nuevo = {
     ...base,
     ...d,
-    ajustes: ajustesMigrados(base.ajustes, d.ajustes),
+    ajustes: ajustesMigrados(base.ajustes, d.ajustes, !!claveDe(d, 'hi.claveTts')),
     aprendizaje: { ...base.aprendizaje, ...(d.aprendizaje || {}) },
     eva: { ...base.eva, ...(d.eva || {}) },
     zuri: { ...base.zuri, ...(d.zuri || {}) },
     vocabulario: migrarVocabulario(d.vocabulario),
     lecciones: d.lecciones && typeof d.lecciones === 'object' ? { hechas: {}, enCurso: null, ...d.lecciones } : base.lecciones,
   };
+  if (!nuevo.ajustes.dia3h) {
+    nuevo.diario = juntarMadrugada(nuevo.diario, hoyLocal());
+    nuevo.ajustes.dia3h = true;
+  }
+  return nuevo;
 }
 
 let datos = cargar();
@@ -136,7 +158,7 @@ function cargar() {
     if (crudo) {
       const crudoObj = JSON.parse(crudo);
       const d = migrar(crudoObj);
-      if (!crudoObj.diario) localStorage.setItem(LLAVE, JSON.stringify(d)); // fase 2A: la migración se guarda una vez
+      if (!crudoObj.diario || !(crudoObj.ajustes && crudoObj.ajustes.dia3h)) localStorage.setItem(LLAVE, JSON.stringify(d)); // las migraciones de fechas (2A, 7A) se guardan al momento
       return d;
     }
     const viejo = localStorage.getItem(LLAVE_V1);
@@ -319,8 +341,24 @@ export function temasRecientes(n = 3) {
 }
 
 // ---------- Respaldo ----------
-export function exportar() {
-  return JSON.stringify({ ...datos, exportado: new Date().toISOString() }, null, 2);
+/** Llaves que NO viajan en el respaldo, con su motivo. La prueba de la fase 7A avisa si aparece una sin clasificar. */
+export const NO_VIAJA = {
+  'hi.diag': 'registro técnico',
+  'hi.v1': 'resto de la primera versión',
+  'hi.v2.ilegible': 'copia de unos datos dañados',
+  'hi.modelo': 'solo para pruebas',
+  'hi.urlVozEdge': 'solo para pruebas',
+  'hi.zuri.lento': 'solo de la sesión',
+  'hi.intentada': 'solo de la sesión',
+  'hi.actualizada': 'solo de la sesión',
+};
+export const SI_VIAJA = [LLAVE, ...LLAVES_CLAVES, LLAVE_ASPECTO];
+
+/** Todo lo tuyo en un texto: datos, aspecto y claves. sinClaves: la copia para compartir. */
+export function exportar({ sinClaves = false } = {}) {
+  const claves = sinClaves ? {} : Object.fromEntries(LLAVES_CLAVES.map((k) => [k, localStorage.getItem(k)]).filter(([, v]) => v));
+  const aspecto = localStorage.getItem(LLAVE_ASPECTO);
+  return JSON.stringify({ ...datos, ...(Object.keys(claves).length ? { claves } : {}), ...(aspecto ? { aspecto } : {}), exportado: new Date().toISOString() }, null, 2);
 }
 
 export function validarRespaldo(texto) {
@@ -338,12 +376,43 @@ export function validarRespaldo(texto) {
   return migrar(d);
 }
 
+/**
+ * Deja el teléfono como dice el respaldo: primero las claves (migrar las mira), después los datos y el aspecto.
+ * Luego relee lo guardado y lo compara; si algo no quedó igual, recupera lo que había y lo dice.
+ * Si el archivo no trae claves o aspecto, se conservan los del teléfono.
+ */
 export function importar(d) {
-  delete d.exportado;
-  delete d.clave;
-  delete d.claveTts;
-  datos = migrar(d);
-  guardar();
+  const { claves: _c, aspecto, exportado: _e, clave: _v, claveTts: _t, ...resto } = d;
+  const antes = SI_VIAJA.map((k) => [k, localStorage.getItem(k)]);
+  const datosAntes = datos;
+  const nuevas = LLAVES_CLAVES.map((k) => [k, claveDe(d, k)]).filter(([, v]) => v);
+  const conAspecto = ['auto', 'claro', 'oscuro'].includes(aspecto);
+  const pintarAspecto = (v) => (globalThis.hiTema ? globalThis.hiTema.poner(v) : localStorage.setItem(LLAVE_ASPECTO, v));
+  try {
+    for (const [k, v] of nuevas) localStorage.setItem(k, v);
+    datos = migrar(resto);
+    if (!guardar()) throw new Error('no cabe');
+    if (conAspecto) pintarAspecto(aspecto);
+    const leido = JSON.parse(localStorage.getItem(LLAVE));
+    const igual =
+      JSON.stringify(leido) === JSON.stringify(datos) &&
+      ['errores', 'vocabulario', 'sesiones'].every((k) => !Array.isArray(resto[k]) || leido[k].length === resto[k].length) &&
+      nuevas.every(([k, v]) => localStorage.getItem(k) === v) &&
+      (!conAspecto || localStorage.getItem(LLAVE_ASPECTO) === aspecto);
+    if (!igual) throw new Error('no quedó igual');
+  } catch {
+    datos = datosAntes;
+    // Primero se quita lo nuevo (puede haber llenado el espacio) y después se repone lo que había.
+    for (const [k] of antes) localStorage.removeItem(k);
+    for (const [k, v] of antes) {
+      try {
+        if (v !== null) localStorage.setItem(k, v);
+      } catch {}
+    }
+    pintarAspecto(localStorage.getItem(LLAVE_ASPECTO) || 'auto');
+    if (antes.find(([k]) => k === LLAVE_ASPECTO)[1] === null) localStorage.removeItem(LLAVE_ASPECTO);
+    throw new Error('No se pudo traer el respaldo. Todo quedó como estaba.');
+  }
 }
 
 export function borrarTodo() {
