@@ -82,7 +82,7 @@ const R = {
   'b2-09': `\\b(?:have|has|had|get|gets|got|having|getting) (?:my|the|your|his|her|our|their) [a-z]+ ${PART}\\b`,
   'b2-10': '\\b(?:although|though|despite|in spite of)\\b',
   'b2-11': '\\bwould (?:you )?rather\\b|\\bprefer\\b',
-  'b2-12': '\\bthe (?:more|less|[a-z]+er)\\b.*\\bthe (?:more|less|[a-z]+er)\\b',
+  'b2-12': '\\bthe (?:more|less|worse|[a-z]+er)\\b.*\\bthe (?:more|less|worse|[a-z]+er)\\b',
   'b2-13': '\\bdepends? on\\b|\\byour point\\b|\\bto some extent\\b|\\bin my opinion\\b|\\bas far as\\b',
   'b2-14': '\\bwhat [a-z ]+ (?:is|was)\\b',
 };

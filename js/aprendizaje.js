@@ -195,7 +195,7 @@ export function bloqueFoco() {
   const f = foco();
   const l = leccion(f.id);
   const e = f.vivo && f.error && f.error.dijiste ? ` Their own mistake with it: "${sinPunto(f.error.dijiste)}" -> "${sinPunto(f.error.mejor)}".` : '';
-  return `- FOCUS OF TODAY: the student needs to SAY sentences like ${l.frases.slice(0, 3).map((x) => `"${x.en}"`).join(', ')} (${l.estructura}).${e} Create the occasion: most of your questions (at least 2 of every 3) must be ones whose natural answer needs that structure. How: ${l.charla.pide} Fit it to what you are talking about and vary the question. Never name the structure, never quiz, never ask them to "use" or "practice" it.`;
+  return `- FOCUS OF TODAY: the student needs to SAY sentences like ${l.frases.slice(0, 3).map((x) => `"${x.en}"`).join(', ')} (${l.estructura}).${e} Create the occasion: most of your questions (at least 2 of every 3) must be ones whose natural answer needs that structure. How: ${l.charla.pide} Fit it to what you are talking about and vary the question. Before you write a question, imagine their shortest natural answer: if it would be correct WITHOUT that structure, ask something else (at most 1 of every 3 questions may be free). Never name the structure, never quiz, never ask them to "use" or "practice" it.`;
 }
 
 /** Bloque en inglés para el prompt de sistema. Máx. ~500 tokens. conFoco: false en la mini charla de una lección (ahí manda la lección). */
