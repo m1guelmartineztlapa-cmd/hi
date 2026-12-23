@@ -252,6 +252,7 @@ export function filtro1(r, enc) {
       if (t.split('___').length !== 2) return 'no trae un solo hueco';
       if (new Set(op.map((o) => plana(o) || o)).size !== 3 || new Set(op.map((o) => o.toLowerCase().replace(/'/g, ''))).size !== 3) return 'opciones iguales';
       if (op.some((o) => cuantas(o) > 5 || /[()_/]/.test(o === NADA ? '' : o))) return 'opción mal escrita';
+      if (op[0] === 'than' && op.some((o) => /^more /.test(o))) return 'opción que no pega con la frase'; // «richer more rich their…»
       if (op.slice(1).some((o) => tambienVale(t, op[0], o))) return 'la opción mala también vale';
       const pq = [texto(x.porque1), texto(x.porque2)].map((q) => (/[.!?]$/.test(q) ? q : `${q}.`));
       if (pq.some((q) => cuantas(q) < 3 || cuantas(q) > 16) || pq[0] === pq[1]) return 'explicación corta, larga o repetida';
