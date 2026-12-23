@@ -29,6 +29,7 @@ export function bienvenida() {
       h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/cuestionario/1') }, 'Empezar'),
       botonRecuperar(() => ir('#/inicio')),
       archivo,
+      h('button', { class: 'btn btn-texto btn-ancho', id: 'codigo-inicio', onclick: () => import('./nube.js').then((m) => m.hojaRecuperar()).catch(() => aviso('No se pudo abrir. Revisa tu internet.')) }, 'Tengo un código de respaldo'),
       h('button', { class: 'btn btn-texto btn-ancho', id: 'importar-inicio', onclick: () => archivo.click() }, 'Ya tengo un respaldo: importarlo')
     )
   );

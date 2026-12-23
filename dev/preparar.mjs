@@ -20,7 +20,7 @@ export function lista() {
   // Fase 7C: las 1.200 palabras se cargan al usarlas, pero también se guardan para tenerlas sin internet.
   const contenido = ['js/correcciones.js', 'js/palabras-motor.js', 'js/palabras-ngsl.js', 'js/lecturas-a1a2.js', 'js/ejercicios.js', 'js/ejercicios-a1.js', 'js/ejercicios-a2.js', 'js/generador.js'];
   // Las pruebas de nivel se cargan solo al abrirlas, pero se guardan en el teléfono: funcionan sin internet.
-  const sueltos = ['js/pantallas/prueba.js', 'js/pantallas/ubicacion.js', 'js/pantallas/examen.js', 'js/pantallas/semana.js'].flatMap((f) => [f, ...modulosDeArranque(f)]);
+  const sueltos = ['js/pantallas/prueba.js', 'js/pantallas/ubicacion.js', 'js/pantallas/examen.js', 'js/pantallas/semana.js', 'js/pantallas/nube.js'].flatMap((f) => [f, ...modulosDeArranque(f)]);
   const modulos = [...new Set([...modulosDeArranque(), ...sueltos, ...contenido])].filter((f) => f !== 'js/app.js').sort();
   return ['./', 'index.html', 'manifest.webmanifest', 'js/tema.js', 'js/app.js', ...modulos, ...css, 'modelos/zuri.webp', 'modelos/eva.webp', ...zuri, 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 }

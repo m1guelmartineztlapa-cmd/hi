@@ -2,7 +2,7 @@
 // La portada enseña el valor de ahora de cada cosa; el detalle y lo que casi nunca se toca viven dentro.
 import { h, aviso, hoyLocal } from '../util.js';
 import { PREGUNTAS } from '../datos.js';
-import { db, guardar, guardarPerfil, leerClave, borrarClave, claveDe, rachaActual, validarRespaldo, importar, borrarTodo, modoDemo, apodo } from '../store.js';
+import { db, guardar, guardarPerfil, leerClave, borrarClave, claveDe, rachaActual, validarRespaldo, importar, borrarTodo, modoDemo, apodo, leerNube } from '../store.js';
 import { calcularRacha } from '../racha.js';
 import { vocesIngles, mejorVoz, hablar, desbloquear, motorActivo, alUsarRespaldo } from '../voz.js';
 import * as google from '../tts-google.js';
@@ -76,7 +76,8 @@ function portada() {
   );
 }
 
-function textoRespaldo() {
+const textoRespaldo = () => ((leerNube() || {}).activo ? 'Automático' : textoArchivo());
+function textoArchivo() {
   if (!db().ajustes.ultimoRespaldo) return 'Sin respaldo';
   const n = diasSinRespaldo();
   return n <= 0 ? 'Hoy' : n === 1 ? 'Ayer' : `Hace ${n} días`;
@@ -421,22 +422,26 @@ function temaSabe() {
 // ---------- Respaldo y datos ----------
 function temaDatos() {
   const archivo = entradaImportar();
-  const hayClaves = !!(leerClave() || google.leerClaveTts());
+  const secreto = leerClave() ? 'tu clave de Gemini' : google.leerClaveTts() ? 'tu clave de la voz' : (leerNube() || {}).confirmado && 'tu código de respaldo';
+  const hayClaves = !!secreto;
+  const auto = h('div');
+  import('./nube.js').then((m) => auto.replaceWith(m.panel())).catch(() => {});
   const cuando = h('p', { class: 'suave pequeno', id: 'cuando-respaldo' });
-  const pintarCuando = () => (cuando.textContent = db().ajustes.ultimoRespaldo ? `Último respaldo: ${textoRespaldo().toLowerCase()}.` : 'Aún no has guardado ninguno.');
+  const pintarCuando = () => (cuando.textContent = db().ajustes.ultimoRespaldo ? `Último respaldo: ${textoArchivo().toLowerCase()}.` : 'Aún no has guardado ninguno.');
   pintarCuando();
   const copia = h('p', { class: 'suave pequeno', id: 'copia-interna' }, 'Además, hi guarda una copia interna al día por si algo se daña.');
   ultimaCopia().then((c) => c && (copia.textContent = `Además, hi guarda una copia interna al día (la última, ${c.fecha === hoyLocal() ? 'de hoy' : `del ${new Date(`${c.fecha}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}`}). Se pierde si borras la app: para eso está el respaldo.`));
   return [
     'Respaldo y datos',
+    auto,
     h(
       'div',
       { class: 'tarjeta', id: 'respaldo' },
-      h('h3', {}, 'Respaldo'),
-      h('p', { class: 'suave pequeno' }, 'Todo vive solo en este teléfono. Guarda el archivo en iCloud o en Archivos para no perderlo: al traerlo, todo queda como antes.'),
+      h('h3', {}, 'Respaldo en un archivo'),
+      h('p', { class: 'suave pequeno' }, 'Guarda el archivo en iCloud o en Archivos: al traerlo, todo queda como antes.'),
       cuando,
       h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'exportar', onclick: async () => (await sacarRespaldo()) && pintarCuando() }, 'Guardar respaldo'),
-      hayClaves && h('p', { class: 'suave pequeno', id: 'aviso-claves' }, `Incluye ${leerClave() ? 'tu clave de Gemini' : 'tu clave de la voz'}: guárdalo para ti, no lo envíes a nadie.`),
+      hayClaves && h('p', { class: 'suave pequeno', id: 'aviso-claves' }, `Incluye ${secreto}: guárdalo para ti, no lo envíes a nadie.`),
       h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'importar', onclick: () => archivo.click() }, 'Traer un respaldo'),
       archivo,
       hayClaves && h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'exportar-sin-claves', onclick: () => sacarRespaldo({ sinClaves: true }) }, 'Guardar una copia sin claves, para compartir'),
@@ -452,7 +457,7 @@ function temaDatos() {
         class: 'btn btn-peligro btn-ancho',
         id: 'borrar-todo',
         onclick: async () => {
-          if (!confirm('¿Borrar todos tus datos de este teléfono? No se puede deshacer. Guarda un respaldo antes si lo quieres conservar.')) return;
+          if (!confirm(`¿Borrar todos tus datos de este teléfono? No se puede deshacer. ${(leerNube() || {}).confirmado ? 'Las copias de internet no se borran: se recuperan con tu código.' : 'Guarda un respaldo antes si lo quieres conservar.'}`)) return;
           await borrarCopias();
           await edge.vaciarCajon();
           edge.vaciarRecientes();
@@ -474,6 +479,7 @@ function queTrae(datos) {
     contar(datos.errores.length, 'error', 'errores'),
     claveDe(datos, 'hi.clave') && 'tu clave de Gemini',
     claveDe(datos, 'hi.claveTts') && 'tu clave de la voz',
+    datos.nube && 'tu código de respaldo',
   ].filter(Boolean);
   return `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`;
 }

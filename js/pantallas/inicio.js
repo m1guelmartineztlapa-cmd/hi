@@ -1,9 +1,9 @@
 // Inicio (fase 5): la tutora en grande con «Hablar ahora», los minutos de hoy y la práctica del día en tarjetas de color.
 // La tutora se cambia deslizando o con los puntos. Sin adornos que no ayuden a decidir qué hacer ahora.
 import { h, aviso, hoyLocal } from '../util.js';
-import { db, rachaActual, modoDemo, guardarPerfil, apodo } from '../store.js';
+import { db, rachaActual, modoDemo, guardar, guardarPerfil, apodo, leerNube } from '../store.js';
 import { barraMeta, hoyEnMeta, fechaLarga, segmentos, tiraDias } from '../componentes.js';
-import { tocaRespaldo, posponer, sacarRespaldo, diasSinRespaldo } from '../respaldo.js';
+import { tocaRespaldo, posponer, sacarRespaldo, diasSinRespaldo, diasSinSubir, hayAlgoQueGuardar } from '../respaldo.js';
 import { crearAvatar } from '../avatar.js';
 import { ir } from '../app.js';
 import { desbloquear } from '../voz.js';
@@ -31,12 +31,12 @@ function lineaFoco() {
 }
 
 /** Una tarjeta fina arriba: qué es, un botón y, si se puede dejar para otro día, «Luego». */
-function avisoFino({ id, titulo, detalle, boton, alTocar, alPosponer }) {
+function avisoFino({ id, titulo, detalle, boton, alTocar, alPosponer, despues = 'Luego' }) {
   const caja = h(
     'div',
     { class: 'tarjeta aviso-respaldo aviso-nivel', id },
     h('p', {}, h('strong', {}, titulo), h('small', {}, detalle)),
-    h('div', { class: 'fila' }, h('button', { type: 'button', class: 'btn btn-principal btn-chico', id: `${id}-ir`, onclick: alTocar }, boton), alPosponer && h('button', { type: 'button', class: 'btn btn-secundario btn-chico', id: `${id}-luego`, onclick: () => (alPosponer(), caja.remove()) }, 'Luego'))
+    h('div', { class: 'fila' }, h('button', { type: 'button', class: 'btn btn-principal btn-chico', id: `${id}-ir`, onclick: alTocar }, boton), alPosponer && h('button', { type: 'button', class: 'btn btn-secundario btn-chico', id: `${id}-luego`, onclick: () => (alPosponer(), caja.remove()) }, despues))
   );
   return caja;
 }
@@ -69,10 +69,23 @@ export function inicio() {
     ),
     tarjetaApodo(),
     avisoNivel(),
+    avisoNube(),
     heroeTutora(),
     tarjetaRutina(),
     avisoRespaldo()
   );
+}
+
+/** Fase 8A: la invitación a encender el respaldo automático (una sola vez) y el aviso si lleva más de 7 días sin subir. */
+function avisoNube() {
+  const n = leerNube();
+  if (n && n.activo) {
+    const dias = diasSinSubir(n);
+    return n.fallo && dias > 7 ? h('p', { class: 'foco-hoy', id: 'nube-atrasada' }, h('a', { href: '#/perfil/datos' }, `Tu copia automática lleva ${dias} días sin subir.`)) : null;
+  }
+  if (db().ajustes.nubeAvisada || (n && n.confirmado) || !hayAlgoQueGuardar()) return null;
+  const visto = () => ((db().ajustes.nubeAvisada = true), guardar());
+  return avisoFino({ id: 'aviso-nube', titulo: 'Que no se pierda nada', detalle: 'Una copia al día, cifrada y sola.', boton: 'Encender', alTocar: () => (visto(), document.getElementById('aviso-nube').remove(), import('./nube.js').then((m) => m.encender())), alPosponer: visto, despues: 'No, gracias' });
 }
 
 /** Cada dos semanas, al final de Inicio: dos toques y tus datos quedan también fuera del teléfono. */

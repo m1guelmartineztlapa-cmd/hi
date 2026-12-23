@@ -61,6 +61,8 @@ button.fila-lista:active { background: rgb(var(--velo) / 0.07); }
 .aviso-respaldo small { color: var(--sub); font-size: 14px; line-height: 1.35; }
 .aviso-respaldo .fila { flex: none; flex-wrap: nowrap; gap: 6px; }
 .aviso-respaldo .btn { margin: 0; }
+#aviso-nube { flex-wrap: wrap; }
+#aviso-nube p { flex-basis: 100%; }
 
 /* ---------- Hablar ---------- */
 .par, .categorias { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
