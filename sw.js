@@ -45,6 +45,7 @@ const ARCHIVOS = [
   'js/microfono.js',
   'js/movimiento.js',
   'js/nivel.js',
+  'js/palabras-motor.js',
   'js/palabras-ngsl.js',
   'js/pantallas/charla.js',
   'js/pantallas/examen.js',
