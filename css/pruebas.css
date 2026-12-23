@@ -37,6 +37,7 @@
 .pr-notas span { display: grid; gap: 1px; }
 .pr-notas small { color: var(--bien); font-size: 14px; }
 .pr-notas b { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pr-notas .pr-media small { color: var(--sub-fuerte); } /* pasa el mínimo de la parte, pero baja el total: ni verde ni rojo */
 .pr-notas .pr-floja small, .pr-notas .pr-floja b { color: var(--mal); }
 .pr-falta { margin: 0; gap: 14px; }
 .pr-falta li { display: grid; gap: 8px; font-size: 16px; color: var(--sub-fuerte); }

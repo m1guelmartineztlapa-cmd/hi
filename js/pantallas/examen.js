@@ -205,7 +205,7 @@ function anotar(c) {
 }
 
 function resultado(r) {
-  const parte = ([k, n]) => h('li', { class: r[k] < MINIMO_PARTE ? 'pr-floja' : '', dataset: { parte: k, nota: r[k] } }, h('span', {}, h('strong', {}, n), h('small', {}, r[k] < MINIMO_PARTE ? `No llega a ${MINIMO_PARTE}` : r[k] < APRUEBA ? 'Llega justo' : 'Bien')), h('b', {}, String(r[k])));
+  const parte = ([k, n]) => h('li', { class: r[k] < MINIMO_PARTE ? 'pr-floja' : r[k] < APRUEBA ? 'pr-media' : '', dataset: { parte: k, nota: r[k] } }, h('span', {}, h('strong', {}, n), h('small', {}, r[k] < MINIMO_PARTE ? `No llega a ${MINIMO_PARTE}` : r[k] < APRUEBA ? 'Por mejorar' : 'Bien')), h('b', {}, String(r[k])));
   const falla = r.flojas.length ? `Falló ${r.flojas.map((k) => ({ escrito: 'lo escrito', lectura: 'la lectura', hablado: 'lo hablado' })[k]).join(' y ')}: hace falta ${MINIMO_PARTE} en cada parte.` : `Faltaron ${APRUEBA - r.total} ${APRUEBA - r.total === 1 ? 'punto' : 'puntos'} para los ${APRUEBA}.`;
   let av = null;
   if (r.aprobado) {
