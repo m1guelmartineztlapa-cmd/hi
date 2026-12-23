@@ -2,6 +2,8 @@
 // Se carga junto con ella, solo al usarla: la puerta de entrada es lista-palabras.js.
 import { norm } from './store.js';
 import { barajar } from './lecciones.js';
+import { formas } from './aprendizaje.js';
+import { idiomaDe, frasesDe } from './idioma.js';
 import { FILAS, DE_LECCIONES, PARECIDAS } from './palabras-ngsl.js';
 
 const deLeccion = new Set(DE_LECCIONES.split(' ').map(norm));
@@ -36,15 +38,38 @@ export function ver(v) {
   return { en: v.en, es: v.es || p.es, ejemplo: v.ejemplo && !v.ngsl ? v.ejemplo : p.ejemplo, def: p.def, clase: p.clase, tema: p.tema, enLista: true };
 }
 
-/** Las siguientes de la lista, de la más usada a la menos, sin las que ya tienes. */
-export function siguientes(n, tengo) {
+// Fase 7D: con un nivel comprobado no se empieza por «say» y «go». Las que se saltan no se pierden: sale una de cada cinco.
+const EMPIEZA = { A1: 250, A2: 600, B1: 900, B2: 900 };
+/** Las siguientes de la lista, de la más usada a la menos, sin las que ya tienes. nivel: el comprobado, si lo hay. */
+export function siguientes(n, tengo, nivel = null) {
   const van = new Set([...tengo].flatMap((en) => [norm(en), raiz(en)]));
+  const desde = EMPIEZA[nivel] || 0;
+  const faltan = [[], []]; // [las de tu nivel, las de antes]
+  let llevas = 0;
+  orden.forEach((p, i) => (p.leccion ? 0 : van.has(norm(p.en)) ? llevas++ : faltan[i < desde ? 1 : 0].push(p)));
   const out = [];
-  for (const p of orden) {
-    if (out.length >= n) break;
-    if (!p.leccion && !van.has(norm(p.en))) out.push(p);
+  while (out.length < n && (faltan[0].length || faltan[1].length)) {
+    const [una, otra] = (llevas + out.length) % 5 === 4 ? [faltan[1], faltan[0]] : faltan;
+    out.push((una.length ? una : otra).shift());
   }
   return out;
+}
+
+// Pasados irregulares de la lista: «went» cuenta como «go».
+const IRREGULARES = 'went:go gone:go said:say got:get gotten:get made:make knew:know known:know thought:think took:take taken:take saw:see seen:see came:come wanted:want gave:give given:give found:find told:tell felt:feel became:become left:leave brought:bring began:begin begun:begin kept:keep held:hold wrote:write written:write stood:stand heard:hear meant:mean met:meet ran:run paid:pay sat:sit spoke:speak spoken:speak led:lead grew:grow grown:grow lost:lose fell:fall fallen:fall sent:send built:build understood:understand drew:draw broke:break broken:break spent:spend rose:rise drove:drive driven:drive bought:buy wore:wear worn:wear chose:choose chosen:choose ate:eat eaten:eat slept:sleep taught:teach caught:catch won:win sold:sell drank:drink sang:sing flew:fly forgot:forget forgotten:forget woke:wake men:man women:woman children:child people:people feet:foot better:good best:good worse:bad worst:bad';
+let deForma = null;
+/** Las palabras de la lista que hay en lo que dijiste en inglés, en cualquiera de sus formas. */
+export function dichasEn(textos) {
+  if (!deForma) {
+    const utiles = orden.filter((p) => !p.leccion);
+    deForma = new Map(utiles.map((p) => [norm(p.en), p.en]));
+    for (const x of IRREGULARES.split(' ')) { const [f, en] = x.split(':'); if (!deForma.has(f) && lista.has(en)) deForma.set(f, lista.get(en).en); }
+    for (const p of utiles) for (const f of formas(norm(p.en))) if (!deForma.has(f)) deForma.set(f, p.en);
+  }
+  const out = new Set();
+  for (const f of textos.flatMap(frasesDe)) if (idiomaDe(f) === 'en') for (const w of f.toLowerCase().replace(/[’`]/g, "'").match(/[a-z']+/g) || []) out.add(deForma.get(w.replace(/'s$/, '')));
+  out.delete(undefined);
+  return [...out];
 }
 
 /** Cuántas de las 1.200 llevas (en repaso o dominadas). */

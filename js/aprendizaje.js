@@ -37,7 +37,7 @@ const sinPunto = (t) => String(t || '').trim().replace(/[.!]+$/, '');
 const palabras = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
 
 /** Una palabra y sus formas regulares: «study» → studies, studied, studying. */
-function formas(w) {
+export function formas(w) {
   const l = [w, `${w}s`, `${w}es`, `${w}ed`, `${w}ing`];
   if (/e$/.test(w)) l.push(`${w}d`, `${w.slice(0, -1)}ing`);
   if (/[^aeiou]y$/.test(w)) l.push(`${w.slice(0, -1)}ies`, `${w.slice(0, -1)}ied`);

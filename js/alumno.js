@@ -80,6 +80,7 @@ const conS = (x) => x.mas.split(' ').some((w) => (w === 'has' ? /\bhave\b/.test(
 const REGLAS = [
   // Lo que se reconoce por las palabras cambiadas, diga lo que diga la etiqueta
   [null, (x) => /\b(have|has|had)\b/.test(x.menos) && /\b(am|is|are|was|were) \d+\b|\d years old/.test(x.z), 'a1-02'],
+  [null, (x) => /\b(have|has|had)\b/.test(x.menos) && /\b(am|is|are|was|were) ((very|so|really|too) )?(hungry|thirsty|cold|hot|sleepy|scared|afraid|tired|bored)\b/.test(x.z), 'a1-06'],
   [null, (x) => seCambia(/\b(do|does|did|doing|done)\b/, /\b(make|makes|made|making)\b/)(x), 'a2-20'],
   [null, (x) => ED_ING.test(x.mas) && ED_ING.test(x.menos), 'a2-19'],
   [/adj.*(-ed|-ing|particip)|participial/, null, 'a2-19'],

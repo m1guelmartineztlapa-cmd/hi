@@ -184,6 +184,10 @@ actualizacion.vigilar(() => {
 
 // Copia interna de tus datos, una al día y sin estorbar al arranque.
 setTimeout(copiaInterna, 4000);
+
+// Fase 7D, una sola vez (también al traer un respaldo viejo): fuera del repaso los errores que marcaron mal las reglas de antes.
+if (!db().ajustes.sinFalsos)
+  setTimeout(() => import('./correcciones.js').then((m) => (m.quitarFalsos(db()), (db().ajustes.sinFalsos = true), guardar())).catch(() => {}), 1500);
 window.addEventListener('hi-sin-espacio', () => aviso('El teléfono no deja guardar más. Exporta un respaldo en Perfil para no perder nada.', 8000));
 
 // Pide al navegador que no borre los datos guardados cuando le falte espacio.

@@ -16,6 +16,7 @@ import * as voz from '../voz.js';
 import * as diag from '../diag.js';
 import { crearAvatar } from '../avatar.js';
 import { actualizarAprendizaje } from '../aprendizaje.js';
+import { apuntarDichas } from '../lista-palabras.js';
 import { ficha, apuntarCorreccion, apuntarCharla } from '../alumno.js';
 import { tutora, tutoraId, frase as fraseTutora } from '../tutoras.js';
 import * as repeticion from '../repeticion.js';
@@ -1292,6 +1293,7 @@ async function terminar() {
   const vistas = apuntarCharla(yo, res.estructuras);
   if (vistas.length) diag.registrar(`ficha: ${vistas.map((v) => `${v.id} ${v.bien ? 'bien' : 'mal'} («${v.frase}»)`).join('; ')}`);
   actualizarAprendizaje(yo, res);
+  if (!modoDemo()) apuntarDichas(tuyos.map((t) => t.texto)); // sin esperar: no retrasa el resumen
   ultimoResumen = { ...registro, fluidezAnterior: anterior ? anterior.fluidez : null, correcciones: yo.correcciones, peldano: pel };
   salirDeCharla();
   ir('#/resumen', { reemplazar: true });

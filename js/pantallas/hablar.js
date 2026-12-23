@@ -44,7 +44,7 @@ function portada() {
         h('span', { class: 'heroe-libre-texto' }, h('strong', {}, LIBRE.nombre), h('small', {}, `Con ${t.NOMBRE}, de lo que quieras`)),
         h('span', { class: 'mic-redondo' }, icono('mic'))
       ),
-      h('button', { class: 'chip-tutora', id: 'chip-tutora', dataset: { tutora: t.ID }, 'aria-label': `Tutora: ${t.NOMBRE}. Toca para cambiar a ${otra.NOMBRE}`, onclick: () => (elegirTutora(otra.ID), ir('#/hablar')) }, icono('cambiar'), `Cambiar a ${otra.NOMBRE}`)
+      h('button', { class: 'chip-tutora', id: 'chip-tutora', dataset: { tutora: t.ID }, 'aria-label': `Tutora: ${t.NOMBRE}. Toca para cambiar a ${otra.NOMBRE}`, onclick: () => (elegirTutora(otra.ID), ir('#/hablar')) }, icono('cambiar'), h('span', {}, h('span', { class: 'chip-largo' }, 'Cambiar a '), otra.NOMBRE))
     ),
     h(
       'div',

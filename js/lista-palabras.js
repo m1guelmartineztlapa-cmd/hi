@@ -1,6 +1,8 @@
 // Fase 7C: puerta de las 1.200 palabras más usadas del inglés. La lista y su lógica (palabras-ngsl.js y palabras-motor.js)
 // se cargan la primera vez que hacen falta, para no pesar al abrir la app. En tus datos solo se guarda la palabra y su
 // progreso. Si no se pudo cargar, todo sigue con las palabras de tus charlas.
+import { db, guardar } from './store.js';
+
 export const TOTAL = 1200;
 export const EN_LECCIONES = 48; // artículos, pronombres y demás: las enseñan las lecciones y no salen como tarjeta
 export const TARJETAS = TOTAL - EN_LECCIONES;
@@ -13,7 +15,17 @@ export const cargarLista = () => (cargando ||= import('./palabras-motor.js').the
 
 export const deLista = (en) => motor && motor.deLista(en);
 export const mismoSentido = (a, b) => !!motor && motor.mismoSentido(a, b);
-export const siguientes = (n, tengo) => (motor ? motor.siguientes(n, tengo) : []);
+/** Las que ya dijiste en dos charlas o más: no salen como nuevas. */
+export const yaDichas = () => Object.entries(db().dichas || {}).filter(([, n]) => n >= 2).map(([en]) => en);
+export const siguientes = (n, tengo) => (motor ? motor.siguientes(n, [...tengo, ...yaDichas()], ((db().pruebas || {}).comprobado || {}).nivel) : []);
+/** Al terminar una charla: qué palabras de la lista dijiste tú. Nada de esto se pide a internet. */
+export async function apuntarDichas(textos) {
+  if (!(await cargarLista())) return;
+  const d = db();
+  d.dichas = d.dichas || {};
+  for (const en of motor.dichasEn(textos)) d.dichas[en] = Math.min(9, (d.dichas[en] || 0) + 1);
+  guardar();
+}
 export const cuantasLlevo = (vocabulario) => (motor ? motor.cuantasLlevo(vocabulario) : 0);
 export const malas = (v) => (motor ? motor.malas(v) : []);
 /**

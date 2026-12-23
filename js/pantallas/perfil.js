@@ -12,6 +12,7 @@ import { puntos, olvidar } from '../aprendizaje.js';
 import { bloqueClave } from './onboarding.js';
 import { ir } from '../app.js';
 import { pruebas, comprobado, textoNivel, nivelActual } from '../nivel.js';
+import { prioridad, foco, Mayus } from '../alumno.js';
 import * as diag from '../diag.js';
 import { metaMinutos } from '../rutina.js';
 import { abrirHojaMeta, cabezaSub, fila, grupo } from '../componentes.js';
@@ -402,7 +403,19 @@ function temaSabe() {
     );
   };
   pintar();
-  return [`Lo que ${tutora().NOMBRE} sabe de ti`, h('p', { class: 'suave sub-intro' }, 'Lo usa para elegir qué practicar contigo, cómo explicarte y qué tan largo responder. Se actualiza al terminar cada sesión.'), h('div', { class: 'tarjeta', id: 'sabe' }, lista)];
+  // Fase 7D: tus fuertes y lo que te cuesta, de la misma ficha que elige la lección, la charla y la práctica.
+  const todas = prioridad();
+  const NIVEL = { A1: 1, A2: 2, B1: 3, B2: 4 };
+  const fuertes = todas.filter((x) => x.estado === 'dominada').sort((a, b) => NIVEL[b.nivel] - NIVEL[a.nivel] || b.usada - a.usada);
+  const cuestan = todas.filter((x) => x.estado === 'cuesta');
+  const nombres = (l) => `${l.slice(0, 4).map((x) => x.nombre).join(', ')}${l.length > 4 ? ` y ${l.length - 4} más` : ''}`;
+  const f = foco();
+  const ficha = grupo(null, [
+    fila({ id: 'sabe-foco', ico: 'objetivo', titulo: `Hoy trabajan: ${f.nombre}`, detalle: f.porqueCorto, alTocar: () => ir(`#/silencio/${f.id}`) }),
+    cuestan.length && fila({ id: 'sabe-cuestan', ico: 'repaso', tono: 'rojo', titulo: `Te ${cuestan.length === 1 ? 'cuesta 1 estructura' : `cuestan ${cuestan.length} estructuras`}`, detalle: Mayus(nombres(cuestan)), alTocar: () => ir('#/progreso/mapa') }),
+    fuertes.length && fila({ id: 'sabe-fuertes', ico: 'progreso', tono: 'verde', titulo: `Dominas ${fuertes.length} ${fuertes.length === 1 ? 'estructura' : 'estructuras'}`, detalle: Mayus(nombres(fuertes)), alTocar: () => ir('#/progreso/mapa') }),
+  ]);
+  return [`Lo que ${tutora().NOMBRE} sabe de ti`, h('p', { class: 'suave sub-intro' }, 'Lo usa para elegir qué practicar contigo, cómo explicarte y qué tan largo responder. Se actualiza al terminar cada sesión.'), ficha, h('div', { class: 'tarjeta', id: 'sabe' }, lista)];
 }
 
 // ---------- Respaldo y datos ----------
