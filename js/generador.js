@@ -18,7 +18,7 @@ import { pedir } from './gemini.js';
 import * as diag from './diag.js';
 
 /** ¿Está encendido? Solo si la muestra leída a mano llegó a 95 buenos de 100 (plan/capturas-hi/fase-7c/muestra-generador.json). */
-export const ACTIVO = false;
+export const ACTIVO = true; // 98 de 102 el 2026-12-23. Medido sobre todo en A1 y A2; en B1, 8 ejercicios, y en B2, ninguno
 export const DE_FONDO = 3; // peticiones de fondo al día, entre todas
 const MIAS = 2; // las que gasta una tanda
 export const HUECOS = 8;
