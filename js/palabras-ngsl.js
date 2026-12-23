@@ -415,7 +415,7 @@ large|grande, amplio|adj|cualidad|Not small in size or amount.|I'd like a large 
 business|negocio|n|dinero|A company, or the work of buying and selling.|He started a small business from home.
 without|sin|prep|conectores|Not having something.|I drink my coffee without sugar.
 information|información|n|comunicacion|Facts about someone or something.|I need more information about the trip.
-open|abrir|v|accion|To move a door so people can go in.|Can you open the window, please? It's hot.
+open|abrir|v|accion|To move a door, window or box so it isn't closed.|Can you open the window, please? It's hot.
 order|pedir, ordenar|v|comida|To ask for food in a restaurant.|Are you ready to order, or do you need a minute?
 government|gobierno|n|politica|The group of people who lead a country.|The government wants to build new roads.
 word|palabra|n|comunicacion|A group of letters that means something.|How do you spell this word?
@@ -981,7 +981,7 @@ strike|huelga|n|trabajo|When workers stop working to ask for better pay.|There a
 mile|milla|n|cantidad|Road signs in the United States show distance with this.|I live one mile from the station.
 seek|buscar (formal)|v|accion|To try to find or get something important.|If the pain continues, seek medical help.
 ability|capacidad, habilidad|n|persona|The power or skill to do something.|She has the ability to make people laugh.
-unit|unidad|n|estudio|One of the parts of a school book.|We're studying unit four this week.
+unit|unidad|n|estudio|One single part of something larger, like a course or a book.|We're studying unit four this week.
 card|tarjeta, carta (de juego)|n|dinero|You can pay with it when you don't have money.|Can I pay by credit card?
 hospital|hospital|n|salud|Doctors help people there, day and night.|She broke her leg, and they took her to the hospital.
 quickly|rápidamente|adv|movimiento|In very little time.|Come here quickly! You have to see this!
@@ -1043,7 +1043,7 @@ suffer|sufrir|v|salud|To feel pain or be in a very bad situation.|I don't want a
 strategy|estrategia|n|pensar|A plan to win or to get what you want.|What's your strategy to win the game?
 deep|profundo, hondo|adj|cualidad|Going a long way down.|Be careful. The water is very deep here.
 except|excepto, menos|prep|conectores|Not including.|The museum is open every day except Monday.
-clean|limpiar|v|casa|To take away everything that makes a place look bad.|I clean my room on Saturdays.
+clean|limpiar|v|casa|To make a place or thing nice again with water or soap.|I clean my room on Saturdays.
 tend|tender a, soler|v|tiempo|To usually do something.|I tend to eat a lot when I'm nervous.
 advance|avance|n|cambio|When something becomes more modern or gets better.|This drug is a great advance in medicine.
 fill|llenar|v|accion|To put things in something until there is no more space.|Can you fill my glass with water?
@@ -1237,7 +1237,7 @@ correct|correcto|adj|estudio|With no mistakes.|That's the correct answer. Well d
 medical|médico (de la medicina)|adj|salud|About doctors, hospitals and health.|She has a medical problem, so she can't travel.
 admit|admitir, reconocer|v|comunicacion|To say that something bad about you is true.|I have to admit that I was wrong.
 beat|vencer, ganarle a|v|ocio|To win against someone.|My sister can beat me at chess.
-telephone|teléfono (fijo)|n|tecnologia|An old one is on a desk; you call people with it.|The telephone in the office is ringing.
+telephone|teléfono (fijo)|n|tecnologia|A machine in a house or office for calling people.|The telephone in the office is ringing.
 copy|copia|n|trabajo|Something that is made to look the same as another.|I need a copy of your passport.
 committee|comité|n|grupo|A small group chosen by others to study or decide something.|The committee meets on the first Monday of every month.
 aware|consciente, enterado|adj|pensar|Knowing about something.|I wasn't aware of the problem until today.
@@ -1265,7 +1265,7 @@ chair|silla|n|casa|One person sits on it, and it has a back.|We need one more ch
 expensive|caro|adj|dinero|That costs a lot of money.|That restaurant is too expensive for me.
 sample|muestra|n|ciencia|A small amount that shows what the rest is like.|They gave me a free sample of the cheese.
 sex|sexo|n|cuerpo|Being male or female.|Do you know the sex of the baby? Is it a boy?
-deliver|entregar, repartir|v|trabajo|To take letters or products to people's houses.|Can you deliver the pizza to my office?
+deliver|entregar, repartir|v|trabajo|To take letters, food or products to a person or a place.|Can you deliver the pizza to my office?
 video|video|n|tecnologia|It has moving pictures, and you can make one with your phone.|I watched a funny video about cats.
 connection|conexión|n|tecnologia|What joins two things, like your phone and the network.|The internet connection here is very slow.
 primary|primario, principal|adj|cualidad|First in importance; main.|My primary goal is to pass the exam.
