@@ -19,13 +19,17 @@ export function expandir(t) {
   return m ? m[1].split('|').flatMap((x) => expandir(t.slice(0, m.index) + x + t.slice(m.index + m[0].length))) : [t.replace(/\s+/g, ' ').replace(/ ([.,!?])/g, '$1').trim()];
 }
 
+// En las lecciones de «have + participio», «she's been» es «she has been»: valen las dos.
+const conHas = /^(?:a2-1[567]|b1-17|b2-06)$/;
+const HAS = /\b(he|she|it)'s (?=(?:never |always |already |just )?(?:been|said|seen|lost|had|known|gone|met|read|written|left|found|[a-z]+ed)\b)/gi;
+
 const hechos = {};
 /** Todos los ejercicios de una lección, con el porqué de cada opción mala (porques) y las respuestas que valen (vale). */
 export function completa(l) {
   if (hechos[l.id]) return hechos[l.id];
   const m = MAS[l.id] || { p: [], v: {}, h: [], f: [] };
   const porques = (mal, por) => por && { [mal[0]]: por[0], [mal[1]]: por[1] };
-  const frase = (en, es, pista) => { const vale = [].concat(en).flatMap(expandir); return { en: vale[0], es, vale, pista: pista || '' }; };
+  const frase = (en, es, pista) => { const vale = [...new Set([].concat(en).flatMap(expandir).flatMap((t) => (conHas.test(l.id) ? [t, t.replace(HAS, '$1 has ')] : [t])))]; return { en: vale[0], es, vale, pista: pista || '' }; };
   return (hechos[l.id] = {
     huecos: [
       ...l.huecos.map((x, i) => ({ ...x, porques: porques(x.opciones.slice(1), m.p[i]) })),

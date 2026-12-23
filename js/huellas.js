@@ -52,7 +52,7 @@ const R = {
   'a2-15': '\\b(?:have|has) [a-z]+(?: [a-z]+)? ever\\b|\\byes i have\\b|\\bno i have not\\b',
   'a2-16': `\\b(?:have|has|is) never ${PART}\\b|\\b(?:have|has) ${PART}\\b`,
   'a2-17': `\\b(?:have|has|is) (?:always |not )?${PART}\\b.*\\b(?:for|since)\\b|\\bhow long (?:have|has)\\b`,
-  'a2-18': '\\bwould (?:you )?(?:like|love)\\b',
+  'a2-18': '\\bwould (?:not |you |he |she |we |they )?(?:like|love)\\b',
   'a2-19': `\\b${EMO}(?:ed|ing|ied|ying)\\b`,
   'a2-20': '\\b(?:do|does|did|doing|done|make|makes|made|making) (?!not\\b|you\\b|i\\b|he\\b|she\\b|it\\b|they\\b|we\\b)[a-z]+',
   'b1-01': '\\b(?:was|were) (?:not |[a-z]+ )?[a-z]+ing\\b',
