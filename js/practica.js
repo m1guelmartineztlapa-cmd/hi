@@ -19,9 +19,12 @@ let ocupadoExtra = () => false; // la charla avisa si está esperando la respues
 let alCelebrar = null; // función que pinta la celebración (celebracion.js)
 let celebracionPendiente = false;
 let libresSeguidos = 0;
+let contados = 0; // segundos de práctica de verdad desde que se abrió la app
 
 export const registrarOcupado = (fn) => (ocupadoExtra = fn);
 export const registrarCelebracion = (fn) => (alCelebrar = fn);
+let aMedias = () => false; // hay algo a medio contestar: la celebración espera, pero el tiempo sin tocar nada sigue sin contar
+export const registrarAMedias = (fn) => (aMedias = fn);
 export const enPractica = () => (practica ? practica.tipo : null);
 
 /** Registro del día (lo crea con la meta actual si no existe). */
@@ -34,6 +37,8 @@ export function diaDe(fecha = hoyLocal()) {
 
 export const segundosHoy = () => (db().diario && db().diario[hoyLocal()] ? db().diario[hoyLocal()].segundos : 0);
 export const minutosHoy = () => Math.floor(segundosHoy() / 60);
+/** Cronómetro de práctica real: la charla, la lección y el repaso restan dos lecturas para saber cuánto duraron de verdad. */
+export const segundosContados = () => (tick(), contados);
 
 /** ¿Hay micrófono abierto o la tutora está hablando? (cuenta como actividad y retrasa la celebración) */
 export function hayTurnoEnCurso() {
@@ -82,6 +87,7 @@ function sumar(seg) {
   if (!enteros) return;
   practica.resto -= enteros;
   dia.segundos = antes + enteros;
+  contados += enteros;
   practica.sinGuardar += enteros;
   if (antes < meta * 60 && dia.segundos >= meta * 60 && !dia.celebrado) celebracionPendiente = true;
   if (practica.sinGuardar >= GUARDAR_CADA_S) guardarYa();
@@ -90,7 +96,7 @@ function sumar(seg) {
 /** Sale cuando no hay turno en curso (2 ticks seguidos libres: no corta entre dos frases de la tutora). */
 function revisarCelebracion(turno) {
   if (!celebracionPendiente) return;
-  libresSeguidos = turno ? 0 : libresSeguidos + 1;
+  libresSeguidos = turno || aMedias() ? 0 : libresSeguidos + 1;
   if (libresSeguidos < 2 || !visible()) return;
   lanzarCelebracion();
 }

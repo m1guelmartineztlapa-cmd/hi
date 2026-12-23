@@ -116,6 +116,19 @@ export function migrar(d) {
 }
 
 let datos = cargar();
+aligerar(datos);
+
+/** Las charlas viejas guardan solo lo que se usa después (temas, nivel, minutos…): si no, en un año llenarían el teléfono. */
+export function aligerar(d, dejar = 60) {
+  for (const s of (d.sesiones || []).slice(0, -dejar)) {
+    if (s.ligera) continue;
+    if (s.resumen) s.resumen = { temas: s.resumen.temas || [], motivo: s.resumen.motivo || '' };
+    delete s.frases;
+    delete s.practicar;
+    s.ligera = true;
+  }
+  return d;
+}
 
 function cargar() {
   try {
@@ -143,6 +156,7 @@ function cargar() {
   }
 }
 
+let avisadoEspacio = false;
 /** Guarda en el teléfono. Si no queda espacio, suelta lo prescindible y reintenta; nunca tumba la pantalla. */
 export function guardar() {
   try {
@@ -154,6 +168,7 @@ export function guardar() {
       localStorage.setItem(LLAVE, JSON.stringify(datos));
       return true;
     } catch {
+      if (!avisadoEspacio) (avisadoEspacio = true), window.dispatchEvent(new Event('hi-sin-espacio')); // antes fallaba en silencio
       return false;
     }
   }

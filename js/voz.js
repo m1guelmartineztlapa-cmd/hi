@@ -51,6 +51,13 @@ export function registrarMotor(nombre, motor) {
 // Motor elegido en Perfil (por defecto, la voz de Edge desde la fase 1.4). Si no está disponible, la del sistema.
 /** Prepara el audio de las frases que la tutora repite (solo con la voz de Edge). */
 export const precargarFijas = (lista, idioma, seguir) => (motorActivo() === 'edge' ? edge.precargar(lista, { idioma, velocidad: velocidad(), seguir }) : Promise.resolve(0));
+/** Práctica sin hablar: con esto puesto NADA suena (ni frases, ni saludos, ni la voz de respaldo); el texto sale igual. */
+let muda = false;
+export const estaMuda = () => muda;
+export function enmudecer(si) {
+  if (si) callar();
+  muda = !!si;
+}
 export const motorActivo = () => {
   const m = db().ajustes.motorVoz || 'edge';
   const mot = motores[m];
@@ -189,12 +196,14 @@ function enunciado(texto, volumen = 1, idioma = 'en') {
  * conSaludo=false: enunciado mínimo y sin volumen (respaldo, p. ej. desde el micrófono).
  */
 export function desbloquear(conSaludo = false) {
+  if (muda) return;
   prepararSesionAudio();
   if (reproductor && !reproductor.dataset.listo) {
     try {
       reproductor.src = SILENCIO;
       const p = reproductor.play();
-      if (p && p.catch) p.catch(() => {});
+      // Si no fue dentro de un toque, el iPhone lo rechaza: se vuelve a intentar en el siguiente.
+      if (p && p.catch) p.catch((e) => e && e.name === 'NotAllowedError' && delete reproductor.dataset.listo);
       reproductor.dataset.listo = '1';
     } catch {}
   }
@@ -238,7 +247,7 @@ export class Cola {
     this.terminada = false;
     this.cb = { onInicio, onFin, onBloqueada, onNivel, onFrase, onFraseFin };
     this.indice = 0;
-    this.motor = motorActivo();
+    this.motor = muda ? 'muda' : motorActivo();
     this.audios = new Map(); // frase → promesa de {blob, curva} (se fabrican en paralelo mientras suena la anterior)
   }
 
@@ -248,7 +257,7 @@ export class Cola {
     if (idioma === 'es') (this.idiomas = this.idiomas || new Map()).set(frase, 'es');
     this.todas.push(frase);
     this.pendientes.push(frase);
-    if (this.motor !== 'sistema') this._fabricar(frase);
+    if (this.motor !== 'sistema' && this.motor !== 'muda') this._fabricar(frase);
     if (!this.hablando) this._siguiente();
   }
 
@@ -270,6 +279,7 @@ export class Cola {
       return;
     }
     const idx = this.indice++;
+    if (this.motor === 'muda') return this._enSilencio(idx);
     if (this.motor !== 'sistema') {
       this.hablando = true;
       return this._siguienteAudio(f, idx);
@@ -282,6 +292,14 @@ export class Cola {
     }
     this.hablando = true;
     this._sistema(f, idx);
+  }
+
+  _enSilencio(idx) {
+    this.hablando = true;
+    this._avisarFrase(idx, null);
+    if (!this.empezo) (this.empezo = true), this.cb.onInicio && this.cb.onInicio();
+    this._avisarFin(idx);
+    setTimeout(() => this._siguiente(), 0);
   }
 
   _avisarFrase(idx, palabras, audio) {
@@ -405,7 +423,17 @@ export class Cola {
       this._avisarFin(idx);
       this._siguiente();
     };
-    const vigia = setTimeout(pasar, 30000);
+    let vigia = setTimeout(pasar, 30000);
+    // Al callar se suelta esta frase entera. Antes su vigía seguía vivo y, 30 s después, le quitaba el aviso de «terminé»
+    // a la frase que estuviera sonando: la tutora se quedaba muda a media respuesta.
+    this._soltar = () => {
+      if (listo) return;
+      listo = true;
+      cancelAnimationFrame(raf);
+      clearTimeout(vigia);
+      reproductor.onended = reproductor.onerror = reproductor.onplaying = null;
+      URL.revokeObjectURL(url);
+    };
     const labios = () => {
       if (listo || this.terminada) return;
       const c = pieza.curva;
@@ -417,6 +445,8 @@ export class Cola {
       diag.estado.vozOnstart = true;
       if (!avisada) {
         avisada = true;
+        // Ya se sabe cuánto dura: si el iPhone no avisa del final, se sigue 3 s después y no 30.
+        if (pieza.curva) (clearTimeout(vigia), (vigia = setTimeout(pasar, (pieza.curva.length * 40) / (reproductor.playbackRate || 1) + 3000)));
         this._avisarFrase(idx, pieza.blob.palabras, reproductor);
       }
       if (!this.empezo) {
@@ -434,6 +464,7 @@ export class Cola {
     try {
       await reproductor.play();
     } catch (e) {
+      if (listo || this.terminada) return; // la interrumpiste antes de que sonara: no es un bloqueo del iPhone
       // iPhone sin desbloquear: se avisa como con la voz del sistema.
       diag.registrar('voz: el <audio> no pudo sonar', { error: e });
       listo = true;
@@ -471,6 +502,7 @@ export class Cola {
     this.cerrada = true;
     this.terminada = true;
     if (colaActual === this) colaActual = null;
+    if (this._soltar) this._soltar();
     if (ss() && (ss().speaking || ss().pending)) ss().cancel();
     if (reproductor && !reproductor.paused) reproductor.pause();
     this.cb.onNivel && this.cb.onNivel(0);

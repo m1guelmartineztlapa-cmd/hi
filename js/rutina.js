@@ -46,7 +46,6 @@ export function reparto(meta, nPendientes, fluidez, conLeccion = false) {
   ];
 }
 
-/** A qué paso cuenta una sesión guardada. */
 /** Fase 2A: cambia la meta (5-60). Afecta a hoy: el anillo, la rutina y diario[hoy].meta. */
 export function cambiarMeta(min) {
   const n = Number(min);
@@ -60,6 +59,7 @@ export function cambiarMeta(min) {
   return n;
 }
 
+/** A qué paso cuenta una sesión guardada. */
 export const pasoDe = (s) => (s.tipo === 'repaso' ? 'repaso' : s.tipo === 'reto' ? 'reto' : s.tipo === 'leccion' ? 'leccion' : 'charla');
 
 /** Propone la charla de hoy: libre, o cada 2 días una situación que no hiciste en las últimas 5 sesiones. */
@@ -88,20 +88,30 @@ export function estadoHoy(hoy = hoyLocal()) {
   let rondaCompleta = false; // terminaste una ronda entera de repaso hoy
   let leccionCompleta = false; // fase 3A: terminaste una lección hoy
   const conPasoLeccion = r.hoy.pasos.some((p) => p.id === 'leccion');
+  let callados = 0; // segundos de práctica sin hablar: se reparten por los pasos que falten, en orden
   for (const s of d.sesiones) {
     if (s.fecha !== hoy) continue;
+    if (s.tipo === 'silencio') {
+      callados += s.segundos || 0;
+      continue;
+    }
     let paso = pasoDe(s);
     if (paso === 'leccion' && !conPasoLeccion) paso = 'charla'; // sin paso de lección hoy, la lección cuenta como charla
     seg[paso] += s.segundos || 0;
     if (s.repaso && s.repaso.completo) rondaCompleta = true;
     if (s.leccion && s.leccion.completa) leccionCompleta = true;
   }
+  const total = Math.floor((seg.repaso + seg.charla + seg.reto + seg.leccion + callados) / 60);
+  for (const p of r.hoy.pasos) {
+    const van = Math.min(callados, Math.max(0, p.minutos * 60 - seg[p.id]));
+    seg[p.id] += van;
+    callados -= van;
+  }
   const pasos = r.hoy.pasos.map((p) => {
     const hechos = Math.floor(seg[p.id] / 60);
     const hecho = p.minutos === 0 || seg[p.id] >= p.minutos * 60 * 0.8 || (p.id === 'repaso' && (rondaCompleta || (seg.repaso > 0 && quedan === 0))) || (p.id === 'leccion' && leccionCompleta);
     return { ...p, hechos, hecho };
   });
-  const total = Math.floor((seg.repaso + seg.charla + seg.reto + seg.leccion) / 60);
   const completa = pasos.every((p) => p.hecho);
   if (completa && !r.dias.includes(hoy)) {
     r.dias.push(hoy);

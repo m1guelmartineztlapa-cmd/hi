@@ -7,7 +7,7 @@
 // - Errores con su causa: sin internet, tiempo agotado, Google saturado (5xx), límite (429),
 //   clave inválida o respuesta inválida.
 // - Si el JSON llega roto o incompleto, se recupera la frase de Eva en vez de fallar.
-import { leerClave, modoDemo, erroresTop, db, temasRecientes, NIVELES, apodo } from './store.js';
+import { leerClave, modoDemo, erroresTop, db, temasRecientes, NIVELES, apodo, norm } from './store.js';
 import { escenario } from './datos.js';
 import { esperar } from './util.js';
 import { EMOCIONES } from './eva.js';
@@ -727,6 +727,110 @@ export async function reto(datos, opc = {}) {
   const n = normalizarReto(r);
   if (!n.version_mejorada) throw new ErrorGemini('invalida', MENSAJES.invalida);
   return n;
+}
+
+// ---------- Práctica sin hablar: una lectura a tu medida y la corrección de lo que escribes ----------
+export const ESQUEMA_LECTURA = {
+  type: 'object',
+  properties: {
+    titulo: STR,
+    texto: STR,
+    glosario: { type: 'array', items: { type: 'object', properties: { en: STR, es: STR }, required: ['en', 'es'] } },
+    preguntas: {
+      type: 'array',
+      items: { type: 'object', properties: { pregunta: STR, buena: STR, mal1: STR, mal2: STR, porque_es: STR }, required: ['pregunta', 'buena', 'mal1', 'mal2', 'porque_es'] },
+    },
+  },
+  required: ['titulo', 'texto', 'glosario', 'preguntas'],
+};
+const LARGO_LECTURA = { A0: '60-80', A1: '90-120', A2: '120-150', B1: '150-190', B2: '180-220' };
+
+/** e = silencio.encargoLectura(): {nivel, temas, palabras, estructura, evitar} */
+export function cuerpoLectura(e) {
+  const sistema = [
+    `You are an experienced English teacher writing a short original story for ONE Spanish-speaking adult at CEFR level ${e.nivel}. It must be a pleasure to read: a specific character, a small problem, a light twist or a warm ending. Never a list of facts, never a lesson about grammar.`,
+    `- "texto": ${LARGO_LECTURA[e.nivel] || '120-150'} words in 3-5 short paragraphs separated by a blank line. At least 95% of the words must be known at level ${e.nivel}; natural, everyday American English.`,
+    e.estructura ? `- Use this structure naturally at least 4 times, without naming or explaining it: ${e.estructura}.` : '',
+    e.palabras.length ? `- Use these words the student is learning, each one once, only if they fit: ${e.palabras.join(', ')}.` : '',
+    '- "glosario": the 4-6 hardest words or phrases exactly as they appear in "texto", with their meaning in neutral Latin American Spanish IN THIS CONTEXT.',
+    '- "preguntas": exactly 3 in simple English: first about a clear fact, second about the reason for something, third something the reader must infer. "buena" is the only correct answer; "mal1" and "mal2" are believable but clearly false according to the text; similar length for the three. "porque_es": one line in Spanish quoting the words of the text that prove it.',
+    '- "titulo": 2 to 5 words, in English.',
+  ].filter(Boolean).join('\n');
+  const pedido = [`Topics they like: ${e.temas.join(', ') || 'everyday life'}. Pick ONE.`, e.evitar.length ? `Do not repeat these stories: ${e.evitar.join('; ')}.` : ''].join(' ');
+  return cuerpo(sistema, [{ role: 'user', parts: [{ text: pedido }] }], ESQUEMA_LECTURA, 0.9);
+}
+
+/** Devuelve la lectura en el mismo formato que silencio-textos.js, o null si no sirve (se usa entonces una de la app). */
+export function normalizarLectura(r, nivel) {
+  const s = (x) => String(x || '').trim();
+  const texto = s(r && r.texto);
+  const preguntas = (Array.isArray(r && r.preguntas) ? r.preguntas : [])
+    .map((q) => ({ q: s(q.pregunta), opciones: [s(q.buena), s(q.mal1), s(q.mal2)], porque: s(q.porque_es) }))
+    .filter((q) => q.q && q.opciones.every(Boolean) && new Set(q.opciones.map((o) => o.toLowerCase())).size === 3)
+    .slice(0, 3);
+  if (texto.split(/\s+/).length < 45 || preguntas.length < 2) return null;
+  const bajo = texto.toLowerCase();
+  const glosario = (Array.isArray(r.glosario) ? r.glosario : []).map((g) => ({ en: s(g.en), es: s(g.es) })).filter((g) => g.en && g.es && bajo.includes(g.en.toLowerCase())).slice(0, 6);
+  return { id: `g-${Date.now().toString(36)}`, nivel, titulo: s(r.titulo) || 'A short story', texto, glosario, preguntas, tuya: true };
+}
+
+/** Una petición. null si no hay clave, no hay red o la respuesta no sirve: quien la pide usa una lectura de la app. */
+export async function lectura(encargo, opc = {}) {
+  if (modoDemo() || navigator.onLine === false) return null;
+  try {
+    const { texto } = await pedir(cuerpoLectura(encargo), opc);
+    return normalizarLectura(JSON.parse(texto), encargo.nivel);
+  } catch (e) {
+    diag.registrar('lectura: se usa una de la app', { error: e });
+    return null;
+  }
+}
+
+export const ESQUEMA_ESCRITO = {
+  type: 'object',
+  properties: {
+    comentario: STR,
+    correcciones: {
+      type: 'array',
+      items: { type: 'object', properties: { dijiste: STR, mejor: STR, por_que: STR, categoria: STR }, required: ['dijiste', 'mejor', 'por_que', 'categoria'] },
+    },
+    version_natural: STR,
+    vocabulario: { type: 'array', items: { type: 'object', properties: { en: STR, es: STR, ejemplo: STR }, required: ['en', 'es', 'ejemplo'] } },
+    uso_estructura: { type: 'boolean' },
+  },
+  required: ['comentario', 'correcciones', 'version_natural', 'vocabulario', 'uso_estructura'],
+};
+
+/** datos: {texto, pregunta, estructura} */
+export function cuerpoEscrito(datos) {
+  const nivel = (db().perfil && db().perfil.nivel) || 'A1';
+  const sistema = [
+    `You are a professional English teacher correcting a few sentences TYPED by a Spanish-speaking student at CEFR level ${nivel}. Write Spanish in neutral Latin American Spanish.`,
+    '- "comentario": one or two honest, specific sentences in Spanish: what works in their text and the ONE thing to improve next. No empty praise.',
+    '- "correcciones": up to 4 real mistakes, the most important first. "dijiste" = the full sentence exactly as typed; "mejor" = the same sentence corrected, changing only what is needed; "por_que" = why, in Spanish, max 18 words, contrasting with Spanish when that is the cause; "categoria" = the grammar point in English (e.g. "past simple", "articles", "third person -s", "prepositions", "word order", "vocabulary"). Ignore missing capitals, final periods and missing apostrophes. Empty if there were no mistakes: never invent one.',
+    `- "version_natural": their SAME ideas the way a native speaker would write them, easy enough for level ${nivel} plus one step. Never add new facts.`,
+    '- "vocabulario": 0-3 useful words or phrases from version_natural that they did not use, with Spanish meaning and a short example.',
+    '- "uso_estructura": true only if they used the target structure correctly at least once.',
+  ].join('\n');
+  return cuerpo(sistema, [{ role: 'user', parts: [{ text: `Question: ${datos.pregunta}\nTarget structure: ${datos.estructura || 'none'}\nStudent wrote: "${datos.texto}"` }] }], ESQUEMA_ESCRITO, 0.3);
+}
+export async function revisarEscrito(datos, opc = {}) {
+  if (modoDemo()) throw new ErrorGemini('clave', 'En modo demo no hay quien te corrija. Compara tu texto con los ejemplos.');
+  const { texto } = await pedir(cuerpoEscrito(datos), opc);
+  let r;
+  try {
+    r = JSON.parse(texto);
+  } catch {
+    throw new ErrorGemini('invalida', MENSAJES.invalida);
+  }
+  const s = (x) => String(x || '').trim();
+  return {
+    comentario: s(r.comentario),
+    version_natural: s(r.version_natural),
+    correcciones: (Array.isArray(r.correcciones) ? r.correcciones : []).filter((c) => c && s(c.dijiste) && s(c.mejor) && norm(c.dijiste) !== norm(c.mejor)).slice(0, 4),
+    vocabulario: (Array.isArray(r.vocabulario) ? r.vocabulario : []).filter((v) => v && v.en && v.es).slice(0, 3),
+    uso_estructura: !!r.uso_estructura,
+  };
 }
 
 function demoConFrases(r, opc) {

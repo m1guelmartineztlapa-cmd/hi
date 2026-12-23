@@ -1,3 +1,5 @@
+import { VERSION } from './version.js';
+
 // Diagnóstico: guarda las últimas 30 cosas que pasaron (sobre todo errores de voz y micrófono)
 // para poder ver qué falló en el iPhone. Nunca guarda la clave. No entra en el respaldo.
 const LLAVE = 'hi.diag';
@@ -5,12 +7,15 @@ const MAX = 30;
 
 export const estado = { audioContext: 'sin crear', vozOnstart: null };
 
+let lista = null; // en memoria: apuntar no obliga a releer el almacén cada vez
 export function leer() {
+  if (lista) return lista;
   try {
-    return JSON.parse(localStorage.getItem(LLAVE) || '[]');
+    lista = JSON.parse(localStorage.getItem(LLAVE) || '[]');
   } catch {
-    return [];
+    lista = [];
   }
+  return (lista = Array.isArray(lista) ? lista : []);
 }
 
 // Fase 3B: la hora a mano (H:MM:SS, como «es» de 24 h). toLocaleTimeString tardaba ~180 ms la primera vez con CPU lenta
@@ -33,25 +38,30 @@ export function registrar(paso, info = {}) {
     const clave = localStorage.getItem(llave);
     if (clave && clave.length > 6) texto = texto.split(clave).join('[clave oculta]');
   }
-  const lista = leer();
-  lista.push(JSON.parse(texto));
+  lista = [...leer(), JSON.parse(texto)].slice(-MAX);
   try {
-    localStorage.setItem(LLAVE, JSON.stringify(lista.slice(-MAX)));
+    localStorage.setItem(LLAVE, JSON.stringify(lista));
   } catch {}
   return entrada;
 }
 
+let voces = { n: 0, hasta: 0 };
 function vocesEnUs() {
+  if (Date.now() < voces.hasta) return voces.n;
   try {
-    return window.speechSynthesis.getVoices().filter((v) => /^en[-_]US/i.test(v.lang)).length;
+    voces = { n: contarVoces(), hasta: Date.now() + 10000 };
   } catch {
     return 0;
   }
+  return voces.n;
+}
+function contarVoces() {
+  return window.speechSynthesis.getVoices().filter((v) => /^en[-_]US/i.test(v.lang)).length;
 }
 
 export function textoParaCopiar() {
   const cab = {
-    app: 'hi 3.4',
+    app: `hi ${VERSION}`,
     userAgent: navigator.userAgent,
     instalada: window.matchMedia && window.matchMedia('(display-mode: standalone)').matches,
     voces_en_us: (window.speechSynthesis ? window.speechSynthesis.getVoices() : []).filter((v) => /^en[-_]US/i.test(v.lang)).map((v) => v.name),
@@ -62,5 +72,6 @@ export function textoParaCopiar() {
 }
 
 export function borrar() {
+  lista = [];
   localStorage.removeItem(LLAVE);
 }

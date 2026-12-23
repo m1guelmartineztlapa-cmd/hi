@@ -8,6 +8,7 @@ import { ir } from '../app.js';
 import { cambiarMeta } from '../rutina.js';
 import { entradaImportar } from './perfil.js';
 import { icono, ICONO_CATEGORIA } from '../iconos.js';
+import { botonRecuperar } from '../respaldo.js';
 
 let borrador = {};
 
@@ -26,6 +27,7 @@ export function bienvenida() {
       h('h1', {}, 'Aprende inglés hablando conmigo'),
       h('p', { class: 'suave' }, 'Soy Zuri. De noche trabajo en la radio y de día te corrijo sin prisa. Tú hablas, yo escucho; todo se queda en este teléfono.'),
       h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/cuestionario/1') }, 'Empezar'),
+      botonRecuperar(() => ir('#/inicio')),
       archivo,
       h('button', { class: 'btn btn-texto btn-ancho', id: 'importar-inicio', onclick: () => archivo.click() }, 'Ya tengo un respaldo: importarlo')
     )

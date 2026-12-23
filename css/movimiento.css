@@ -40,7 +40,6 @@ button, a { touch-action: manipulation; -webkit-touch-callout: none; }
 .fila-texto:not([hidden]), .panel-no-oigo { animation: burbuja 0.3s var(--frena) backwards; }
 
 /* Situaciones al cambiar de categoría, avisos y hojas */
-.rejilla-escenarios { animation: aparece 0.24s ease-out; }
 .aviso { animation: aviso-entra 0.42s var(--muelle); }
 .aviso.saliendo { opacity: 0; transform: translateX(-50%) translateY(10px); transition: opacity 0.2s, transform 0.2s; }
 @keyframes aviso-entra { from { opacity: 0; transform: translateX(-50%) translateY(24px) scale(0.94); } }
@@ -52,18 +51,10 @@ button, a { touch-action: manipulation; -webkit-touch-callout: none; }
 .btn-azar .ico, .btn-azar .ico svg { width: 20px; height: 20px; display: block; }
 
 /* Perfil por secciones que se abren */
-.seccion-perfil > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; cursor: pointer; list-style: none; }
-.seccion-perfil > summary::-webkit-details-marker { display: none; }
-.seccion-perfil > summary h3 { margin: 0; }
-.seccion-perfil > summary::after { content: ''; flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid rgb(var(--velo) / 0.45); border-width: 2px 2px 0 0; transform: rotate(45deg); transition: transform 0.3s var(--muelle); }
-.seccion-perfil[open] > summary::after { transform: rotate(135deg); }
-.seccion-perfil[open] > summary { margin-bottom: 12px; }
-.seccion-perfil[open] > :not(summary) { animation: aparece 0.25s ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
-  .burbuja, .quickfix, .frase-dia, .acciones-dicho, .aclaracion-local, .escribiendo, .escribiendo i, .sugerencias .sugerencia, .fila-texto, .panel-no-oigo,
-  .rejilla-escenarios, .aviso, .sin-red, .seccion-perfil > * { animation: none !important; }
-  .pastilla, .barra-ios, .barra-ios span, .punto::after, .progreso-lleno, .seccion-perfil > summary::after { transition: none !important; }
+  .burbuja, .quickfix, .frase-dia, .acciones-dicho, .aclaracion-local, .escribiendo, .escribiendo i, .sugerencias .sugerencia, .fila-texto, .panel-no-oigo, .aviso, .sin-red { animation: none !important; }
+  .pastilla, .barra-ios, .barra-ios span, .punto::after, .progreso-lleno { transition: none !important; }
 }
 
 /* Interruptores: título y detalle, como en Ajustes */

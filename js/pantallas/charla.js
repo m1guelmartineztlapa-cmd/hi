@@ -9,7 +9,7 @@
 // - Eva muestra emociones y «escucha» (asiente con el nivel del micrófono) mientras hablas.
 import { h, aviso, hoyLocal } from '../util.js';
 import { escenario } from '../datos.js';
-import { db, guardar, registrarError, registrarVocabulario, registrarPronunciacion, guardarSesion, registrarNivelSesion, NIVELES } from '../store.js';
+import { db, guardar, registrarError, registrarVocabulario, registrarPronunciacion, guardarSesion, actualizarSesion, registrarNivelSesion, NIVELES } from '../store.js';
 import * as gemini from '../gemini.js';
 import * as grab from '../grabadora.js';
 import * as voz from '../voz.js';
@@ -32,6 +32,7 @@ import { idiomaDe } from '../idioma.js';
 import { norm, modoDemo } from '../store.js';
 import { vibrar } from '../movimiento.js';
 import { fraseCompleta, PAUSA_LISTA_MS } from '../fin-de-frase.js';
+import { segundosContados } from '../practica.js';
 
 let s = null; // sesión en curso
 let ui = null;
@@ -45,12 +46,15 @@ const ICONO_STOP = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden=
 /** Medidas de cada turno (para Diagnóstico y para las pruebas de latencia). */
 export const medidas = (window.__hiMedidas = window.__hiMedidas || []);
 
-export function charla(id) {
+export function charla(param = '') {
   salirDeCharla();
+  const [id, modo] = String(param).split('/');
+  const callada = modo === 'callada'; // sin micrófono y sin voz: se escribe (práctica en silencio)
+  voz.enmudecer(callada && !db().ajustes.audifonos);
   const esc = escenario(id);
   // Fase 1.5: tutora de esta charla (Eva o Zuri), repeticiones acertadas («corregiste N errores en vivo») y la frase
   // que toca repetir («Say it: …»), que se revisa en el teléfono sin pedir nada a Gemini.
-  s = { escenario: esc.id, inicio: Date.now(), turnos: [], correcciones: [], vocabulario: [], audios: [], frases: frases.iniciarSesion(), ocupado: false, grabando: false, arrancando: false, viva: true, hablados: 0, ctrl: null, tutora: tutoraId(), corregidasVivo: 0, esperaRepetir: null, practicar: [] };
+  s = { escenario: esc.id, inicio: Date.now(), t0: segundosContados(), cerrando: false, terminando: false, registro: null, pendiente: null, turnos: [], correcciones: [], vocabulario: [], audios: [], frases: frases.iniciarSesion(), ocupado: false, grabando: false, arrancando: false, viva: true, hablados: 0, ctrl: null, tutora: tutoraId(), corregidasVivo: 0, esperaRepetir: null, practicar: [] };
   // Fase 2B: peldaño de español de esta charla («Más español» lo baja solo aquí) y lo que se mide para subir.
   s.peldano = s.peldanoInicial = peldano.actual();
   s.traducir = 0; // toques de «Traducir» que muestran la traducción
@@ -125,7 +129,10 @@ export function charla(id) {
     )
   );
   // Aviso de sonido: solo en la primera charla del día (la web no puede saber si está el modo Dormir).
-  if (db().ajustes.avisoSonidoDia !== hoyLocal()) {
+  if (callada) {
+    vista.classList.add('callada');
+    ui.filaTexto.hidden = false;
+  } else if (db().ajustes.avisoSonidoDia !== hoyLocal()) {
     db().ajustes.avisoSonidoDia = hoyLocal();
     guardar();
     ui.lista.append(avisoSonido());
@@ -145,7 +152,15 @@ function prepararVideo(vista) {
   ui.subtitulo = h('div', { class: 'subtitulo-video', 'aria-hidden': 'true' });
   vista.querySelector('.escena').append(ui.subtitulo);
   const lista = ui.lista;
-  const actualizar = (cambios) => {
+  // Solo trabaja con el modo encendido, y como mucho una vez por cuadro (antes corría con cada palabra de cada charla).
+  let pedido = 0;
+  let juntos = [];
+  const alCambiar = (cambios) => {
+    if (!vista.classList.contains('video')) return;
+    juntos.push(...cambios);
+    pedido = pedido || requestAnimationFrame(() => ((pedido = 0), actualizar(juntos.splice(0))));
+  };
+  const actualizar = (ui.actualizarVideo = (cambios) => {
     if (!ui || ui.vista !== vista) return;
     const ultimas = lista.querySelectorAll('.eva-dice .texto');
     const ult = ultimas.length ? ultimas[ultimas.length - 1] : null;
@@ -157,8 +172,8 @@ function prepararVideo(vista) {
     if (!cambios || !vista.classList.contains('panel-bajado')) return;
     const importa = (el) => el.nodeType === 1 && (/\b(formula|quickfix|caja-pron|aclaracion-local|frase-dia|tarjeta-peldano)\b/.test(el.className) || (el.classList.contains('btn-escuchar') && !el.hidden));
     for (const c of cambios) if ((c.type === 'attributes' && importa(c.target)) || [...c.addedNodes].some(importa)) return panelVideo(true);
-  };
-  ui.observador = new MutationObserver(actualizar);
+  });
+  ui.observador = new MutationObserver(alCambiar);
   ui.observador.observe(lista, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
   modoVideo(!!db().ajustes.modoVideo, false);
 }
@@ -168,6 +183,7 @@ function modoVideo(on, guardarlo = true) {
   ui.vista.classList.toggle('video', on);
   ui.btnVideo.setAttribute('aria-pressed', String(on));
   if (!on) ui.vista.classList.remove('panel-bajado');
+  else ui.actualizarVideo();
   if (guardarlo) {
     db().ajustes.modoVideo = on;
     guardar();
@@ -268,11 +284,12 @@ function escucharToque(boton, fn) {
   boton.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-/** Fase 2A (solo lectura): ¿hay un turno en curso? (grabando, abriendo el micrófono o esperando a la tutora) */
-export const charlaOcupada = () => !!(s && (s.grabando || s.arrancando || s.ocupado));
+/** Fase 2A (solo lectura): ¿hay un turno en curso? (grabando, abriendo o cerrando el micrófono, o esperando a la tutora) */
+export const charlaOcupada = () => !!(s && (s.grabando || s.arrancando || s.cerrando || s.ocupado));
 
 export function salirDeCharla() {
   if (!s) return;
+  if (!s.registrada) guardarBorrador(s); // si sales sin tocar la X, lo que practicaste no se pierde
   s.viva = false;
   if (s.ctrl) s.ctrl.abort(); // corta la petición en curso (volver atrás a mitad del turno)
   if (s.grabando || s.arrancando) grab.cancelar();
@@ -296,7 +313,7 @@ function respuestaEnCurso(medida, ctx = {}) {
   let escuchar = null;
   const segs = []; // trozos de texto en el mismo orden que la cola de voz (fase 1.5: se revelan al ritmo de la voz)
   // Con una voz de audio (Edge) el texto aparece palabra por palabra; con la voz del teléfono sale entero, como antes.
-  const sincronizar = voz.motorActivo() !== 'sistema';
+  const sincronizar = voz.motorActivo() !== 'sistema' && !voz.estaMuda();
   let bucle = null; // corrección que se practica en este turno (fórmula «dilo»)
   let aclaracionLocal = null;
   let reto = null;
@@ -568,7 +585,7 @@ async function abrir() {
   }
   try {
     const r = await gemini.abrirSesion(yo, { onEspera: mostrarEspera, senal: ctrl.signal, ...resp.opc });
-    if (!yo.viva) return;
+    if (!yo.viva || yo.terminando) return;
     registrarMedida(medida, r);
     const dicha = resp.terminar(r);
     yo.turnos.push({ quien: 'eva', texto: dicha || r.respuesta_en, es: r.respuesta_es, sugerencias: r.sugerencias });
@@ -580,7 +597,7 @@ async function abrir() {
     if (!yo.viva || (e && e.tipo === 'cancelado')) return;
     fallo(e, abrir);
   } finally {
-    if (yo.viva) {
+    if (yo.viva && yo.ctrl === ctrl) {
       yo.ctrl = null;
       ocupado(false);
       quitarEscribiendo();
@@ -603,7 +620,7 @@ async function enviar(entrada, burbuja) {
   marcarNoEnviada(burbuja, false);
   const hablado = !!(entrada.dicho || entrada.audio);
   if (hablado) {
-    burbuja._foto = burbuja._foto || fotoTurno(yo);
+    guardarFoto(yo, burbuja);
     accionesDicho(burbuja, entrada);
   } else quitarAccionesDicho();
   ocupado(true);
@@ -613,9 +630,11 @@ async function enviar(entrada, burbuja) {
   const ctrl = (yo.ctrl = new AbortController());
   const medida = { tipo: entrada.audio ? 'voz' : entrada.dicho ? 'voz-reconocida' : 'texto', t0: entrada.tFin || performance.now(), segundosAudio: entrada.segundos };
   const resp = respuestaEnCurso(medida, { hablado, corregido: !!entrada.corregido });
+  yo.pendiente = entrada.texto ? { quien: 'yo', texto: entrada.texto, audio: !!entrada.dicho } : null; // si terminas mientras piensa, este turno también cuenta
   try {
     let r = await gemini.turno(yo, entrada, { onEspera: mostrarEspera, senal: ctrl.signal, ...resp.opc });
-    if (!yo.viva) return;
+    if (!yo.viva || yo.terminando) return;
+    yo.pendiente = null;
     // Red de seguridad (fase 1.4): si hablaste y la «corrección» solo cambia una palabra por otra que suena igual,
     // fue el teléfono el que oyó mal: no cuenta como error tuyo.
     if (hablado && !entrada.corregido && r.correccion && !r.aclaracion) {
@@ -698,7 +717,7 @@ async function enviar(entrada, burbuja) {
     marcarNoEnviada(burbuja, true);
     fallo(e, () => enviar(entrada, burbuja));
   } finally {
-    if (yo.viva) {
+    if (yo.viva && yo.ctrl === ctrl) {
       yo.ctrl = null;
       ocupado(false);
       quitarEscribiendo();
@@ -719,7 +738,7 @@ function repetir(entrada, burbuja) {
   const hablado = !!entrada.dicho;
   burbuja = burbuja || agregarMiBurbuja(entrada.texto);
   marcarNoEnviada(burbuja, false);
-  if (hablado) burbuja._foto = burbuja._foto || fotoTurno(yo);
+  if (hablado) guardarFoto(yo, burbuja);
   voz.callar();
   const rev = repeticion.revisar(entrada.texto, er);
   diag.registrar(`repetición: ${rev.ok ? 'bien' : 'aún no'} (${Math.round(rev.parecido * 100)} %${rev.faltan.length ? `, falta «${rev.faltan.join(' ')}»` : ''}${rev.sobran.length ? `, sobra «${rev.sobran.join(' ')}»` : ''}), 0 peticiones a Gemini`);
@@ -788,7 +807,9 @@ function registrarMedida(medida, r) {
 
 function enviarTexto(t) {
   t = String(t || '').trim();
-  if (!t) return;
+  if (!t || !s) return;
+  if (s.ocupado || s.cerrando || s.arrancando) return aviso('Espera un momento: tu texto sigue aquí.'); // antes se borraba sin enviarse
+  if (s.grabando) soltarMic(s); // escribes en vez de hablar: el micrófono se cierra
   ui.textoEntrada.value = '';
   crecer(ui.textoEntrada);
   const corrigiendo = s && s.corrigiendo;
@@ -803,6 +824,13 @@ function enviarTexto(t) {
 function fotoTurno(yo) {
   const d = db();
   return { turnos: yo.turnos.length, correcciones: yo.correcciones.length, vocabulario: yo.vocabulario.length, hablados: yo.hablados, audios: yo.audios.slice(), errores: JSON.stringify(d.errores), vocab: JSON.stringify(d.vocabulario), frasesDb: JSON.stringify(d.frases || []), frasesSesion: JSON.stringify(yo.frases), esperaRepetir: JSON.stringify(yo.esperaRepetir), corregidasVivo: yo.corregidasVivo, practicar: yo.practicar.length };
+}
+
+/** Solo el último turno se puede deshacer: se conserva una foto, no una por burbuja (cada una copia tus errores y palabras). */
+function guardarFoto(yo, burbuja) {
+  if (yo.conFoto && yo.conFoto !== burbuja) yo.conFoto._foto = null;
+  yo.conFoto = burbuja;
+  burbuja._foto = burbuja._foto || fotoTurno(yo);
 }
 
 function accionesDicho(burbuja, entrada, descartable = null) {
@@ -829,7 +857,7 @@ function quitarAccionesDicho() {
  */
 function noDijeEso(burbuja, entrada, d) {
   const yo = s;
-  if (!yo || !ui || !burbuja.isConnected || yo.ocupado || yo.grabando || yo.arrancando) return;
+  if (!yo || !ui || !burbuja.isConnected || yo.ocupado || yo.grabando || yo.arrancando || yo.cerrando) return;
   const foto = burbuja._foto;
   if (foto) {
     // solo este turno tocó la lista de errores: se vuelve a como estaba antes
@@ -869,13 +897,14 @@ function noDijeEso(burbuja, entrada, d) {
 /** Borra el último turno (tuyo y la respuesta de Eva) como si no hubiera pasado, y deja corregir o repetir. */
 function deshacerDicho(burbuja, modo, entrada) {
   const yo = s;
-  if (!yo || !burbuja.isConnected || yo.grabando || yo.arrancando) return;
+  if (!yo || !burbuja.isConnected || yo.grabando || yo.arrancando || yo.cerrando) return;
   const foto = burbuja._foto;
   if (yo.ctrl) {
     yo.ctrl.abort(); // si Eva aún pensaba, se corta la petición
     yo.ctrl = null;
     ocupado(false);
   }
+  yo.pendiente = null;
   voz.callar();
   ocultarEstado();
   if (foto) {
@@ -929,13 +958,27 @@ function ponerMic(estado) {
   ui.mic.prepend(ui.nivel);
   ui.nivel.style.setProperty('--nivel', 0);
   ui.mic.setAttribute('aria-label', grabando ? 'Terminar de hablar' : 'Micrófono: toca para hablar');
-  ui.micTxt.textContent = grabando ? 'Te escucho… toca para terminar' : estado === 'abriendo' ? 'Abriendo el micrófono…' : 'Toca para hablar';
+  ui.micTxt.textContent = { grabando: 'Te escucho… toca para terminar', abriendo: 'Abriendo el micrófono…', cerrando: 'Un momento…' }[estado] || 'Toca para hablar';
+}
+
+/** Cierra el micrófono sin enviar nada. */
+function soltarMic(yo) {
+  yo.grabando = yo.arrancando = false;
+  yo.toma++; // lo que estuviera abriéndose ya no cuenta
+  clearInterval(yo.vigia);
+  clearInterval(yo.pronto);
+  if (yo.reco) (yo.reco.cancelar(), (yo.reco = null));
+  const fin = grab.cancelar();
+  voz.prepararSesionAudio(true);
+  if (yo.viva) (ponerMic('listo'), ui.avatar.estado('reposo'));
+  return fin;
 }
 
 function tocarMic() {
   if (!s) return;
   if (s.grabando) return pararMic('toque');
-  if (s.ocupado || s.arrancando) return;
+  if (s.arrancando && performance.now() - s.desdeMic > 1500) return void soltarMic(s); // el iPhone se atascó abriéndolo: otro toque lo cancela
+  if (s.ocupado || s.arrancando || s.cerrando || s.terminando) return;
   vibrar();
   abrirCamino(); // mientras hablas se deja lista la conexión con la voz y con Gemini
   if (!grab.soportado()) {
@@ -947,6 +990,8 @@ function tocarMic() {
   voz.callar(); // si Eva estaba hablando, se calla para escucharte
   ocultarEstado();
   s.arrancando = true;
+  s.desdeMic = performance.now();
+  const toma = (s.toma = (s.toma || 0) + 1);
   ponerMic('abriendo');
   const yo = s;
   // Reconocimiento del aparato (texto → Eva responde en ~1 s). Si no hay o falla, se usa el audio.
@@ -978,7 +1023,7 @@ function tocarMic() {
       onTope: () => pararMic('tope'),
     })
     .then(() => {
-      if (!yo.viva) return grab.cancelar();
+      if (!yo.viva || yo.toma !== toma) return;
       yo.arrancando = false;
       yo.grabando = true;
       ponerMic('grabando');
@@ -986,6 +1031,7 @@ function tocarMic() {
       vigilarMic(yo);
     })
     .catch((e) => {
+      if (yo.toma !== toma) return;
       yo.arrancando = false;
       if (yo.reco) (yo.reco.cancelar(), (yo.reco = null));
       if (!yo.viva) return;
@@ -1056,15 +1102,8 @@ function vigilarMic(yo) {
 
 async function micColgado(yo) {
   diag.registrar('micro: 12 s sin voz ni texto; lo cierro', { detalle: `contexto=${diag.estado.audioContext}` });
-  yo.grabando = false;
-  const r = yo.reco;
-  yo.reco = null;
-  if (r) r.cancelar();
-  await grab.cancelar();
-  voz.prepararSesionAudio(true);
+  await soltarMic(yo);
   if (!yo.viva) return;
-  ponerMic('listo');
-  ui.avatar.estado('reposo');
   aviso('No me llega tu voz. Si estabas hablando, el micrófono se trabó: toca otra vez. Si sigue, cierra la app del todo y ábrela.', 7000);
 }
 
@@ -1075,8 +1114,9 @@ async function pararMic(motivo) {
   clearInterval(yo.vigia);
   clearInterval(yo.pronto);
   yo.grabando = false;
-  ponerMic('listo');
-  ui.avatar.estado('reposo');
+  yo.cerrando = true; // hasta que el iPhone suelte el micrófono (hasta 1,5 s), otro toque no abre uno encima
+  ponerMic('cerrando');
+  ui.avatar.estado('pensando');
   const r = yo.reco;
   yo.reco = null;
   let res;
@@ -1085,12 +1125,16 @@ async function pararMic(motivo) {
     [res, oido] = await Promise.all([grab.terminar(), r ? r.terminar() : Promise.resolve(null)]);
   } catch (e) {
     diag.registrar('micro: fallo al terminar', { error: e });
-    return aviso(`No pude leer la grabación (${e.name}). Intenta otra vez.`);
+    if (yo.viva) (ponerMic('listo'), ui.avatar.estado('reposo'), aviso(`No pude leer la grabación (${e.name}). Intenta otra vez.`));
+    return;
+  } finally {
+    yo.cerrando = false;
   }
   // Micrófono y reconocimiento ya cerrados: ahora sí se devuelve el audio a «playback» (si no, la voz sale bajita).
   const sesion = voz.prepararSesionAudio(true);
   diag.registrar(`sonido: sesión de audio tras el micrófono = ${sesion}`);
-  if (!yo.viva) return;
+  if (!yo.viva || yo.terminando) return;
+  ponerMic('listo');
   const pwa = window.matchMedia && matchMedia('(display-mode: standalone)').matches ? ' (app de inicio)' : '';
   if (oido && oido.texto) {
     yo.recoVacios = 0;
@@ -1110,6 +1154,7 @@ async function pararMic(motivo) {
   }
   diag.registrar(`micro: parado por ${motivo}`, { detalle: `${res.segundos.toFixed(1)} s, voz=${res.conVoz}` });
   if (!(oido && oido.texto) && (res.segundos < 0.5 || !res.conVoz)) {
+    ui.avatar.estado('reposo');
     ui.avatar.emocion('duda');
     return aviso('No te escuché, intenta otra vez.');
   }
@@ -1126,52 +1171,26 @@ function nivelDeTurnos(turnos) {
   return nums.length ? NIVELES[nums[Math.floor((nums.length - 1) / 2)]] : null; // mediana baja
 }
 
-async function terminar() {
-  if (!s) return;
-  const yo = s;
-  if (yo.grabando || yo.arrancando) {
-    grab.cancelar();
-    yo.grabando = false;
-    yo.arrancando = false;
-    ponerMic('listo');
-  }
-  voz.callar();
-  ui.avatar.gesto('despedirse');
-  if (!yo.turnos.some((t) => t.quien === 'yo')) {
-    salirDeCharla();
-    return ir('#/inicio');
-  }
-  if (yo.ocupado) return;
-  ocupado(true);
-  ui.avatar.estado('pensando');
-  mostrarEstado('Preparando tu resumen…');
-  let res;
-  const ctrl = (yo.ctrl = new AbortController());
-  try {
-    res = await gemini.resumir(yo, { onEspera: mostrarEspera, senal: ctrl.signal });
-  } catch (e) {
-    if (!yo.viva) return;
-    diag.registrar('resumen: falló, se usa el local', { error: e });
-    // Sin resumen de la IA: se arma con lo que ya tenemos, sin otra petición.
-    res = {
-      logros: [`Hiciste ${yo.turnos.filter((t) => t.quien === 'yo').length} turnos en inglés.`],
-      errores: yo.correcciones.map((c) => ({ dijiste: c.dijiste, mejor: c.mejor, por_que: c.por_que })),
-      palabras: yo.vocabulario.map((v) => ({ en: v.en, es: v.es })),
-      temas: [],
-      nivel_sesion: nivelDeTurnos(yo.turnos),
-      motivo: 'Calculado con el nivel de cada turno.',
-      animo: `No se pudo pedir el resumen a ${tutora().NOMBRE}; este es el resumen guardado en tu dispositivo.`,
-    };
-  }
-  if (!yo.viva) return;
+/** Resumen hecho en el teléfono con lo que ya tenemos (sin otra petición). */
+function resumenLocal(yo, aProposito) {
+  return {
+    logros: [`Hiciste ${yo.turnos.filter((t) => t.quien === 'yo').length} turnos en inglés.`],
+    errores: yo.correcciones.map((c) => ({ dijiste: c.dijiste, mejor: c.mejor, por_que: c.por_que })),
+    palabras: yo.vocabulario.map((v) => ({ en: v.en, es: v.es })),
+    temas: [],
+    nivel_sesion: nivelDeTurnos(yo.turnos),
+    motivo: 'Calculado con el nivel de cada turno.',
+    animo: aProposito ? 'Resumen hecho en tu teléfono, sin esperar a la tutora.' : `No se pudo pedir el resumen a ${tutora().NOMBRE}; este es el resumen guardado en tu dispositivo.`,
+  };
+}
+
+/** Lo que se guarda de una charla. */
+function armarRegistro(yo, res) {
   const mios = yo.turnos.filter((t) => t.quien === 'yo');
-  const segundos = Math.round((Date.now() - yo.inicio) / 1000);
-  // Fase 1.7: fluidez de la sesión (y la de la sesión anterior que la tenga, para comparar).
-  const flu = fluidez.resumirSesion(mios.map((t) => t.fluidez));
-  const anterior = [...db().sesiones].reverse().find((x) => x.fluidez && x.tipo !== 'reto');
+  const segundos = segundosContados() - yo.t0; // solo lo que practicaste de verdad (con la app abierta)
   const categorias = {};
   for (const c of yo.correcciones) categorias[c.categoria] = (categorias[c.categoria] || 0) + 1;
-  const registro = {
+  return {
     inicio: new Date(yo.inicio).toISOString(),
     segundos,
     minutos: Math.round(segundos / 60),
@@ -1186,9 +1205,62 @@ async function terminar() {
     frases: frases.resumenSesion(yo),
     tutora: yo.tutora,
     corregidasVivo: yo.corregidasVivo, // fase 1.5: repeticiones acertadas
-    fluidez: flu, // fase 1.7
+    fluidez: fluidez.resumirSesion(mios.map((t) => t.fluidez)), // fase 1.7
     practicar: yo.practicar.slice(0, 8),
   };
+}
+
+/**
+ * La charla se guarda aunque no toques la X (sales, te llaman o el iPhone cierra la app). No cuenta para subir de nivel
+ * ni de peldaño: eso solo lo decide una charla terminada con su resumen, que actualiza este mismo registro.
+ */
+function guardarBorrador(yo) {
+  if (!yo.turnos.some((t) => t.quien === 'yo')) return;
+  const registro = { ...armarRegistro(yo, resumenLocal(yo)), sinResumen: true };
+  if (yo.registro) actualizarSesion(yo.registro, registro);
+  else yo.registro = guardarSesion(registro);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!s || s.registrada) return;
+  if (document.hidden) return guardarBorrador(s);
+  if (s.grabando && grab.interrumpida()) pararMic('el iPhone cortó el micrófono'); // se envía lo que alcanzaste a decir
+});
+
+async function terminar() {
+  if (!s) return;
+  const yo = s;
+  if (yo.terminando) return void (performance.now() - yo.terminando > 1500 && yo.ctrl && yo.ctrl.abort()); // otro toque: sin esperar a la tutora
+  yo.terminando = performance.now();
+  if (yo.grabando || yo.arrancando) soltarMic(yo);
+  if (yo.ctrl) yo.ctrl.abort(); // estaba pensando: ya no hace falta (antes la X no hacía nada hasta que contestara)
+  quitarEscribiendo();
+  if (yo.pendiente) (yo.turnos.push(yo.pendiente), (yo.pendiente = null));
+  voz.callar();
+  ui.avatar.gesto('despedirse');
+  if (!yo.turnos.some((t) => t.quien === 'yo')) {
+    salirDeCharla();
+    return ir('#/inicio');
+  }
+  const ctrl = (yo.ctrl = new AbortController());
+  guardarBorrador(yo); // ya está a salvo aunque cierres la app mientras se prepara el resumen
+  ocupado(true);
+  ui.avatar.estado('pensando');
+  mostrarEstado('Preparando tu resumen…', 'info', h('button', { type: 'button', class: 'btn-mini', id: 'sin-esperar', onclick: () => ctrl.abort() }, 'Verlo ya'));
+  let res;
+  try {
+    res = await gemini.resumir(yo, { onEspera: mostrarEspera, senal: ctrl.signal });
+  } catch (e) {
+    if (!yo.viva) return;
+    diag.registrar('resumen: falló, se usa el local', { error: e });
+    res = resumenLocal(yo, e && e.tipo === 'cancelado');
+  }
+  if (!yo.viva) return;
+  const mios = yo.turnos.filter((t) => t.quien === 'yo');
+  // Fase 1.7: fluidez de la sesión anterior que la tenga, para comparar.
+  const anterior = [...db().sesiones].reverse().find((x) => x !== yo.registro && x.fluidez && x.tipo !== 'reto');
+  const registro = armarRegistro(yo, res);
+  const flu = registro.fluidez;
   // Fase 2B: datos del peldaño de esta charla y si fue «buena» (3 buenas seguidas → sube; nunca baja sola).
   const tuyos = mios.filter((t) => !t.repeticion);
   const datosPeldano = {
@@ -1208,14 +1280,16 @@ async function terminar() {
   };
   const pel = peldano.registrarSesion(datosPeldano);
   registro.peldano = { ...datosPeldano, buena: pel.buena, cuenta: pel.cuenta };
-  guardarSesion(registro);
+  yo.registrada = true;
+  if (yo.registro) actualizarSesion(yo.registro, { ...registro, sinResumen: undefined });
+  else guardarSesion(registro);
   registrarPronunciacion([...(res.pronunciacion || []), ...yo.practicar.map((p) => ({ palabra: p.palabra, consejo: p.estado === 'parecida' ? `Al repetir, el teléfono oyó «${p.oida}».` : 'Al repetir, el teléfono no la oyó.', origen: 'telefono' }))]);
   tutora(yo.tutora).guardarAnecdotas(res.anecdotas_eva || []);
   actualizarAprendizaje(yo, res);
   const nivel = registrarNivelSesion(res.nivel_sesion, yo.hablados);
   ultimoResumen = { ...registro, fluidezAnterior: anterior ? anterior.fluidez : null, correcciones: yo.correcciones, subida: nivel.subio ? { ...nivel, motivo: res.motivo } : null, peldano: pel };
   salirDeCharla();
-  ir(nivel.subio ? '#/nivel' : '#/resumen');
+  ir(nivel.subio ? '#/nivel' : '#/resumen', { reemplazar: true });
 }
 
 // ---------- Fase 2B: «Más español, por favor» ----------

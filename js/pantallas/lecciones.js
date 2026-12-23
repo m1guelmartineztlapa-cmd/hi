@@ -34,9 +34,9 @@ export function lecciones() {
       : h('div', { class: 'tarjeta', id: 'ruta-completa' }, h('h2', {}, '¡Terminaste la ruta A1-B2!'), h('p', { class: 'suave' }, 'Puedes repetir cualquier lección cuando quieras.')),
     NIVELES_LECCION.map((nivel) =>
       h(
-        'section',
-        { class: 'tramo-ruta', dataset: { nivel } },
-        h('h2', { class: 'titulo-tramo' }, { A1: 'Lo básico', A2: 'Me defiendo', B1: 'Converso', B2: 'Con soltura' }[nivel], h('small', {}, `${nivel} · ${LECCIONES.filter((l) => l.nivel === nivel && estado(l.id) === 'hecha').length} de ${LECCIONES.filter((l) => l.nivel === nivel).length}`)),
+        'details', // abierto solo el nivel en el que vas; los demás, a un toque
+        { class: 'tramo-ruta', dataset: { nivel }, open: nivel === (sig || LECCIONES[LECCIONES.length - 1]).nivel },
+        h('summary', { class: 'titulo-tramo' }, { A1: 'Lo básico', A2: 'Me defiendo', B1: 'Converso', B2: 'Con soltura' }[nivel], h('small', {}, `${nivel} · ${LECCIONES.filter((l) => l.nivel === nivel && estado(l.id) === 'hecha').length} de ${LECCIONES.filter((l) => l.nivel === nivel).length}`)),
         h(
           'ol',
           { class: 'ruta' },
@@ -49,7 +49,7 @@ export function lecciones() {
               h(
                 'button',
                 { type: 'button', class: 'nodo-boton', onclick: () => abrirVistaPrevia(l.id), 'aria-label': `${l.titulo}. ${e === 'hecha' ? 'Hecha' : e === 'actual' ? 'Siguiente' : 'Bloqueada'}` },
-                h('span', { class: 'nodo-circulo', 'aria-hidden': 'true' }, e === 'hecha' ? icono('hecho') : e === 'bloqueada' ? icono('candado') : String(i + 1)),
+                h('span', { class: 'nodo-circulo', 'aria-hidden': 'true' }, e === 'hecha' ? icono('hecho') : String(i + 1)),
                 h('span', { class: 'nodo-texto' }, h('strong', {}, l.titulo), h('small', { class: 'suave' }, l.estructura))
               )
             );
@@ -99,6 +99,7 @@ export function abrirVistaPrevia(id) {
               h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'reiniciar-leccion', onclick: () => ir2(true) }, 'Empezar de nuevo'),
             ]
           : h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'empezar-leccion', onclick: () => ir2(false) }, e === 'hecha' ? 'Repetir la lección' : 'Empezar'),
+      e === 'hecha' && h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'practicar-callado', onclick: () => ir(`#/silencio/${id}`) }, icono('silencio'), 'Practicarla en silencio'),
       h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', onclick: cerrar }, 'Cerrar')
     )
   );

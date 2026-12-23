@@ -6,6 +6,7 @@ import { estadoPalabra } from '../repaso.js';
 import * as voz from '../voz.js';
 import { icono } from '../iconos.js';
 import { ir } from '../app.js';
+import { cabezaSub } from '../componentes.js';
 
 const ETIQUETA = { nueva: 'Nueva', repaso: 'En repaso', dominada: 'Dominada' };
 const FILTROS = [
@@ -62,7 +63,7 @@ export function palabras() {
   return h(
     'section',
     { class: 'pantalla pantalla-palabras' },
-    h('header', { class: 'barra-reto' }, h('button', { class: 'btn-redondo', id: 'volver-palabras', 'aria-label': 'Volver a Progreso', onclick: () => ir('#/progreso') }, icono('cerrar')), h('strong', {}, 'Mis palabras')),
+    cabezaSub('Mis palabras', '#/progreso', 'Progreso', 'volver-palabras'),
     h(
       'div',
       { class: 'fila-tarjetas' },

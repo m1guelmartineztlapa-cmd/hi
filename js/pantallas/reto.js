@@ -5,8 +5,8 @@
 import { h, aviso } from '../util.js';
 import { db, guardar, guardarSesion, actualizarSesion, registrarPronunciacion, registrarVocabulario } from '../store.js';
 import * as gemini from '../gemini.js';
-import * as grab from '../grabadora.js';
-import * as reco from '../reconocimiento.js';
+import * as micro from '../microfono.js';
+import { segundosContados } from '../practica.js';
 import * as voz from '../voz.js';
 import * as diag from '../diag.js';
 import * as fluidez from '../fluidez.js';
@@ -43,10 +43,7 @@ export function salirDelReto() {
   if (!r) return;
   r.viva = false;
   clearInterval(r.reloj);
-  if (r.grabando) {
-    grab.cancelar();
-    if (r.oyente) r.oyente.cancelar();
-  }
+  micro.cancelar();
   if (r.ctrl) r.ctrl.abort();
   voz.callar();
   r = null;
@@ -61,7 +58,7 @@ const temaAzar = (menos) => {
 export function reto() {
   salirDelReto();
   const ajustes = db().ajustes;
-  r = { viva: true, fase: 'elegir', tema: temaAzar(), duracion: DURACIONES.includes(ajustes.retoDuracion) ? ajustes.retoDuracion : 30, sesion: null, inicio: null };
+  r = { viva: true, fase: 'elegir', tema: temaAzar(), duracion: DURACIONES.includes(ajustes.retoDuracion) ? ajustes.retoDuracion : 30, sesion: null, inicio: null, intentos: 0, mejor: 0, get grabando() { return micro.estado() === 'grabando'; } };
   ui = {};
   ui.cuerpo = h('div', { class: 'reto-cuerpo' });
   const vista = h(
@@ -89,84 +86,71 @@ function pintarElegir() {
     ),
     h(
       'div',
-      { class: 'selector-duracion', role: 'radiogroup', 'aria-label': 'Duración' },
+      { class: 'segmentado', role: 'radiogroup', 'aria-label': 'Duración' },
       DURACIONES.map((d) =>
-        h('button', { type: 'button', class: `btn-dur ${d === r.duracion ? 'activa' : ''}`, role: 'radio', 'aria-checked': String(d === r.duracion), dataset: { segundos: d }, onclick: () => ((r.duracion = d), (db().ajustes.retoDuracion = d), guardar(), pintarElegir()) }, `${d} s`)
+        h('button', { type: 'button', role: 'radio', 'aria-checked': String(d === r.duracion), dataset: { segundos: d }, onclick: () => ((r.duracion = d), (db().ajustes.retoDuracion = d), guardar(), pintarElegir()) }, `${d} s`)
       )
     ),
     h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'empezar-reto', onclick: empezar }, icono('mic'), ` Empezar (${r.duracion} s)`)
   );
 }
 
-// ---------- Grabar ----------
-/** Graba con el reconocimiento del teléfono. sinCorte: no para por silencio. Devuelve {res, texto}. */
-function grabar({ sinCorte, segundos, onNivel, alParar }) {
-  r.oyente = null;
-  grab.sesionGrabar();
-  if (db().ajustes.entradaVoz !== 'audio' && reco.disponible()) {
-    try {
-      r.oyente = reco.escuchar({ onParcial: (t) => ui && ui.oido && (ui.oido.textContent = t ? `«${t.slice(-60)}»` : '') });
-    } catch {
-      r.oyente = null;
-    }
-  }
-  return grab.empezar({ sinCorte, tope: segundos, onNivel, onSilencio: alParar, onTope: alParar });
-}
+/** Lo que llevas practicando en este reto (solo con la app abierta). */
+const tiempo = (yo) => {
+  const segundos = segundosContados() - yo.t0;
+  return { segundos, minutos: Math.round(segundos / 60) };
+};
 
-async function terminarGrabacion() {
-  const oyente = r.oyente;
-  r.oyente = null;
-  r.grabando = false;
-  const [res, oido] = await Promise.all([grab.terminar(), oyente ? oyente.terminar() : Promise.resolve(null)]);
-  voz.prepararSesionAudio(true);
-  return { res, texto: (oido && oido.texto) || '' };
-}
-
-function empezar() {
-  if (r.grabando) return;
+function otroReto() {
+  micro.cancelar();
   voz.callar();
-  r.inicio = r.inicio || Date.now();
-  r.fase = 'grabando';
-  r.restan = r.duracion;
-  ui.cuenta = h('div', { class: 'cuenta-reto', id: 'cuenta-reto', style: `--frac:1` }, h('span', {}, String(r.restan)));
-  ui.oido = h('p', { class: 'oido-reto suave' });
-  ui.nivel = h('span', { class: 'mic-nivel' });
-  const parar = h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'parar-reto', onclick: () => pararReto('toque') }, 'Terminar');
-  ui.cuerpo.replaceChildren(h('h2', { class: 'tema-corto' }, r.tema.en), ui.cuenta, ui.oido, parar);
+  Object.assign(r, { fase: 'elegir', tema: temaAzar(r.tema), inicio: null, sesion: null, mejora: null, intentos: 0, mejor: 0 });
+  pintarElegir();
+}
+
+// ---------- Grabar ----------
+function empezar() {
+  if (micro.estado() !== 'libre') return;
   const yo = r;
-  grabar({ sinCorte: true, segundos: r.duracion + 1, onNivel: (n) => ui && ui.cuenta.style.setProperty('--nivel', n.toFixed(2)), alParar: () => pararReto('tope') })
-    .then(() => {
-      if (!yo.viva) return grab.cancelar();
-      yo.grabando = true;
-      yo.t0 = performance.now();
+  if (!yo.inicio) (yo.inicio = Date.now()), (yo.t0 = segundosContados());
+  yo.fase = 'grabando';
+  ui.cuenta = h('div', { class: 'cuenta-reto', id: 'cuenta-reto', style: `--frac:1` }, h('span', {}, String(yo.duracion)));
+  ui.oido = h('p', { class: 'oido-reto suave' }, 'Abriendo el micrófono…');
+  const parar = h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'parar-reto', onclick: () => micro.tocar() }, 'Terminar');
+  ui.cuerpo.replaceChildren(h('h2', { class: 'tema-corto' }, yo.tema.en), ui.cuenta, ui.oido, parar);
+  micro.tocar({
+    sinCorte: true, // no para por silencio: solo por tiempo o al tocar
+    segundos: yo.duracion + 1,
+    onNivel: (n) => ui && ui.cuenta.style.setProperty('--nivel', n.toFixed(2)),
+    onParcial: (t) => ui && ui.oido && (ui.oido.textContent = t ? `«${t.slice(-60)}»` : ''),
+    alAbrir: () => {
+      ui.oido.textContent = 'Ya puedes hablar';
+      const desde = performance.now();
       yo.reloj = setInterval(() => {
-        const quedan = Math.max(0, yo.duracion - Math.floor((performance.now() - yo.t0) / 1000));
+        const quedan = Math.max(0, yo.duracion - Math.floor((performance.now() - desde) / 1000));
         if (!ui) return;
         ui.cuenta.firstChild.textContent = String(quedan);
         ui.cuenta.style.setProperty('--frac', (quedan / yo.duracion).toFixed(3));
-        if (quedan <= 0) pararReto('tiempo');
+        if (quedan <= 0) micro.cerrar();
       }, 250);
-    })
-    .catch((e) => {
-      diag.registrar('reto: no se pudo abrir el micrófono', { error: e });
-      aviso(`No pude abrir el micrófono (${(e && e.name) || 'Error'}). Revisa el permiso del micrófono.`, 6000);
+    },
+    alCerrar: () => {
+      clearInterval(yo.reloj);
+      parar.disabled = true;
+      parar.textContent = 'Un momento…';
+    },
+    alTerminar: mostrarResultado,
+    alFallar: (e) => {
+      clearInterval(yo.reloj);
+      if (e) aviso(`No pude usar el micrófono (${e.name || 'Error'}). Revisa el permiso y vuelve a intentarlo.`, 6000);
       pintarElegir();
-    });
+    },
+  });
 }
 
-async function pararReto(motivo) {
-  if (!r || !r.grabando) return;
+function mostrarResultado(fin) {
   const yo = r;
-  clearInterval(yo.reloj);
-  let fin;
-  try {
-    fin = await terminarGrabacion();
-  } catch (e) {
-    diag.registrar('reto: fallo al terminar', { error: e });
-    return aviso('No pude leer la grabación. Intenta otra vez.');
-  }
-  if (!yo.viva) return;
-  diag.registrar(`reto: parado por ${motivo}`, { detalle: `${fin.res.segundos.toFixed(1)} s, ${fin.texto.split(/\s+/).filter(Boolean).length} palabras` });
+  diag.registrar('reto: grabado', { detalle: `${fin.res.segundos.toFixed(1)} s, ${fin.texto.split(/\s+/).filter(Boolean).length} palabras` });
   if (!fin.texto && !fin.res.conVoz) {
     aviso('No te escuché. Acerca el teléfono y vuelve a intentarlo.');
     return pintarElegir();
@@ -179,8 +163,7 @@ async function pararReto(motivo) {
   // Se guarda ya (aunque Gemini falle, el minuto cuenta).
   yo.sesion = guardarSesion({
     inicio: new Date(yo.inicio).toISOString(),
-    segundos: Math.round((Date.now() - yo.inicio) / 1000),
-    minutos: Math.round((Date.now() - yo.inicio) / 60000),
+    ...tiempo(yo),
     tipo: 'reto',
     escenario: 'reto',
     turnos: 1,
@@ -243,57 +226,33 @@ async function pedirMejora() {
     m.comentario && h('p', { class: 'animo' }, m.comentario),
     ui.botonDila,
     ui.resultadoDila,
-    h('div', { class: 'fila-reto' }, h('button', { type: 'button', class: 'btn', id: 'otro-reto', onclick: () => ((r.tema = temaAzar(r.tema)), (r.inicio = null), pintarElegir()) }, 'Otro reto'), h('button', { type: 'button', class: 'btn', onclick: () => ir('#/inicio') }, 'Terminar'))
+    h('div', { class: 'fila-reto' }, h('button', { type: 'button', class: 'btn', id: 'otro-reto', onclick: otroReto }, 'Otro reto'), h('button', { type: 'button', class: 'btn', onclick: () => ir('#/inicio') }, 'Terminar'))
   );
 }
 
 /** «Dila tú»: repites la versión mejorada; el teléfono colorea cada palabra (0 peticiones a Gemini). */
-function dila() {
-  const yo = r;
-  if (yo.grabando) return pararDila();
-  voz.callar();
-  ui.botonDila.textContent = 'Abriendo el micrófono…';
-  const segundos = Math.min(60, 8 + yo.mejora.version_mejorada.split(/\s+/).length);
-  grabar({ sinCorte: false, segundos, onNivel: () => {}, alParar: () => pararDila() })
-    .then(() => {
-      if (!yo.viva) return grab.cancelar();
-      yo.grabando = true;
-      ui.botonDila.textContent = 'Terminar';
-      ui.botonDila.classList.add('grabando');
-    })
-    .catch((e) => {
-      diag.registrar('reto: no se pudo abrir el micrófono para «dila»', { error: e });
-      ui.botonDila.textContent = 'Dila tú';
-      aviso('No pude abrir el micrófono.');
-    });
-}
+const dila = () => micro.conBoton(ui.botonDila, 'Otra vez', { segundos: Math.min(60, 8 + r.mejora.version_mejorada.split(/\s+/).length), alTerminar: revisarDila });
 
-async function pararDila() {
-  if (!r || !r.grabando) return;
+function revisarDila(fin) {
   const yo = r;
-  ui.botonDila.classList.remove('grabando');
-  const fin = await terminarGrabacion();
-  if (!yo.viva) return;
-  ui.botonDila.replaceChildren(icono('mic'), ' Otra vez');
   if (!fin.texto) {
-    ui.resultadoDila.replaceChildren(h('p', { class: 'suave' }, 'El teléfono no entendió palabras. Habla un poco más fuerte y prueba otra vez.'), botonEscucharme(fin.res.base64));
+    ui.resultadoDila.replaceChildren(h('p', { class: 'suave' }, 'El teléfono no entendió palabras. Habla un poco más fuerte y prueba otra vez.'), botonEscucharme(fin.audio));
     return;
   }
   const caja = pronunciacionDe(yo.mejora.version_mejorada, fin.texto, fin.res.base64);
   const res = caja._resultado || alinear(yo.mejora.version_mejorada, fin.texto);
   const practicar = paraPracticar(res);
-  yo.intentos = (yo.intentos || 0) + 1;
-  yo.mejor = Math.max(yo.mejor || 0, res.porcentaje);
+  yo.intentos++;
+  yo.mejor = Math.max(yo.mejor, res.porcentaje);
   ui.resultadoDila.replaceChildren(
-    h('p', { class: 'porcentaje-dila', id: 'porcentaje-dila' }, res.porcentaje >= 90 ? `${res.porcentaje} % entendido` : `${res.porcentaje} % entendido`),
+    h('p', { class: 'porcentaje-dila', id: 'porcentaje-dila' }, `${res.porcentaje} % entendido`),
     caja,
     botonEscucharme(fin.res.base64, 'Escúchate'),
     h('button', { type: 'button', class: 'btn-mini', onclick: () => voz.hablar(yo.mejora.version_mejorada) }, 'La tutora')
   );
   registrarPronunciacion(practicar.map((p) => ({ palabra: p.palabra, consejo: p.estado === 'parecida' ? `En el reto, el teléfono oyó «${p.oida}».` : 'En el reto, el teléfono no la oyó.', origen: 'telefono' })));
   actualizarSesion(yo.sesion, {
-    segundos: Math.round((Date.now() - yo.inicio) / 1000),
-    minutos: Math.round((Date.now() - yo.inicio) / 60000),
+    ...tiempo(yo),
     hablados: 1 + yo.intentos,
     reto: { ...yo.sesion.reto, entendido: yo.mejor, intentos: yo.intentos, practicar: practicar.map((p) => p.palabra).slice(0, 8) },
   });

@@ -1,9 +1,9 @@
 // Fase 1.8: repaso hablado de tus errores y palabras difíciles (paso 1 de «Tu práctica de hoy»).
 // Un ítem a la vez: lo dices, el teléfono lo revisa (0 peticiones a Gemini) y la app decide cuándo vuelve.
-import { h, aviso } from '../util.js';
-import { db, guardarSesion, actualizarSesion } from '../store.js';
-import * as grab from '../grabadora.js';
-import * as reco from '../reconocimiento.js';
+import { h } from '../util.js';
+import { guardarSesion, actualizarSesion } from '../store.js';
+import * as micro from '../microfono.js';
+import { segundosContados } from '../practica.js';
 import * as voz from '../voz.js';
 import * as diag from '../diag.js';
 import { revisar } from '../repeticion.js';
@@ -21,10 +21,7 @@ export const repasoActual = () => r;
 export function salirDelRepaso() {
   if (!r) return;
   r.viva = false;
-  if (r.grabando) {
-    grab.cancelar();
-    if (r.oyente) r.oyente.cancelar();
-  }
+  micro.cancelar();
   voz.callar();
   r = null;
   ui = null;
@@ -36,7 +33,7 @@ const fecha = (f) => (f ? new Date(`${f}T12:00:00`).toLocaleDateString('es-MX', 
 export function repaso(param) {
   salirDelRepaso();
   const todas = param === 'palabras';
-  r = { viva: true, todas, items: todas ? vocabPendiente(undefined, { todas: true }) : pendientes(), i: 0, resultados: [], inicio: Date.now(), sesion: null };
+  r = { viva: true, todas, items: todas ? vocabPendiente(undefined, { todas: true }) : pendientes(), i: 0, resultados: [], inicio: Date.now(), t0: segundosContados(), sesion: null };
   const volver = (r.volver = todas ? '#/palabras' : '#/inicio');
   ui = { cuerpo: h('div', { class: 'reto-cuerpo' }) };
   const vista = h(
@@ -57,8 +54,10 @@ export function repaso(param) {
 
 function pintarItem() {
   const it = r.items[r.i];
+  const n = r.i;
   r.intentos = 0;
   r.ayuda = false;
+  r.acertado = false;
   ui.resultado = h('div', { class: 'resultado-dila', id: 'resultado-repaso' });
   ui.mic = h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'decir-repaso', onclick: tocarMic }, icono('mic'), ' Dilo');
   const cabecera = h('small', { class: 'suave', id: 'contador-repaso' }, `${r.i + 1} de ${r.items.length}`);
@@ -98,54 +97,18 @@ function pintarItem() {
     tarjeta,
     ui.mic,
     ui.resultado,
-    h('button', { type: 'button', class: 'btn', id: 'saltar-repaso', onclick: () => siguiente(null) }, 'Saltar')
+    h('button', { type: 'button', class: 'btn', id: 'saltar-repaso', onclick: () => siguiente(r.acertado ? !r.ayuda : null, n) }, 'Saltar')
   );
-  if (it.tipo === 'palabra') setTimeout(() => r && voz.hablarDespacio(it.modelo), 300);
+  if (it.tipo === 'palabra') setTimeout(() => r && r.i === n && micro.estado() === 'libre' && voz.hablarDespacio(it.modelo), 300);
 }
 
-function tocarMic() {
-  const yo = r;
-  if (yo.grabando) return parar();
-  voz.callar();
-  ui.mic.textContent = 'Abriendo el micrófono…';
-  yo.oyente = null;
-  grab.sesionGrabar();
-  if (db().ajustes.entradaVoz !== 'audio' && reco.disponible()) {
-    try {
-      yo.oyente = reco.escuchar({});
-    } catch {
-      yo.oyente = null;
-    }
-  }
-  grab
-    .empezar({ tope: 20, onSilencio: () => parar(), onTope: () => parar() })
-    .then(() => {
-      if (!yo.viva) return grab.cancelar();
-      yo.grabando = true;
-      ui.mic.textContent = 'Terminar';
-      ui.mic.classList.add('grabando');
-    })
-    .catch((e) => {
-      diag.registrar('repaso: no se pudo abrir el micrófono', { error: e });
-      ui.mic.replaceChildren(icono('mic'), ' Dilo');
-      aviso('No pude abrir el micrófono. Revisa el permiso.');
-    });
-}
+const tocarMic = () => micro.conBoton(ui.mic, 'Otra vez', { segundos: 20, alTerminar: revisarDicho });
 
-async function parar() {
-  if (!r || !r.grabando) return;
+function revisarDicho({ texto, audio }) {
   const yo = r;
-  yo.grabando = false;
-  ui.mic.classList.remove('grabando');
-  const oyente = yo.oyente;
-  yo.oyente = null;
-  const [res, oido] = await Promise.all([grab.terminar(), oyente ? oyente.terminar() : Promise.resolve(null)]);
-  voz.prepararSesionAudio(true);
-  if (!yo.viva) return;
-  const texto = (oido && oido.texto) || '';
-  ui.mic.replaceChildren(icono('mic'), ' Otra vez');
+  const n = yo.i;
   if (!texto) {
-    ui.resultado.replaceChildren(h('p', { class: 'suave' }, 'No te entendí. Habla un poco más fuerte y prueba otra vez.'), botonEscucharme(res.base64));
+    ui.resultado.replaceChildren(h('p', { class: 'suave' }, 'No te entendí. Habla un poco más fuerte y prueba otra vez.'), botonEscucharme(audio));
     return;
   }
   const it = yo.items[yo.i];
@@ -157,21 +120,29 @@ async function parar() {
   ui.resultado.replaceChildren(
     h('p', { class: 'porcentaje-dila', id: 'veredicto-repaso' }, bien ? '¡Bien dicho!' : 'Casi. Escucha y prueba otra vez.'),
     fraseColoreada(colores),
-    botonEscucharme(res.base64)
+    botonEscucharme(audio)
   );
   if (bien) {
-    setTimeout(() => yo.viva && siguiente(!yo.ayuda), 1200);
+    yo.acertado = true;
+    ui.mic.disabled = true;
+    setTimeout(() => siguiente(!yo.ayuda, n), 1200);
   } else if (yo.intentos >= 2) {
     if (ui.solucion) ui.solucion.hidden = false;
     if (it.tipo === 'vocab') voz.hablarDespacio(it.modelo);
     else voz.hablar(it.modelo);
-    ui.resultado.append(h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'siguiente-repaso', onclick: () => siguiente(false) }, 'Siguiente'));
+    ui.resultado.append(h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'siguiente-repaso', onclick: () => siguiente(false, n) }, 'Siguiente'));
   }
 }
 
-/** bien: true / false / null (saltado: no cambia su fecha). Con ayuda, el acierto cuenta como fallo suave (vuelve mañana). */
-function siguiente(bien) {
+/**
+ * bien: true / false / null (saltado: no cambia su fecha). Con ayuda, el acierto cuenta como fallo suave (vuelve mañana).
+ * n = en cuál estabas: si ya pasaste a otra (tocaste «Saltar» en el segundo que tarda en avanzar), no se hace dos veces.
+ */
+function siguiente(bien, n) {
   const yo = r;
+  if (!yo || yo.i !== n) return;
+  micro.cancelar();
+  voz.callar();
   const it = yo.items[yo.i];
   const res = bien === null ? null : registrar(it, bien);
   yo.resultados.push({ modelo: it.modelo, es: it.es, tipo: it.tipo, bien, ...(res || {}) });
@@ -183,7 +154,7 @@ function siguiente(bien) {
 
 function guardarProgreso() {
   const yo = r;
-  const segundos = Math.round((Date.now() - yo.inicio) / 1000);
+  const segundos = segundosContados() - yo.t0; // solo lo que practicaste de verdad (con la app abierta)
   const datos = { segundos, minutos: Math.round(segundos / 60), hablados: yo.resultados.length, repaso: { items: yo.resultados.length, bien: yo.resultados.filter((x) => x.bien).length } };
   if (!yo.sesion) yo.sesion = guardarSesion({ inicio: new Date(yo.inicio).toISOString(), tipo: 'repaso', escenario: 'repaso', turnos: 0, categorias: {}, resumen: { temas: [] }, ...datos });
   else actualizarSesion(yo.sesion, datos);

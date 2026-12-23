@@ -78,7 +78,7 @@ export async function precargar(lista, { velocidad = 1, idioma = 'en', maximo = 
     const voz = vozPara(vozElegida(), idioma);
     if (await c.match(direccion(`${voz}|${velocidad}|${idioma}|${f}`))) continue;
     try {
-      await sintetizar(f, { velocidad, idioma });
+      await sintetizar(f, { velocidad, idioma, fondo: true });
       n++;
     } catch {
       break;
@@ -89,13 +89,22 @@ export async function precargar(lista, { velocidad = 1, idioma = 'en', maximo = 
 
 const recientes = new Map();
 export const vaciarRecientes = () => recientes.clear();
+const recordar = (k, b) => {
+  recientes.set(k, b);
+  if (recientes.size > 20) recientes.delete(recientes.keys().next().value);
+  return b;
+};
 
-/** Convierte una frase en MP3 con la voz elegida. Lanza ErrorTts si no se puede. */
 /** Fase 2B: voz para una frase en español: la elegida si es multilingüe (habla español); si no, una voz mexicana. */
 export const VOZ_ESPANOL = 'es-MX-DaliaNeural';
 export const vozPara = (voz, idioma) => (idioma === 'es' && !/Multilingual/i.test(voz) ? VOZ_ESPANOL : voz);
 
-export async function sintetizar(texto, { voz = vozElegida(), velocidad = 1, forzar = false, idioma = 'en' } = {}) {
+/**
+ * Convierte una frase en MP3 con la voz elegida. Lanza ErrorTts si no se puede.
+ * `fondo`: es una precarga. Si falla no pone el motor a descansar, porque la siguiente frase de verdad saldría con la voz del teléfono.
+ */
+export async function sintetizar(texto, { voz = vozElegida(), velocidad = 1, forzar = false, idioma = 'en', fondo = false } = {}) {
+  const fallo = (tipo, detalle) => anotarFallo(tipo, detalle, fondo);
   idioma = idioma === 'es' ? 'es' : 'en';
   voz = vozPara(voz, idioma);
   const url = urlWorker();
@@ -110,10 +119,7 @@ export async function sintetizar(texto, { voz = vozElegida(), velocidad = 1, for
       const g = await fija.match(direccion(k));
       if (g) {
         const b = aBlob(await g.json());
-        if (b.size) {
-          recientes.set(k, b);
-          return b;
-        }
+        if (b.size) return recordar(k, b);
       }
     } catch {}
   }
@@ -157,13 +163,12 @@ export async function sintetizar(texto, { voz = vozElegida(), velocidad = 1, for
     blob.palabras = pal;
   }
   caido = null;
-  recientes.set(k, blob);
-  if (recientes.size > 20) recientes.delete(recientes.keys().next().value);
-  return blob;
+  return recordar(k, blob);
 }
 
-function fallo(tipo, detalle = '') {
-  caido = { tipo, hasta: Date.now() + (DESCANSO[tipo] || 20000) };
+function anotarFallo(tipo, detalle = '', fondo = false) {
+  // El tope diario y el origen no se arreglan esperando: esos sí valen aunque los descubra la precarga.
+  if (!fondo || tipo === 'limite' || tipo === 'origen') caido = { tipo, hasta: Date.now() + (DESCANSO[tipo] || 20000) };
   return new ErrorTts(tipo, detalle ? `${MENSAJES[tipo]} (${String(detalle).slice(0, 120)})` : MENSAJES[tipo]);
 }
 

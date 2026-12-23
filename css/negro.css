@@ -13,7 +13,7 @@
 }
 
 /* Estas dos van en cada tarjeta y no en :root: el navegador calcula var(--tono) donde se declara la variable. */
-.heroe-tutora, .escenario, .reto-tarjeta, .leccion-actual, .paso-rutina {
+.heroe-tutora, .escenario, .leccion-actual, .paso-rutina {
   --apagada: linear-gradient(180deg, color-mix(in srgb, var(--tono) var(--p0), var(--m0)) 0%, color-mix(in srgb, var(--tono) var(--p1), var(--m1)) 52%, color-mix(in srgb, var(--tono) var(--p2), var(--m2)) 100%);
 }
 
@@ -25,18 +25,16 @@ h1, h2, h3, .titulo-grande, .titulo-seccion-solo, .dato-num, .titulo-leccion { f
 .marca { font-weight: 700; }
 strong, .celebra-racha, .celebra-racha-num, .meta-op strong, .ph-num, .frase-hueco, .porcentaje-dila { font-weight: 600; }
 .celebra-caja h1 { font-weight: 700; }
-a, .enlace, .btn-texto { color: var(--principal); }
+a, .btn-texto { color: var(--principal); }
 #app { padding-bottom: calc(var(--inf) + 112px); }
 
 /* Todo lo que se toca se encoge un poco y vuelve con resorte (AlPulsar de Disciplinas). */
-.btn, .btn-heroe, .btn-mini, .btn-mic, .btn-redondo, .btn-oir, .btn-dur, .btn-azar, .btn-lateral, .chip, .opcion,
-.opcion-hueco, .meta-op, .paso-boton, .nodo-boton, .sugerencia, .chip-tutora, .leccion-actual, .tarjeta-enlace,
-.escenario.celda, .escenario.libre, .reto-tarjeta{
+.btn, .btn-heroe, .btn-mini, .btn-mic, .btn-redondo, .btn-oir, .btn-azar, .btn-lateral, .chip, .opcion,
+.opcion-hueco, .meta-op, .paso-boton, .nodo-boton, .sugerencia, .chip-tutora, .leccion-actual, .tarjeta-enlace, .escenario.libre {
   transition: transform 0.12s ease-out, opacity 0.12s ease-out, background-color 0.12s ease-out, box-shadow 0.12s ease-out;
 }
-:is(.btn, .btn-heroe, .btn-mini, .btn-mic, .btn-redondo, .btn-flecha, .btn-oir, .btn-dur, .btn-azar, .btn-lateral, button.pildora, button.chip, .opcion,
-.opcion-hueco, .meta-op, .paso-boton, .nodo-boton, .sugerencia, .chip-tutora, .leccion-actual, .tarjeta-enlace,
-.escenario.celda, .escenario.libre, .reto-tarjeta, .mini-escenario, .anio-puntos.pequeno):active:not(:disabled) { transform: scale(0.96); opacity: 0.85; }
+:is(.btn, .btn-heroe, .btn-mini, .btn-mic, .btn-redondo, .btn-oir, .btn-azar, .btn-lateral, button.chip, .opcion,
+.opcion-hueco, .meta-op, .paso-boton, .nodo-boton, .sugerencia, .chip-tutora, .leccion-actual, .tarjeta-enlace, .escenario.libre):active:not(:disabled) { transform: scale(0.96); opacity: 0.85; }
 
 /* ---------- Tarjetas ---------- */
 .tarjeta, .pantalla.perfil .tarjeta, .pantalla.resumen .tarjeta {
@@ -53,7 +51,7 @@ a, .enlace, .btn-texto { color: var(--principal); }
   min-height: 52px; background: var(--boton); color: var(--boton-texto); border: 0; border-radius: 26px; box-shadow: none; font-weight: 600; font-size: 17px;
 }
 .btn-principal:hover:not(:disabled) { background: var(--boton); filter: none; }
-.btn-principal:active:not(:disabled), .btn-principal.hundido { box-shadow: none; }
+.btn-principal:active:not(:disabled) { box-shadow: none; }
 .btn-principal:disabled { background: rgb(var(--velo) / 0.08); color: var(--suave); opacity: 1; }
 .btn-heroe .ico { color: var(--boton-texto); }
 .btn-chico { min-height: 44px; font-size: 15.5px; }
@@ -71,8 +69,6 @@ a, .enlace, .btn-texto { color: var(--principal); }
 
 .btn-oir { background: rgb(var(--velo) / 0.12); color: var(--tinta); }
 .btn-azar { background: rgb(var(--velo) / 0.10); color: var(--tinta); box-shadow: none; border-radius: 22px; }
-.btn-dur { background: rgb(var(--velo) / 0.07); border: 0; color: var(--suave); }
-.btn-dur.activa { background: rgb(var(--velo) / 0.18); color: var(--tinta); }
 
 /* ---------- Pestañas: cápsula flotante de cristal, solo iconos ---------- */
 .pestanas {
@@ -108,8 +104,6 @@ a, .enlace, .btn-texto { color: var(--principal); }
 .eva.zuri { background: radial-gradient(circle at 50% 42%, #3a3450 0%, #241f35 58%, #17141f 100%); }
 
 /* ---------- Tarjetas con tono: situaciones y reto ---------- */
-.escenario.celda, .reto-tarjeta { background: var(--apagada); border: 0; box-shadow: var(--filo); }
-.escenario.celda { min-height: 156px; }
 [data-categoria='Comida'] { --tono: var(--t-naranja); }
 [data-categoria='Viajes'] { --tono: var(--t-azul); }
 [data-categoria='Trabajo'] { --tono: var(--t-menta); }
@@ -118,17 +112,11 @@ a, .enlace, .btn-texto { color: var(--principal); }
 [data-categoria='Compras'] { --tono: #ff5fa2; }
 [data-categoria='Social'] { --tono: var(--t-verde); }
 [data-categoria='Vida diaria'] { --tono: #19b5d8; }
-.reto-tarjeta { --tono: var(--t-verde); }
-
-.celda .roles { color: var(--sub-fuerte); }
-.celda .categoria, .celda .objetivo-corto, .celda .duracion, .reto-tarjeta .suave { color: var(--sub); }
 .ico-flecha { color: rgb(var(--velo) / 0.4); }
 .mic-redondo { background: var(--boton); color: var(--boton-texto); box-shadow: none; }
 .chip-tutora { background: var(--neutra); border: 0; box-shadow: var(--filo); border-radius: 24px; }
 .chip { background: rgb(var(--velo) / 0.07); border: 0; box-shadow: none; color: var(--tinta); }
-.chips-categorias .chip { color: var(--tinta); }
-.chips-categorias .chip.elegida, .filtros-palabras .chip.elegida { background: var(--boton); color: var(--boton-texto); }
-.chip-num { opacity: 0.7; }
+ .filtros-palabras .chip.elegida { background: var(--boton); color: var(--boton-texto); }
 
 /* ---------- Formularios, opciones y hojas ---------- */
 .campo, .pantalla.perfil select.campo { background-color: var(--relleno); color: var(--tinta); box-shadow: inset 0 0 0 1px rgb(var(--velo) / 0.10); }
@@ -202,5 +190,5 @@ a, .enlace, .btn-texto { color: var(--principal); }
   @keyframes crece { from { transform: scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
 }
 @media (prefers-reduced-motion: reduce) {
-  .btn, .btn-heroe, .btn-mini, .chip, .opcion, .meta-op, .paso-boton, .nodo-boton, .escenario.celda, .escenario.libre, .reto-tarjeta { transition: none !important; }
+  .btn, .btn-heroe, .btn-mini, .chip, .opcion, .meta-op, .paso-boton, .nodo-boton, .escenario.libre { transition: none !important; }
 }

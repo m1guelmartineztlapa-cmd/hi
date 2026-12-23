@@ -7,9 +7,9 @@
 // Los pasos 1-3 hacen 0 peticiones. El avance se guarda en cada paso: si cierras a mitad, sigues donde ibas.
 // El tiempo cuenta para la meta diaria (practica.js: la ruta «leccion» es una práctica).
 import { h, aviso } from '../util.js';
-import { db, registrarError, registrarVocabulario, registrarPronunciacion, guardarSesion, actualizarSesion } from '../store.js';
-import * as grab from '../grabadora.js';
-import * as reco from '../reconocimiento.js';
+import { registrarError, registrarVocabulario, registrarPronunciacion, guardarSesion, actualizarSesion } from '../store.js';
+import * as micro from '../microfono.js';
+import { segundosContados } from '../practica.js';
 import * as voz from '../voz.js';
 import * as diag from '../diag.js';
 import * as gemini from '../gemini.js';
@@ -32,10 +32,7 @@ export const leccionActual = () => x;
 export function salirDeLeccion() {
   if (!x) return;
   x.viva = false;
-  if (x.grabando) {
-    grab.cancelar();
-    if (x.oyente) x.oyente.cancelar();
-  }
+  micro.cancelar();
   if (x.ctrl) x.ctrl.abort();
   voz.callar();
   guardarTiempo();
@@ -55,7 +52,7 @@ export function leccion(param = '') {
   }
   const av = lec.empezar(id, modo === 'nueva');
   if (modo === 'nueva') history.replaceState(null, '', `#/leccion/${id}`);
-  x = { viva: true, l, av, inicio: Date.now(), sesion: null, n: peldano.actual(), tutora: tutoraId(), grabando: false, ocupado: false };
+  x = { viva: true, l, av, inicio: Date.now(), t0: segundosContados(), sesion: null, n: peldano.actual(), tutora: tutoraId(), terminada: false, ocupado: false, get grabando() { return micro.estado() === 'grabando'; } };
   ui = { cuerpo: h('div', { class: 'leccion-cuerpo' }) };
   ui.barra = h(
     'div',
@@ -100,8 +97,8 @@ function avanzarPaso() {
 
 // ---------- Tiempo y sesión (para la rutina) ----------
 function guardarTiempo(alTerminar = false) { // al terminar se guarda siempre, aunque el último tramo dure un momento
-  if (!x) return;
-  const segundos = Math.max(1, Math.round((Date.now() - x.inicio) / 1000));
+  if (!x || x.terminada) return; // en la pantalla final ya no cuenta ni se toca lo guardado
+  const segundos = Math.max(1, segundosContados() - x.t0); // solo lo practicado de verdad
   if (segundos < 5 && !x.sesion && !alTerminar) return;
   const datos = { segundos, minutos: Math.round(segundos / 60), leccion: { id: x.l.id, paso: x.av.paso } };
   if (!x.sesion) x.sesion = guardarSesion({ inicio: new Date(x.inicio).toISOString(), tipo: 'leccion', escenario: `leccion:${x.l.id}`, turnos: 0, categorias: {}, resumen: { temas: [] }, ...datos });
@@ -142,51 +139,7 @@ function pasoExplicacion() {
 }
 
 // ---------- Micrófono (pasos 2 y 4): graba, el teléfono reconoce y devuelve el texto ----------
-function escucharUna(boton, etiqueta, alTerminar) {
-  const yo = x;
-  if (yo.grabando) return pararMic();
-  voz.callar();
-  boton.textContent = 'Abriendo el micrófono…';
-  yo.oyente = null;
-  yo.alTerminar = alTerminar;
-  yo.botonMic = boton;
-  yo.etiquetaMic = etiqueta;
-  grab.sesionGrabar();
-  if (db().ajustes.entradaVoz !== 'audio' && reco.disponible()) {
-    try {
-      yo.oyente = reco.escuchar({});
-    } catch {
-      yo.oyente = null;
-    }
-  }
-  grab
-    .empezar({ tope: 25, onSilencio: () => pararMic(), onTope: () => pararMic() })
-    .then(() => {
-      if (!yo.viva) return grab.cancelar();
-      yo.grabando = true;
-      boton.textContent = 'Terminar';
-      boton.classList.add('grabando');
-    })
-    .catch((e) => {
-      diag.registrar('lección: no se pudo abrir el micrófono', { error: e });
-      boton.replaceChildren(icono('mic'), ` ${etiqueta}`);
-      aviso('No pude abrir el micrófono. Revisa el permiso (o escribe tu respuesta).');
-    });
-}
-
-async function pararMic() {
-  if (!x || !x.grabando) return;
-  const yo = x;
-  yo.grabando = false;
-  yo.botonMic.classList.remove('grabando');
-  const oyente = yo.oyente;
-  yo.oyente = null;
-  const [res, oido] = await Promise.all([grab.terminar(), oyente ? oyente.terminar() : Promise.resolve(null)]);
-  voz.prepararSesionAudio(true);
-  if (!yo.viva) return;
-  yo.botonMic.replaceChildren(icono('mic'), ` ${yo.etiquetaMic}`);
-  yo.alTerminar(((oido && oido.texto) || '').trim(), res && res.base64);
-}
+const escuchar = (boton, etiqueta, alTerminar) => micro.conBoton(boton, etiqueta, { alTerminar });
 
 // ---------- Paso 2: decir las frases ----------
 function pasoFrases() {
@@ -197,12 +150,16 @@ function pasoFrases() {
   let intentos = 0;
   const resultado = h('div', { class: 'resultado-dila', id: 'resultado-frase' });
   const mic = h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'decir-frase' }, icono('mic'), ' Dilo');
+  let acertada = false;
   const siguienteFrase = (bien) => {
+    if (!x || x.av.paso !== 1 || x.av.frase !== i) return; // ya pasaste a otra: no se avanza dos veces
+    micro.cancelar();
+    voz.callar();
     lec.guardarAvance({ frase: i + 1, frasesBien: x.av.frasesBien + (bien ? 1 : 0) });
     pasoFrases();
   };
   mic.addEventListener('click', () =>
-    escucharUna(mic, 'Otra vez', (texto, audio) => {
+    escuchar(mic, 'Otra vez', ({ texto, audio }) => {
       if (!texto) {
         resultado.replaceChildren(h('p', { class: 'suave' }, 'No te entendí. Habla un poco más fuerte y prueba otra vez.'), audio ? botonEscucharme(audio) : null);
         return;
@@ -213,7 +170,10 @@ function pasoFrases() {
       intentos++;
       diag.registrar(`lección ${l.id}: frase «${f.en}» ${bien ? 'bien' : 'aún no'} (intento ${intentos}), 0 peticiones a Gemini`);
       resultado.replaceChildren(h('p', { class: 'porcentaje-dila', id: 'veredicto-frase' }, bien ? '¡Bien dicho!' : intentos >= 2 ? 'Seguimos. Escúchala una vez más.' : 'Casi. Escucha y prueba otra vez.'), fraseColoreada(colores), audio ? botonEscucharme(audio) : null);
-      if (bien) return setTimeout(() => x && x.viva && siguienteFrase(true), 1200);
+      if (bien) {
+        acertada = mic.disabled = true;
+        return setTimeout(() => siguienteFrase(true), 1200);
+      }
       if (intentos >= 2) {
         // 2 intentos y sigue; las palabras que no oyó van a «Palabras para practicar» (repaso hablado).
         const flojas = paraPracticar(colores);
@@ -235,9 +195,9 @@ function pasoFrases() {
     ),
     mic,
     resultado,
-    h('button', { type: 'button', class: 'btn', id: 'saltar-frase', onclick: () => siguienteFrase(false) }, 'Saltar')
+    h('button', { type: 'button', class: 'btn', id: 'saltar-frase', onclick: () => siguienteFrase(acertada) }, 'Saltar')
   );
-  setTimeout(() => x && x.viva && voz.hablarDespacio(f.en, 0.85), 300);
+  setTimeout(() => x && x.av.paso === 1 && x.av.frase === i && micro.estado() === 'libre' && voz.hablarDespacio(f.en, 0.85), 300);
 }
 
 // ---------- Paso 3: huecos con 3 opciones ----------
@@ -325,7 +285,7 @@ function pasoCharla() {
   ui.texto = h('input', { class: 'campo', type: 'text', id: 'texto-leccion', placeholder: 'Escribe en inglés…', autocomplete: 'off', enterkeyhint: 'send', 'aria-label': 'Escribe en inglés' });
   ui.filaTexto = h('form', { class: 'fila-texto', hidden: true, onsubmit: (e) => (e.preventDefault(), enviar(ui.texto.value, false)) }, ui.texto, h('button', { class: 'btn btn-principal', type: 'submit' }, 'Enviar'));
   ui.mic = h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'mic-leccion' }, icono('mic'), ' Responder');
-  ui.mic.addEventListener('click', () => escucharUna(ui.mic, 'Responder', (texto) => (texto ? enviar(texto, true) : aviso('No te entendí. Prueba otra vez o escribe tu respuesta.'))));
+  ui.mic.addEventListener('click', () => escuchar(ui.mic, 'Responder', ({ texto }) => (texto ? enviar(texto, true) : aviso('No te entendí. Prueba otra vez o escribe tu respuesta.'))));
   ui.teclear = h('button', { type: 'button', class: 'btn btn-texto', id: 'teclear-leccion', onclick: () => ((ui.filaTexto.hidden = !ui.filaTexto.hidden), !ui.filaTexto.hidden && ui.texto.focus()) }, icono('teclado'), ' Escribir');
   ui.fin = h('div', { id: 'fin-charla' });
   ui.cuerpo.replaceChildren(
@@ -473,6 +433,7 @@ function final() {
   const correcciones = turnos.filter((t) => t.correccion).map((t) => t.correccion);
   guardarTiempo(true);
   if (yo.sesion) actualizarSesion(yo.sesion, { turnos: turnos.length, leccion: { id: l.id, paso: 4, completa: true } });
+  yo.terminada = true;
   const siguiente = lec.terminar(l.id, { frasesBien: av.frasesBien, frasesTotal: l.frases.length, huecosBien: av.huecosBien, huecosTotal: l.huecos.length, turnos: turnos.length });
   ui.barra.querySelectorAll('.seg-paso').forEach((s) => (s.classList.remove('actual'), s.classList.add('hecho')));
   ui.titulo.textContent = '¡Lección completada!';

@@ -1,8 +1,9 @@
 // Inicio (fase 5): la tutora en grande con «Hablar ahora», los minutos de hoy y la práctica del día en tarjetas de color.
 // La tutora se cambia deslizando o con los puntos. Sin adornos que no ayuden a decidir qué hacer ahora.
 import { h, aviso, hoyLocal } from '../util.js';
-import { db, rachaActual, erroresTop, modoDemo, guardarPerfil, apodo } from '../store.js';
+import { db, rachaActual, modoDemo, guardarPerfil, apodo } from '../store.js';
 import { barraMeta, hoyEnMeta, fechaLarga, segmentos, tiraDias } from '../componentes.js';
+import { tocaRespaldo, posponer, sacarRespaldo, diasSinRespaldo } from '../respaldo.js';
 import { crearAvatar } from '../avatar.js';
 import { ir } from '../app.js';
 import { desbloquear } from '../voz.js';
@@ -19,7 +20,6 @@ function saludo() {
 }
 
 export function inicio() {
-  const repaso = erroresTop(2);
   const nombre = apodo();
   return h(
     'section',
@@ -34,14 +34,21 @@ export function inicio() {
     tarjetaApodo(),
     heroeTutora(),
     tarjetaRutina(),
-    repaso.length > 0 &&
-      h(
-        'button',
-        { type: 'button', class: 'tarjeta repaso', id: 'repaso', onclick: () => ir('#/repaso') },
-        h('h2', {}, 'Se te repite'),
-        repaso.map((e) => h('p', { class: 'error-corto' }, h('span', { class: 'tachado' }, e.dijiste), h('span', { class: 'bien' }, e.mejor)))
-      )
+    avisoRespaldo()
   );
+}
+
+/** Cada dos semanas, al final de Inicio: dos toques y tus datos quedan también fuera del teléfono. */
+function avisoRespaldo() {
+  if (!tocaRespaldo()) return null;
+  const quitar = () => caja.remove();
+  const caja = h(
+    'div',
+    { class: 'tarjeta aviso-respaldo', id: 'aviso-respaldo' },
+    h('p', {}, h('strong', {}, 'Guarda tus datos'), h('small', {}, db().ajustes.ultimoRespaldo ? `Tu último respaldo es de hace ${diasSinRespaldo()} días.` : 'Tu progreso vive solo en este teléfono.')),
+    h('div', { class: 'fila' }, h('button', { type: 'button', class: 'btn btn-principal btn-chico', id: 'guardar-respaldo', onclick: async () => (await sacarRespaldo()) && (quitar(), aviso('Respaldo guardado.')) }, 'Guardar'), h('button', { type: 'button', class: 'btn btn-secundario btn-chico', id: 'luego-respaldo', onclick: () => (posponer(), quitar()) }, 'Luego'))
+  );
+  return caja;
 }
 
 /** La tutora grande con su botón para hablar. Deslizar (o tocar los puntos) cambia de tutora. */
@@ -68,6 +75,7 @@ function heroeTutora() {
       icono('mic'),
       'Hablar ahora'
     ),
+    h('button', { class: 'btn btn-callado', id: 'en-silencio', onclick: () => ir('#/silencio') }, icono('silencio'), 'En silencio'),
     h(
       'div',
       { class: 'puntos', role: 'tablist', 'aria-label': 'Elegir tutora' },

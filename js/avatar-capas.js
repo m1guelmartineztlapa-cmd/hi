@@ -59,6 +59,12 @@ function decidir(p) {
 }
 
 export class AvatarCapas extends Avatar3D {
+  constructor(tamano, personaje) {
+    super(tamano, personaje);
+    // Quieta (reducir movimiento, teléfono lento, sin red para las capas) también se ve entera en su cabina, no el busto recortado.
+    if (tamano === 'escena') this.fija.src = url('escena');
+  }
+
   motivo(tamano) {
     if (window.__zuri3d === 'forzar') return null;
     if (window.__zuri3d === 'fija') return 'pruebas';
@@ -74,7 +80,6 @@ export class AvatarCapas extends Avatar3D {
   async _iniciar3D() {
     if (this.tamano === 'escena') {
       this.fondo = Object.assign(new Image(), { className: 'av-fondo', alt: '', src: url('fondo') });
-      this.fija.src = url('escena');
       this.el.prepend(this.fondo);
     }
     try {

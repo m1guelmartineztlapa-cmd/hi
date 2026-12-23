@@ -1,0 +1,107 @@
+// Lecturas propias para practicar sin hablar (escritas para hi; funcionan sin conexión y sin clave).
+// Con Gemini, la app pide además lecturas nuevas con tus temas, tus palabras y lo que más te cuesta (gemini.lectura).
+// Preguntas: [pregunta, buena, mal, mal, porqué]. La pantalla baraja las opciones.
+const T = (id, nivel, titulo, texto, glosario, preguntas) => ({
+  id, nivel, titulo, texto,
+  glosario: glosario.map(([en, es]) => ({ en, es })),
+  preguntas: preguntas.map(([q, bien, mal1, mal2, porque]) => ({ q, opciones: [bien, mal1, mal2], porque })),
+});
+
+export const LECTURAS = [
+  T('l-a1-1', 'A1', 'The wrong bus',
+    "Ana takes the bus to work every day. She always takes bus number nine. Today she is tired, and she doesn't look at the number. She sits down and closes her eyes.\n\nTwenty minutes later, she opens her eyes. She sees the beach! \"Excuse me,\" she says to the driver. \"Is this bus number nine?\" The driver smiles. \"No, this is number six.\"\n\nAna looks at the sea. It is a beautiful morning. She calls her boss and says, \"I'm sorry, I'm going to be late.\" Then she buys a coffee and walks on the sand for ten minutes.",
+    [['closes her eyes', 'cierra los ojos'], ['driver', 'conductor'], ['boss', 'jefe o jefa'], ['sand', 'arena'], ['late', 'tarde']],
+    [
+      ['Why is Ana on the wrong bus?', "She didn't look at the number.", 'The driver made a mistake.', 'Bus number nine was full.', '«She doesn\'t look at the number»: no miró el número.'],
+      ['Where does the bus take her?', 'To the beach', 'To her office', 'To her house', 'Al abrir los ojos ve la playa: «She sees the beach!».'],
+      ['How does Ana feel at the end?', 'Calm: she enjoys the morning', 'Angry with the driver', 'Afraid of the sea', 'Compra un café y pasea por la arena: lo está disfrutando.'],
+    ]),
+  T('l-a1-2', 'A1', 'My noisy neighbor',
+    "My name is Tom and I live on the third floor. My neighbor, Mrs. Lopez, lives on the fourth floor. She is seventy years old and she is very nice, but she has a problem: she loves to dance.\n\nEvery night at ten o'clock, I hear music and feet. Tap, tap, tap! I can't sleep. On Friday, I go upstairs and knock on her door. \"Good evening,\" I say. \"The music is a little loud.\"\n\n\"Oh, I'm sorry!\" she says. \"Do you like salsa?\" Now I go to her apartment every Friday. I can't dance very well, but I sleep like a baby.",
+    [['neighbor', 'vecina o vecino'], ['floor', 'piso'], ['knock on the door', 'tocar a la puerta'], ['loud', 'fuerte (sonido)'], ['I sleep like a baby', 'duermo como un bebé']],
+    [
+      ['What is the problem?', "Tom can't sleep because of the music.", "Mrs. Lopez can't walk.", "Tom doesn't have a phone.", 'Oye música y pies cada noche: «I can\'t sleep».'],
+      ['What does Tom do on Friday?', 'He goes to talk to her.', 'He calls the police.', 'He moves to a new house.', '«I go upstairs and knock on her door».'],
+      ['What happens in the end?', 'They dance together on Fridays.', 'She stops dancing.', 'He buys her a radio.', 'Ahora va a su apartamento cada viernes, a bailar.'],
+    ]),
+  T('l-a1-3', 'A1', 'Lunch for one',
+    "Leo works in a small office. At one o'clock, everybody goes to a restaurant. Leo doesn't go because he brings his lunch from home. He eats at his desk with his computer.\n\nToday he opens his bag. There isn't any food! There is only a small paper from his daughter: \"Dad, your lunch is in my school bag. Sorry! I have two lunches now. Love, Mia.\"\n\nLeo laughs. He is hungry, so he goes to the restaurant with the others. They talk about football, movies and children. It is fun. Now Leo brings his lunch four days a week. On Wednesdays, he \"forgets\" it.",
+    [['desk', 'escritorio'], ['brings', 'trae'], ['paper', 'papel, nota'], ['laughs', 'se ríe'], ['forgets', 'olvida']],
+    [
+      ["Where is Leo's lunch today?", "In his daughter's bag", 'On his desk', 'At the restaurant', 'La nota de Mia dice: «your lunch is in my school bag».'],
+      ['What do they do at the restaurant?', 'They talk and have fun.', 'They work on the computer.', 'They watch football.', '«They talk about football, movies and children. It is fun.»'],
+      ['Why does he "forget" his lunch on Wednesdays?', 'He wants to eat with the others.', 'He has a bad memory.', 'His daughter takes it.', 'Las comillas son la pista: lo hace a propósito.'],
+    ]),
+  T('l-a2-1', 'A2', 'The box in the garage',
+    "Last Sunday, Diego decided to clean his garage. He expected to finish in an hour. He started with a big box from his old apartment.\n\nInside, he found photos, a broken watch and a notebook. It was his diary from when he was sixteen. He sat on the floor and began to read. \"Things I want to do before I'm thirty,\" said the first page. There were ten things on the list: learn to swim, visit Japan, play the guitar...\n\nDiego counted slowly. He was thirty-four, and he had done only three. For a moment he felt sad. Then he took a pen, crossed out \"thirty\" and wrote \"forty\".\n\nThe garage is still dirty, but on Tuesday he has his first guitar lesson.",
+    [['expected', 'esperaba'], ['broken', 'roto'], ['diary', 'diario personal'], ['crossed out', 'tachó'], ['still', 'todavía']],
+    [
+      ['What did Diego find in the box?', 'His diary from when he was a teenager', 'A new guitar', 'A letter from Japan', '«It was his diary from when he was sixteen».'],
+      ['Why did he write "forty"?', 'To give himself more time', 'Because he made a mistake with his age', 'Because he is forty years old', 'Tiene 34 y cambia el límite de 30 a 40: se da más tiempo.'],
+      ['Did he finish cleaning the garage?', "No, it's still dirty.", 'Yes, in an hour.', 'Yes, on Tuesday.', '«The garage is still dirty»: todavía está sucio.'],
+    ]),
+  T('l-a2-2', 'A2', 'A very expensive coffee',
+    "When Laura traveled to Italy, she wanted to do everything like the local people. On her first morning, she went to a famous square and sat at a table outside a café. She ordered a cappuccino and enjoyed the view.\n\nWhen the bill came, she couldn't believe it. The coffee cost four times more than in her hotel! She asked the waiter, and he explained: \"You pay one price at the bar and another price at the table. At the table, you also pay for the view.\"\n\nThe next day, Laura drank her coffee standing at the bar, like everybody else. It was cheaper, faster and just as good. An old man next to her smiled and said, \"Now you are in Italy.\"",
+    [['square', 'plaza'], ['bill', 'cuenta'], ['waiter', 'mesero'], ['standing', 'de pie'], ['just as good', 'igual de bueno']],
+    [
+      ['Why was the coffee so expensive?', 'She drank it at a table.', 'She ordered four coffees.', 'The hotel was famous.', 'En la mesa se paga otro precio: «you also pay for the view».'],
+      ['What did she do the next day?', 'She had her coffee at the bar.', "She didn't drink coffee.", 'She went to another city.', '«Laura drank her coffee standing at the bar».'],
+      ['What does "Now you are in Italy" mean here?', 'Now you do things like the locals.', 'You just arrived at the airport.', 'You need to pay more.', 'Lo dice porque por fin hace lo mismo que la gente de ahí.'],
+    ]),
+  T('l-a2-3', 'A2', 'The phone experiment',
+    "My sister told me that I looked at my phone too much. I said it wasn't true, so we made a bet. For one week, I had to leave my phone in the kitchen after 9 p.m. The loser had to wash the dishes for a month.\n\nThe first night was terrible. I walked to the kitchen three times \"to drink water\". The second night, I was so bored that I read half of a book. On Thursday, my sister and I played cards until midnight.\n\nBy Sunday, I was sleeping better and I didn't miss my phone very much. I won the bet, but I have to be honest: she was right. I still leave my phone in the kitchen, and she still washes the dishes. Only until March, though.",
+    [['bet', 'apuesta'], ['loser', 'perdedor'], ['half of a book', 'medio libro'], ['miss', 'extrañar'], ['though', 'aunque, eso sí']],
+    [
+      ['What was the bet about?', 'Leaving the phone in the kitchen at night', 'Reading a book every week', 'Drinking more water', '«I had to leave my phone in the kitchen after 9 p.m.»'],
+      ['Why did he walk to the kitchen three times?', 'He wanted to look at his phone.', 'He was very thirsty.', 'He had to wash the dishes.', 'Las comillas en «to drink water» muestran que era una excusa.'],
+      ['Who won, and who was right?', 'He won, but she was right.', 'She won, and she was right.', 'He won, and he was right.', '«I won the bet, but I have to be honest: she was right.»'],
+    ]),
+  T('l-a2-4', 'A2', 'The new gym member',
+    "Marta had never been to a gym before. On Monday, she put on new shoes and walked in. Everybody looked strong and serious, and nobody was talking.\n\nShe tried the first machine. She pulled, but nothing moved. She pulled harder. Nothing. A tall man with big arms was watching her, and she wanted to disappear.\n\nHe walked over. \"Sorry,\" he said quietly, \"I think you're sitting on it backwards.\" Marta's face went red. \"Don't worry,\" he said. \"On my first day, I fell off the running machine. Twice. People still talk about it.\"\n\nMarta laughed, turned around and tried again. This time it moved. She is going back on Wednesday, and she already knows one name: Rafael.",
+    [['pulled', 'jaló'], ['disappear', 'desaparecer'], ['backwards', 'al revés'], ['fell off', 'se cayó de'], ['already', 'ya']],
+    [
+      ["Why didn't the machine move?", 'She was sitting the wrong way.', 'It was broken.', 'It was too heavy for everybody.', '«You\'re sitting on it backwards»: estaba sentada al revés.'],
+      ['Why did Rafael tell her about his first day?', 'To make her feel better', 'To show he was strong', 'To sell her a machine', 'Cuenta su propia caída para que ella no se sienta mal.'],
+      ['How often has Marta been to a gym before Monday?', 'Never', 'Once', 'Many times', '«Marta had never been to a gym before».'],
+    ]),
+  T('l-b1-1', 'B1', 'Two minutes late',
+    "I used to think that being two minutes late didn't matter. Then I met Mr. Tanaka, my first boss in the airport kitchen where I worked.\n\nOn my second day, I arrived at 6:02. He didn't shout. He simply asked me to stand next to him and watch the trays move past us. \"Each tray waits for the one before it,\" he said. \"If yours is two minutes late, the plane is twenty minutes late. If the plane is late, three hundred people miss something: a meeting, a wedding, a goodbye.\"\n\nI thought he was exaggerating. But a few weeks later, a flight was delayed because of us, and I saw a woman crying at the gate. I never found out what she had missed.\n\nI've changed jobs four times since then. I'm still not a morning person, but I have never been late again.",
+    [['used to think', 'antes pensaba'], ['trays', 'charolas'], ['exaggerating', 'exagerando'], ['delayed', 'retrasado'], ['gate', 'puerta de embarque']],
+    [
+      ['How did Mr. Tanaka react when the narrator was late?', 'He explained why it mattered.', 'He shouted at him.', 'He sent him home.', '«He didn\'t shout»: le enseñó qué pasa cuando una charola se retrasa.'],
+      ['What made the narrator finally understand?', 'Seeing a woman crying at the gate', 'Losing his job', 'Missing his own flight', 'Primero creyó que exageraba; al verla llorar lo entendió.'],
+      ['"I\'m still not a morning person" means that he…', "doesn't like getting up early.", 'works at night.', 'never eats breakfast.', '«A morning person» es alguien a quien se le da bien madrugar.'],
+    ]),
+  T('l-b1-2', 'B1', 'The empty chair',
+    "In my grandmother's village, there is a tradition that surprised my friends when they came to visit. At every big dinner, the family leaves one chair empty.\n\n\"Is somebody coming?\" they asked. My grandmother shrugged. \"Somebody might come,\" she said. She told us that when she was a girl, a stranger knocked on the door during a storm. There was no place for him at the table, and her father was so embarrassed that he ate standing up. After that night, he always kept a chair free.\n\nIn sixty years, the chair has been used eleven times: by lost tourists, by a truck driver, once by a very hungry policeman. My grandmother remembers all their names.\n\nI live in a small apartment in the city now, and I only have three chairs. I'm thinking about buying a fourth.",
+    [['shrugged', 'se encogió de hombros'], ['stranger', 'desconocido'], ['storm', 'tormenta'], ['embarrassed', 'avergonzado'], ['kept a chair free', 'dejaba una silla libre']],
+    [
+      ['Why does the family leave a chair empty?', 'In case an unexpected guest arrives', 'To remember someone who died', "Because they don't have enough food", '«Somebody might come»: por si llega alguien.'],
+      ['Why did her father eat standing up?', 'He gave his place to the stranger.', 'He was in a hurry.', 'The chair was broken.', 'No había sitio y le dio vergüenza: le cedió el suyo.'],
+      ['Why is the narrator thinking about buying a fourth chair?', 'To continue the tradition', 'Because one chair is old', 'Because three friends are moving in', 'Quiere dejar una silla libre, como su familia.'],
+    ]),
+  T('l-b1-3', 'B1', 'Learning to say no',
+    "For years, I was the person who said yes to everything. If a colleague needed help, I stayed late. If a friend was moving house, I carried the boxes. I believed that people would like me less if I refused.\n\nThen one Friday I fell asleep at my own birthday dinner. My friends thought it was funny, but I didn't. That weekend, I wrote down everything I had promised to do that month. Half of it was for people I hardly knew.\n\nSo I tried a new sentence: \"Let me check and I'll tell you tomorrow.\" It isn't a no, but it gives me time to think. I was surprised by the results. Most people didn't mind at all, and some found another solution before I even answered.\n\nI still help my friends. The difference is that now, when I say yes, I actually mean it.",
+    [['colleague', 'compañero de trabajo'], ['refused', 'me negaba'], ['hardly', 'apenas'], ["didn't mind", 'no les molestó'], ['I actually mean it', 'lo digo de verdad']],
+    [
+      ['Why did the writer say yes to everything?', 'She was afraid of being liked less.', 'She was paid for it.', 'She had a lot of free time.', '«I believed that people would like me less if I refused.»'],
+      ['What does "hardly knew" mean?', 'Almost didn\'t know', 'Knew very well', 'Worked hard with', '«Hardly» no es «duro»: significa «apenas».'],
+      ['What did the new sentence give her?', 'Time to decide', 'More work', 'New friends', '«It gives me time to think».'],
+    ]),
+  T('l-b2-1', 'B2', 'The honest review',
+    "When my brother opened his restaurant, he made me promise to tell him the truth. I should have asked what he meant by that.\n\nThe opening night was beautiful. The food looked like something from a magazine, and the place was packed with people taking pictures. The soup, however, was cold, and we had waited almost an hour for it. By the time dessert arrived, I had already written my speech in my head.\n\n\"So?\" he asked, once everyone had left. If I had been a better liar, we would have had a lovely evening. Instead, I told him about the soup. He didn't speak to me for nine days.\n\nOn the tenth, he called. He had timed every dish that week, and it turned out that a single oven was slowing down the entire kitchen. He never actually thanked me. But there is a small line at the bottom of his menu now: \"The soup is hot. Ask my sister.\"",
+    [['packed', 'llenísimo'], ['speech', 'discurso'], ['liar', 'mentiroso'], ['timed', 'cronometró'], ['it turned out that', 'resultó que']],
+    [
+      ['What does "I should have asked what he meant" suggest?', 'She later realized he might not want the truth.', 'She asked him many questions.', 'She forgot her promise.', '«Should have» + participio: algo que no hizo y ahora ve que convenía.'],
+      ['What was the real problem in the kitchen?', 'One oven was slowing everything down.', 'The soup recipe was bad.', 'There were too few cooks.', '«A single oven was slowing down the entire kitchen».'],
+      ['Why is the line on the menu important?', "It's his way of admitting she was right.", 'It explains the price of the soup.', 'It invites his sister to work there.', 'Nunca le dio las gracias con palabras; lo hizo con esa línea.'],
+    ]),
+  T('l-b2-2', 'B2', 'The language you dream in',
+    "People often ask me when I felt fluent in my second language. They expect me to mention an exam or a job interview. The truth is less impressive: it was an argument about a parking space.\n\nI had been living abroad for almost three years. I could write reports and follow the news, yet I still translated everything in my head, half a second behind everyone else. That morning, a man took the space I had been waiting for, and I got out of the car and told him exactly what I thought. It was only when I sat down again, my heart racing, that I noticed: I hadn't translated a single word.\n\nI wish I could say that I had been polite. What I learned, though, is that fluency rarely arrives when you're trying to be perfect. It turns up when you care more about what you're saying than about how you're saying it.",
+    [['abroad', 'en el extranjero'], ['argument', 'discusión (no «argumento»)'], ['my heart racing', 'con el corazón acelerado'], ['rarely', 'rara vez'], ['turns up', 'aparece']],
+    [
+      ['When did the writer notice real fluency?', 'After arguing about a parking space', 'After passing an exam', 'During a job interview', '«It was an argument about a parking space». «Argument» = discusión.'],
+      ['What does "half a second behind everyone else" describe?', 'The time needed to translate mentally', 'Arriving late to meetings', 'Speaking too fast', 'Traducía todo en su cabeza, y eso le quitaba medio segundo.'],
+      ['What is the main idea?', 'Fluency comes when you focus on the message.', 'You need exams to become fluent.', 'It is important to be polite in traffic.', 'La última frase lo resume: importa más lo que dices que cómo.'],
+    ]),
+];

@@ -1,10 +1,11 @@
-// Piezas que comparten Inicio, Progreso y Perfil: la barra de la meta de hoy, la hoja para cambiarla, los segmentos de avance
+// Piezas que comparten las pantallas: listas agrupadas (como Ajustes del iPhone), la cabecera de una subpantalla, la barra de la
+// meta de hoy, la hoja para cambiarla, los segmentos de avance
 // y la tira de los últimos 7 días. Todo se dibuja con los datos del teléfono (0 peticiones).
 import { h, hoyLocal } from './util.js';
 import { db } from './store.js';
 import { METAS, metaMinutos, cambiarMeta } from './rutina.js';
 import { cumplida, sumarDias } from './racha.js';
-import { icono } from './iconos.js';
+import { icono, macizo } from './iconos.js';
 
 /** Minutos y meta de hoy (la meta guardada en el día manda; si no hay día, la meta elegida). */
 export function hoyEnMeta() {
@@ -12,6 +13,28 @@ export function hoyEnMeta() {
   const meta = (reg && reg.meta) || metaMinutos();
   return { min: Math.floor(((reg && reg.segundos) || 0) / 60), meta };
 }
+
+/** Un grupo de filas con su título. Las filas vacías (false/null) se saltan. */
+export const grupo = (titulo, filas, extra = {}) =>
+  h('section', { class: 'grupo', ...extra }, titulo && h('h2', { class: 'grupo-titulo' }, titulo), h('ul', { class: 'filas' }, filas.filter(Boolean).map((f) => h('li', {}, f))));
+
+/** Una fila: icono de color, título, detalle, valor de ahora y flecha. Con `alTocar` es un botón. */
+export function fila({ id, ico, tono, titulo, detalle, valor, alTocar, flecha = true, datos }) {
+  const b = h(
+    alTocar ? 'button' : 'div',
+    { class: 'fila-lista', ...(alTocar ? { type: 'button', onclick: alTocar } : {}), ...(id ? { id } : {}), ...(datos ? { dataset: datos } : {}) },
+    ico && macizo(ico),
+    h('span', { class: 'fila-info' }, h('strong', {}, titulo), detalle && h('small', {}, detalle)),
+    valor != null && valor !== '' && h('span', { class: 'fila-valor' }, valor),
+    alTocar && flecha && icono('flecha', 'ico-flecha')
+  );
+  if (tono) b.style.setProperty('--tono', `var(--t-${tono})`);
+  return b;
+}
+
+/** Cabecera de una subpantalla: volver y título grande. */
+export const cabezaSub = (titulo, volverA, nombreVolver, id = 'volver') =>
+  h('header', { class: 'cabeza-sub' }, h('button', { type: 'button', class: 'btn-redondo', id, 'aria-label': `Volver a ${nombreVolver}`, onclick: () => (location.hash = volverA) }, icono('atras')), h('h1', { class: 'titulo-grande' }, titulo));
 
 /** Avance en segmentos (como en Disciplinas): `llenos` de `total`, el último puede ir a medias. */
 export function segmentos(frac, total = 10) {
@@ -46,7 +69,7 @@ export function abrirHojaMeta(alCambiar) {
       { class: 'hoja', id: 'hoja-meta', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'hoja-meta-titulo' },
       h('div', { class: 'hoja-asa', 'aria-hidden': 'true' }),
       h('h2', { id: 'hoja-meta-titulo' }, 'Tu meta diaria'),
-      h('p', { class: 'suave' }, 'Minutos practicando de verdad (charla, reto y repaso). Cambiarla hoy cuenta para hoy.'),
+      h('p', { class: 'suave' }, 'Cuenta todo lo que practicas con la app abierta: charlas, lecciones, repaso, reto y en silencio. El cambio vale desde hoy.'),
       h(
         'div',
         { class: 'rejilla-metas' },

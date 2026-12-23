@@ -22,6 +22,7 @@ export function palabrasDificiles() {
   const vistas = new Map();
   for (const p of db().pronunciacion || []) {
     if (!p || !p.palabra || p.origen !== 'telefono') continue;
+    vistas.delete(norm(p.palabra)); // si vuelve a salir, pasa al final: «las más recientes» lo son de verdad
     vistas.set(norm(p.palabra), p);
   }
   return [...vistas.values()];

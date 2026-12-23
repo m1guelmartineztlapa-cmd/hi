@@ -1,7 +1,8 @@
-// Perfil y Ajustes: respuestas del cuestionario, clave, voz, corrección, traducción y respaldo.
+// Perfil: una portada corta con filas agrupadas (como Ajustes del iPhone) y una subpantalla por tema: #/perfil/<tema>.
+// La portada enseña el valor de ahora de cada cosa; el detalle y lo que casi nunca se toca viven dentro.
 import { h, aviso, hoyLocal } from '../util.js';
-import { PREGUNTAS, etiqueta } from '../datos.js';
-import { db, guardar, guardarPerfil, leerClave, borrarClave, exportar, validarRespaldo, importar, borrarTodo, rachaActual, recordRacha, modoDemo } from '../store.js';
+import { PREGUNTAS } from '../datos.js';
+import { db, guardar, guardarPerfil, leerClave, borrarClave, validarRespaldo, importar, borrarTodo, modoDemo, apodo } from '../store.js';
 import { vocesIngles, mejorVoz, hablar, desbloquear, motorActivo, alUsarRespaldo } from '../voz.js';
 import * as google from '../tts-google.js';
 import * as edge from '../tts-edge.js';
@@ -10,17 +11,321 @@ import { puntos, olvidar } from '../aprendizaje.js';
 import { bloqueClave } from './onboarding.js';
 import { ir } from '../app.js';
 import * as diag from '../diag.js';
-import { METAS, META_POR_DEFECTO, metaMinutos, cambiarMeta } from '../rutina.js';
-import { barraMeta } from '../componentes.js';
+import { metaMinutos } from '../rutina.js';
+import { abrirHojaMeta, cabezaSub, fila, grupo } from '../componentes.js';
 import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js';
 import * as peldano from '../peldano.js';
+import { crearAvatar } from '../avatar.js';
 import { icono, macizo } from '../iconos.js';
+import { VERSION } from '../version.js';
+import { buscar } from '../actualizar.js';
+import { sacarRespaldo, diasSinRespaldo, ultimaCopia, borrarCopias } from '../respaldo.js';
+
+const TEMAS = { tutora: temaTutora, conversacion: temaConversacion, respuestas: temaRespuestas, sabe: temaSabe, datos: temaDatos, gemini: temaGemini, diagnostico: temaDiagnostico };
 
 export function perfil(sub) {
+  if (sub === 'ajustes') sub = 'gemini'; // así lo llaman los avisos de «falta la clave»
+  const tema = TEMAS[sub];
+  if (!tema) return portada();
+  const [titulo, ...hijos] = tema();
+  return h('section', { class: 'pantalla perfil', dataset: { tema: sub } }, cabezaSub(titulo, '#/perfil', 'Perfil'), hijos);
+}
+
+// ---------- Portada ----------
+function portada() {
   const d = db();
   const p = d.perfil;
+  const nombre = apodo();
+  const t = tutora();
+  const abrir = (sub) => () => ir(`#/perfil/${sub}`);
+  const sabe = puntos().length;
+  const charlas = d.sesiones.length;
+  return h(
+    'section',
+    { class: 'pantalla perfil' },
+    h('header', { class: 'cabecera' }, h('h1', { class: 'titulo-grande' }, 'Perfil')),
+    h(
+      'button',
+      { type: 'button', class: 'tarjeta yo', id: 'yo', onclick: abrir('respuestas') },
+      h('span', { class: 'yo-inicial', 'aria-hidden': 'true' }, nombre ? nombre[0].toUpperCase() : macizo('perfil')),
+      h('span', { class: 'fila-info' }, h('strong', {}, nombre || 'Ponle tu nombre'), h('small', {}, `Nivel ${p.nivel} · ${charlas} ${charlas === 1 ? 'sesión' : 'sesiones'} · ${d.vocabulario.length} ${d.vocabulario.length === 1 ? 'palabra' : 'palabras'}`)),
+      icono('flecha', 'ico-flecha')
+    ),
+    grupo('Tu práctica', [
+      fila({ id: 'fila-meta', ico: 'objetivo', tono: 'azul', titulo: 'Meta diaria', valor: `${metaMinutos()} min`, alTocar: () => abrirHojaMeta(() => ir('#/perfil')) }),
+      fila({ id: 'fila-tutora', ico: 'sonido', tono: 'morado', titulo: 'Tutora y voz', valor: t.NOMBRE, alTocar: abrir('tutora') }),
+      fila({ id: 'fila-conversacion', ico: 'charla', tono: 'menta', titulo: 'Conversación', valor: `Peldaño ${peldano.actual()}`, alTocar: abrir('conversacion') }),
+    ]),
+    grupo('Sobre ti', [
+      fila({ id: 'fila-respuestas', ico: 'gramatica', tono: 'naranja', titulo: 'Tus respuestas', alTocar: abrir('respuestas') }),
+      fila({ id: 'fila-sabe', ico: 'idea', tono: 'naranja', titulo: `Lo que ${t.NOMBRE} sabe de ti`, valor: sabe ? String(sabe) : 'Nada aún', alTocar: abrir('sabe') }),
+    ]),
+    h('section', { class: 'grupo', id: 'aspecto' }, h('h2', { class: 'grupo-titulo' }, 'Aspecto'), selectorAspecto()),
+    grupo('La app', [
+      filaActualizar(),
+      fila({ id: 'fila-datos', ico: 'nube', tono: 'verde', titulo: 'Respaldo y datos', valor: textoRespaldo(), alTocar: abrir('datos') }),
+      fila({ id: 'fila-gemini', ico: 'llave', tono: 'morado', titulo: 'Conexión con Gemini', valor: modoDemo() ? 'Modo demo' : 'Conectada', alTocar: abrir('gemini') }),
+      fila({ id: 'fila-diagnostico', ico: 'pulso', tono: 'rojo', titulo: 'Diagnóstico', alTocar: abrir('diagnostico') }),
+    ])
+  );
+}
 
-  // --- Respuestas del cuestionario (editables) ---
+function textoRespaldo() {
+  if (!db().ajustes.ultimoRespaldo) return 'Sin respaldo';
+  const n = diasSinRespaldo();
+  return n <= 0 ? 'Hoy' : n === 1 ? 'Ayer' : `Hace ${n} días`;
+}
+
+/** Siempre a la vista: dice qué versión tienes y, al tocarla, busca otra y la instala. */
+function filaActualizar() {
+  const DICE = {
+    'al-dia': 'Ya tienes la última versión.',
+    nueva: 'Hay una nueva: la app se recarga sola.',
+    'sin-red': 'Sin internet: inténtalo cuando tengas señal.',
+    'no-disponible': 'Ahora no se puede comprobar. Cierra la app y ábrela otra vez.',
+  };
+  const b = fila({
+    id: 'buscar-actualizacion',
+    ico: 'actualizar',
+    tono: 'azul',
+    titulo: 'Buscar actualizaciones',
+    detalle: 'Se actualiza sola al abrirla',
+    valor: VERSION,
+    flecha: false,
+    alTocar: async () => {
+      const nota = b.querySelector('small');
+      if (b.disabled) return;
+      b.disabled = true;
+      nota.textContent = 'Buscando…';
+      nota.textContent = DICE[await buscar()];
+      b.disabled = false;
+    },
+  });
+  b.querySelector('small').setAttribute('aria-live', 'polite');
+  return b;
+}
+
+// ---------- Tutora y voz ----------
+function temaTutora() {
+  const d = db();
+  const voces = vocesIngles();
+  if (!voces.length && window.speechSynthesis && window.speechSynthesis.addEventListener) {
+    const repintar = () => {
+      window.speechSynthesis.removeEventListener('voiceschanged', repintar);
+      if (location.hash === '#/perfil/tutora') ir(location.hash);
+    };
+    window.speechSynthesis.addEventListener('voiceschanged', repintar);
+  }
+  // Eva (cálida) o Zuri (cebra 3D con humor seco): se elige viéndolas.
+  const CARACTER = { eva: 'Cálida y paciente', zuri: 'Humor seco, muy directa' };
+  const tarjetas = TUTORAS.map((t) =>
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'ficha tutora-op',
+        dataset: { tutora: t.ID },
+        onclick: () => {
+          elegirTutora(t.ID);
+          marcar();
+        },
+      },
+      crearAvatar('chico', t.ID).el,
+      h('strong', {}, t.NOMBRE),
+      h('small', {}, CARACTER[t.ID] || '')
+    )
+  );
+  const marcar = () => tarjetas.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tutora === tutoraId())));
+  marcar();
+
+  // Edge por defecto; Google solo aparece si hay clave de Google; la del teléfono, siempre.
+  const hayGoogle = !!google.leerClaveTts();
+  const motorGuardado = d.ajustes.motorVoz === 'google' && !hayGoogle ? 'edge' : d.ajustes.motorVoz || 'edge';
+  const selMotor = selector(
+    'De dónde sale la voz',
+    [['edge', 'Natural (Edge)'], ...(hayGoogle ? [['google', 'Google, con tu clave']] : []), ['sistema', 'La del teléfono']],
+    motorGuardado,
+    (v) => {
+      d.ajustes.motorVoz = v;
+      guardar();
+      mostrarSelectores();
+      probarVoz();
+    },
+    'motor-voz'
+  );
+  const cambiaVoz = (campo) => (v) => {
+    d.ajustes[campo] = v;
+    guardar();
+    probarVoz();
+  };
+  const selGoogle = selector('Voz', google.VOCES, google.vozElegida(), cambiaVoz('vozGoogle'), 'voz-google');
+  const selEdge = selector('Voz', edge.VOCES, edge.vozElegida(), cambiaVoz('vozEdge'), 'voz-edge');
+  const actual = mejorVoz();
+  const selVoz = selector('Voz del teléfono', voces.length ? voces.map((v) => [v.name, `${v.name} · ${v.lang}${v.localService ? '' : ' · en línea'}`]) : [['', 'Voz del sistema (en-US)']], actual ? actual.name : '', cambiaVoz('voz'), 'voz');
+  const mostrarSelectores = () => {
+    const m = d.ajustes.motorVoz || 'edge';
+    selEdge.hidden = m !== 'edge';
+    selGoogle.hidden = m !== 'google';
+  };
+  mostrarSelectores();
+
+  const vozActual = h('p', { class: 'suave pequeno', id: 'voz-actual', 'aria-live': 'polite' });
+  const textoVozActual = () => {
+    if (motorActivo() === 'edge') return `Suena ${(edge.VOCES.find(([id]) => id === edge.vozElegida()) || [, 'la voz natural'])[1].split(' ·')[0]}. Si falla, la del teléfono.`;
+    if ((d.ajustes.motorVoz || 'edge') === 'edge') return 'La voz natural no está disponible: suena la del teléfono.';
+    if (motorActivo() === 'google') return `Suena Google, «${google.vozElegida().replace('en-US-Chirp3-HD-', '')}». Si falla, la del teléfono.`;
+    const v = mejorVoz();
+    return v ? `Suena «${v.name}» (${v.lang}).` : 'No hay voces en inglés en este teléfono.';
+  };
+  vozActual.textContent = textoVozActual();
+  const probarVoz = () => {
+    desbloquear(false);
+    vozActual.textContent = textoVozActual();
+    alUsarRespaldo((txt) => (vozActual.textContent = txt));
+    hablar(`Hi! I'm ${tutora().NOMBRE}. Let's practice English together. How was your day?`);
+  };
+  const vel = h('input', { type: 'range', min: '0.7', max: '1.2', step: '0.05', value: String(d.ajustes.velocidad), class: 'deslizador', id: 'velocidad', 'aria-label': 'Velocidad de la voz' });
+  const velTxt = h('span', { class: 'suave' }, `${Number(d.ajustes.velocidad).toFixed(2)}×`);
+  vel.addEventListener('input', () => {
+    d.ajustes.velocidad = Number(vel.value);
+    velTxt.textContent = `${Number(vel.value).toFixed(2)}×`;
+    guardar();
+  });
+  vel.addEventListener('change', probarVoz);
+
+  return [
+    'Tutora y voz',
+    h('div', { class: 'tutoras-op', id: 'elegir-tutora', role: 'group', 'aria-label': 'Tutora' }, tarjetas),
+    h(
+      'div',
+      { class: 'tarjeta' },
+      selMotor,
+      selEdge,
+      selGoogle,
+      h('div', { class: 'etiqueta-campo' }, h('span', { class: 'campo-titulo' }, 'Velocidad', velTxt), vel),
+      vozActual,
+      h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'probar-voz', onclick: probarVoz }, icono('sonido'), 'Escuchar')
+    ),
+    h(
+      'details',
+      { class: 'tarjeta mas-opciones', id: 'mas-voz' },
+      h('summary', {}, 'Más opciones de voz'),
+      selVoz,
+      h('p', { class: 'suave pequeno' }, 'La del teléfono solo se usa si la otra falla, y con el iPhone en silencio no se oye.'),
+      h('p', { class: 'suave pequeno', id: 'voz-mejorada' }, 'Para que suene mejor: Ajustes › Accesibilidad › Contenido leído › Voces › Inglés, y descarga «Ava (Premium)». hi la usa sola.'),
+      claveGoogle(() => {
+        const sm = selMotor.querySelector('select');
+        if (!sm.querySelector('option[value="google"]')) sm.querySelector('option[value="sistema"]').before(h('option', { value: 'google' }, 'Google, con tu clave'));
+        sm.value = d.ajustes.motorVoz || 'edge';
+        mostrarSelectores();
+        probarVoz();
+      })
+    ),
+  ];
+}
+
+/** Clave de Google Cloud Text-to-Speech (opcional). Se guarda solo en este teléfono. */
+function claveGoogle(probarVoz) {
+  const hay = !!google.leerClaveTts();
+  const entrada = h('input', { type: 'password', class: 'campo', id: 'entrada-clave-tts', placeholder: 'Pega aquí la clave de la voz', autocomplete: 'off', spellcheck: 'false', value: google.leerClaveTts(), 'aria-label': 'Clave de la voz de Google' });
+  const estado = h('p', { class: 'estado-clave suave', id: 'estado-clave-tts', 'aria-live': 'polite' }, hay ? 'Hay una clave guardada en este teléfono.' : '');
+  const probar = h('button', { type: 'button', class: 'btn btn-secundario', id: 'probar-clave-tts' }, 'Guardar y probar');
+  probar.addEventListener('click', async () => {
+    if (!entrada.value.trim()) return (estado.textContent = 'Primero pega la clave.');
+    desbloquear(false);
+    google.guardarClaveTts(entrada.value);
+    probar.disabled = true;
+    estado.textContent = 'Probando…';
+    const t0 = performance.now();
+    try {
+      await google.sintetizar("Hi! Let's practice English together. How was your day?", { forzar: true });
+      estado.textContent = `La clave funciona (la voz tardó ${((performance.now() - t0) / 1000).toFixed(1)} s).`;
+      if (!db().ajustes.motorVoz) db().ajustes.motorVoz = 'google';
+      guardar();
+      probarVoz();
+    } catch (e) {
+      estado.textContent = `${e.message}`;
+    } finally {
+      probar.disabled = false;
+    }
+  });
+  return h(
+    'div',
+    { id: 'clave-tts', class: 'clave-google' },
+    h('h3', {}, 'Voz de Google (opcional)'),
+    h('p', { class: 'suave pequeno' }, 'Usa otra clave, distinta de la de Gemini: la de Google Cloud con «Cloud Text-to-Speech» activada. No entra en el respaldo.'),
+    h('div', { class: 'bloque-clave' }, entrada, h('div', { class: 'fila' }, probar), estado),
+    hay &&
+      h('button', {
+        type: 'button',
+        class: 'btn btn-texto',
+        onclick: () => {
+          if (!confirm('¿Borrar la clave de la voz de este teléfono?')) return;
+          google.borrarClaveTts();
+          ir('#/perfil/tutora');
+        },
+      }, 'Borrar la clave de la voz')
+  );
+}
+
+// ---------- Conversación ----------
+function temaConversacion() {
+  const d = db();
+  const p = d.perfil;
+  return [
+    'Conversación',
+    h(
+      'div',
+      { class: 'tarjeta' },
+      selectorPeldano(),
+      selector('Corrección', PREGUNTAS.find((q) => q.id === 'correccion').opciones.map((o) => [o.v, o.t]), p.correccion, (v) => {
+        p.correccion = v;
+        guardarPerfil(p);
+      }),
+      selector(
+        'Si te quedas a medias, espera',
+        OPCIONES_SILENCIO.map((n) => [String(n), `${n} segundos${n === 3 ? ' (recomendado)' : n === 2 ? ' (más rápido)' : ' (más tiempo para pensar)'}`]),
+        String(silencioParaParar()),
+        (v) => {
+          d.ajustes.silencio = Number(v);
+          guardar();
+        },
+        'silencio'
+      )
+    ),
+    h(
+      'div',
+      { class: 'tarjeta interruptores' },
+      interruptor('traduccion', 'Mostrar siempre la traducción', 'Encendido, cada respuesta cuenta como un «Traducir» para subir de peldaño.', d.ajustes.traduccion !== false, (si) => (d.ajustes.traduccion = si)),
+      interruptor('contestar-pronto', 'Contestar en cuanto termino', 'Le basta una pausa corta si tu frase está completa. Si te corta mientras piensas, apágalo.', d.ajustes.contestarPronto !== false, (si) => (d.ajustes.contestarPronto = si)),
+      interruptor('entrada-voz', 'Respuesta rápida', 'El teléfono escribe lo que dices. Si lo apagas, tu tutora escucha el audio: tarda más.', d.ajustes.entradaVoz !== 'audio', (si) => (d.ajustes.entradaVoz = si ? 'telefono' : 'audio')),
+      // Nota por sonido de Azure (opcional). Sin la clave en el Worker no hace nada y se usa el teléfono.
+      interruptor('nota-azure', 'Nota por sonido (Azure)', 'Puntúa cada sonido al repetir. Necesita una clave en el servidor; sin ella se usa lo que entendió el teléfono.', !!d.ajustes.notaAzure, (si) => (d.ajustes.notaAzure = si))
+    ),
+  ];
+}
+
+/** Cuánto español usa la tutora, a mano (subir o bajar). La cuenta de charlas buenas vuelve a 0. */
+function selectorPeldano() {
+  const e = peldano.estado();
+  const nota = h('p', { class: 'suave pequeno', id: 'peldano-nota' }, `${peldano.PELDANOS[e.actual].detalle} Sube solo con ${peldano.BUENAS_PARA_SUBIR} charlas buenas seguidas (llevas ${e.buenas || 0}); nunca baja solo.`);
+  const sel = selector(
+    'Español de la tutora',
+    peldano.PELDANOS.filter(Boolean).map((p) => [String(p.n), `${p.n} · ${p.nombre}`]),
+    String(e.actual),
+    (v) => {
+      const n = peldano.fijar(Number(v));
+      nota.textContent = `${peldano.PELDANOS[n.actual].detalle} Guardado: peldaño ${n.actual}. La cuenta para subir empieza de nuevo.`;
+      aviso(`Peldaño ${n.actual}: ${peldano.PELDANOS[n.actual].nombre.toLowerCase()}.`);
+    },
+    'peldano'
+  );
+  return h('div', { id: 'elegir-peldano' }, sel, nota);
+}
+
+// ---------- Tus respuestas ----------
+function temaRespuestas() {
+  const p = db().perfil;
   const campos = PREGUNTAS.filter((q) => q.id !== 'correccion' && q.id !== 'minutos').map((q) => {
     if (q.texto) {
       const campo = h('input', { class: 'campo', type: 'text', id: 'perfil-' + q.id, maxlength: '30', placeholder: q.placeholder || '', value: p[q.id] || '' });
@@ -57,381 +362,79 @@ export function perfil(sub) {
       guardarPerfil(p);
     });
   });
+  return ['Tus respuestas', h('p', { class: 'suave sub-intro' }, 'Con esto tu tutora elige de qué hablar y cómo explicarte. Los cambios se guardan solos.'), h('div', { class: 'tarjeta', id: 'respuestas' }, campos)];
+}
 
-  // --- Voz ---
-  const voces = vocesIngles();
-  if (!voces.length && window.speechSynthesis && window.speechSynthesis.addEventListener) {
-    const repintar = () => {
-      window.speechSynthesis.removeEventListener('voiceschanged', repintar);
-      if (location.hash.startsWith('#/perfil')) ir(location.hash);
-    };
-    window.speechSynthesis.addEventListener('voiceschanged', repintar);
-  }
-  const actual = mejorVoz();
-  // Fase 1.4: Edge por defecto; Google solo aparece si hay clave de Google; el teléfono siempre.
-  const hayGoogle = !!google.leerClaveTts();
-  const motorGuardado = d.ajustes.motorVoz === 'google' && !hayGoogle ? 'edge' : d.ajustes.motorVoz || 'edge';
-  const selMotor = selector(
-    'Voz de la tutora',
-    [['edge', 'Voz de Edge (natural, suena en silencio)'], ...(hayGoogle ? [['google', 'Voz de Google (con tu clave)']] : []), ['sistema', 'Voz del teléfono']],
-    motorGuardado,
-    (v) => {
-      d.ajustes.motorVoz = v;
-      guardar();
-      mostrarSelectores();
-      probarVoz();
-    }
-  );
-  selMotor.querySelector('select').id = 'motor-voz';
-  const selGoogle = selector('Voz de Google', google.VOCES, google.vozElegida(), (v) => {
-    d.ajustes.vozGoogle = v;
-    guardar();
-    probarVoz();
-  });
-  selGoogle.querySelector('select').id = 'voz-google';
-  const selEdge = selector('Voz de Edge', edge.VOCES, edge.vozElegida(), (v) => {
-    d.ajustes.vozEdge = v;
-    guardar();
-    probarVoz();
-  });
-  selEdge.querySelector('select').id = 'voz-edge';
-  const mostrarSelectores = () => {
-    const m = d.ajustes.motorVoz || 'edge';
-    selEdge.hidden = m !== 'edge';
-    selGoogle.hidden = m !== 'google';
+// ---------- Lo que tu tutora sabe de ti ----------
+function temaSabe() {
+  const lista = h('ul', { class: 'lista-sabe', id: 'lo-que-sabe' });
+  const pintar = () => {
+    const ps = puntos();
+    lista.replaceChildren(
+      ...(ps.length
+        ? ps.map((x) =>
+            h(
+              'li',
+              { dataset: { clave: x.clave } },
+              h('span', {}, x.texto),
+              h('button', {
+                type: 'button',
+                class: 'btn-mini',
+                'aria-label': 'Olvidar este punto',
+                onclick: () => {
+                  olvidar(x.clave);
+                  pintar();
+                  aviso('Olvidado.');
+                },
+              }, 'Olvidar')
+            )
+          )
+        : [h('li', { class: 'suave' }, 'Todavía nada: tu tutora aprende cómo aprendes al terminar cada sesión.')])
+    );
   };
-  mostrarSelectores();
-  const selSilencio = selector(
-    'Si te quedas a medias, espera',
-    OPCIONES_SILENCIO.map((n) => [String(n), `${n} s de silencio${n === 3 ? ' (recomendado)' : n === 2 ? ' (más rápido)' : ' (más tiempo para pensar)'}`]),
-    String(silencioParaParar()),
-    (v) => {
-      d.ajustes.silencio = Number(v);
-      guardar();
-    }
-  );
-  selSilencio.querySelector('select').id = 'silencio';
-  // Fase 2A: meta diaria (5-60 min); la rutina de «Tu práctica de hoy» la reparte.
-  const selMeta = selector(
-    'Minutos al día',
-    METAS.map((n) => [String(n), `${n} minutos${n === META_POR_DEFECTO ? ' (recomendado)' : ''}`]),
-    String(metaMinutos()),
-    (v) => {
-      cambiarMeta(v);
-      const viejo = document.querySelector('.pantalla.perfil #minutos-perfil');
-      if (viejo) viejo.replaceWith(barraMeta({ id: 'minutos-perfil', alCambiar: () => ir('#/perfil') }));
-    }
-  );
-  selMeta.querySelector('select').id = 'meta-minutos';
-  const selVoz = selector(
-    'Voz del teléfono (respaldo)',
-    voces.length ? voces.map((v) => [v.name, `${v.name} · ${v.lang}${v.localService ? '' : ' · en línea'}`]) : [['', 'Voz del sistema (en-US)']],
-    actual ? actual.name : '',
-    (v) => {
-      d.ajustes.voz = v;
-      guardar();
-      probarVoz();
-    }
-  );
-  selVoz.querySelector('select').id = 'voz';
-  const vozActual = h('p', { class: 'suave pequeno', id: 'voz-actual' }, actual ? `Ahora suena: «${actual.name}» (${actual.lang})` : 'No hay voces en inglés en este dispositivo.');
-  const textoVozActual = () => {
-    if (motorActivo() === 'edge') return `Ahora suena: voz de Edge «${(edge.VOCES.find(([id]) => id === edge.vozElegida()) || [, ''])[1].split(' ·')[0]}». Si falla, la del teléfono.`;
-    if ((d.ajustes.motorVoz || 'edge') === 'edge') return 'La voz de Edge no está configurada todavía: la tutora usa la voz del teléfono.';
-    if (motorActivo() === 'google') return `Ahora suena: voz de Google «${google.vozElegida().replace('en-US-Chirp3-HD-', '')}». Si falla, la del teléfono.`;
-    const v = mejorVoz();
-    const pre = (d.ajustes.motorVoz || 'google') === 'google' ? 'Falta la clave de la voz de Google. ' : '';
-    return pre + (v ? `Ahora suena: «${v.name}» (${v.lang})` : 'No hay voces en inglés en este dispositivo.');
-  };
-  vozActual.textContent = textoVozActual();
-  const probarVoz = () => {
-    desbloquear(false);
-    vozActual.textContent = textoVozActual();
-    alUsarRespaldo((txt) => {
-      vozActual.textContent = txt;
-    });
-    hablar(`Hi! I'm ${tutora().NOMBRE}. Let's practice English together. How was your day?`);
-  };
-  const vel = h('input', { type: 'range', min: '0.7', max: '1.2', step: '0.05', value: String(d.ajustes.velocidad), class: 'deslizador', id: 'velocidad' });
-  const velTxt = h('span', {}, `${Number(d.ajustes.velocidad).toFixed(2)}×`);
-  vel.addEventListener('input', () => {
-    d.ajustes.velocidad = Number(vel.value);
-    velTxt.textContent = `${Number(vel.value).toFixed(2)}×`;
-    guardar();
-  });
-  vel.addEventListener('change', probarVoz);
+  pintar();
+  return [`Lo que ${tutora().NOMBRE} sabe de ti`, h('p', { class: 'suave sub-intro' }, 'Lo usa para elegir qué practicar contigo, cómo explicarte y qué tan largo responder. Se actualiza al terminar cada sesión.'), h('div', { class: 'tarjeta', id: 'sabe' }, lista)];
+}
 
+// ---------- Respaldo y datos ----------
+function temaDatos() {
   const archivo = entradaImportar();
-
-  const clave = leerClave();
-  const vista = h(
-    'section',
-    { class: 'pantalla perfil' },
-    h('header', { class: 'cabecera' }, h('h1', {}, 'Perfil')),
-    h(
-      'div',
-      { class: 'tarjeta meta-perfil', id: 'meta-diaria' },
-      h('h3', {}, 'Meta diaria'),
-      h('div', { class: 'meta-perfil-fila' }, barraMeta({ id: 'minutos-perfil', alCambiar: () => ir('#/perfil') }), h('p', { class: 'suave pequeno' }, 'Cuenta el tiempo practicando de verdad: charla, reto y repaso, con la app abierta. La racha sube cada día que la cumples.')),
-      selMeta
-    ),
-
-    h(
-      'div',
-      { class: 'fila-tarjetas' },
-      h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, macizo('racha'), ` ${rachaActual()}`), h('span', { class: 'suave' }, `racha · récord ${recordRacha()}`)),
-      h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, d.sesiones.length), h('span', { class: 'suave' }, 'sesiones')),
-      h('div', { class: 'tarjeta dato' }, h('span', { class: 'dato-num' }, d.vocabulario.length), h('span', { class: 'suave' }, 'palabras'))
-    ),
-
-    h('div', { class: 'tarjeta', id: 'aspecto' }, h('h3', {}, 'Aspecto'), selectorAspecto()),
-
-    h('details', { class: 'tarjeta seccion-perfil', id: 'respuestas' }, h('summary', {}, h('h3', {}, 'Tus respuestas')), h('p', { class: 'suave pequeno' }, `Nivel ${p.nivel} · ${etiqueta('meta', p.meta)} · ${metaMinutos()} min al día`), campos),
-
-    h(
-      'div',
-      { class: 'tarjeta', id: 'ajustes' },
-      h('h3', {}, 'Conversación'),
-      // Eva (cálida) o Zuri (cebra 3D con humor seco; fase 2C, reemplaza a Sabrina).
-      h('div', { id: 'elegir-tutora' }, selector('Tutora', TUTORAS.map((t) => [t.ID, t.NOMBRE]), tutoraId(), (v) => elegirTutora(v))),
-      selectorPeldano(),
-      selector('Corrección', PREGUNTAS.find((q) => q.id === 'correccion').opciones.map((o) => [o.v, o.t]), p.correccion, (v) => {
-        p.correccion = v;
-        guardarPerfil(p);
-      }),
-      h(
-        'label',
-        { class: 'interruptor' },
-        h('input', {
-          type: 'checkbox',
-          switch: true, // fase 3B: interruptor nativo de iOS (vibra al tocarlo en iOS 18+)
-          id: 'traduccion',
-          checked: d.ajustes.traduccion !== false,
-          onchange: (e) => {
-            d.ajustes.traduccion = e.target.checked;
-            guardar();
-          },
-        }),
-        h('span', { class: 'inter-texto' }, 'Mostrar siempre la traducción', h('small', {}, 'Encendido, cada respuesta cuenta como un «Traducir» para subir de peldaño.'))
-      ),
-      h(
-        'label',
-        { class: 'interruptor' },
-        h('input', {
-          type: 'checkbox',
-          switch: true, // fase 3B: interruptor nativo de iOS (vibra al tocarlo en iOS 18+)
-          id: 'entrada-voz',
-          checked: d.ajustes.entradaVoz !== 'audio',
-          onchange: (e) => {
-            d.ajustes.entradaVoz = e.target.checked ? 'telefono' : 'audio';
-            guardar();
-          },
-        }),
-        h('span', { class: 'inter-texto' }, 'Respuesta rápida', h('small', {}, 'El teléfono escribe lo que dices. Si lo apagas, la tutora escucha el audio: tarda más.'))
-      ),
-      h(
-        'label',
-        { class: 'interruptor' },
-        h('input', {
-          type: 'checkbox',
-          switch: true,
-          id: 'contestar-pronto',
-          checked: d.ajustes.contestarPronto !== false,
-          onchange: (e) => {
-            d.ajustes.contestarPronto = e.target.checked;
-            guardar();
-          },
-        }),
-        h('span', { class: 'inter-texto' }, 'Contestar en cuanto termino', h('small', {}, 'Le basta una pausa corta si tu frase está completa. Si te corta mientras piensas, apágalo.'))
-      ),
-      selSilencio,
-      // Fase 1.7: nota por sonido de Azure (opcional). Sin la clave en el Worker no hace nada y se usa el teléfono.
-      h(
-        'label',
-        { class: 'interruptor' },
-        h('input', {
-          type: 'checkbox',
-          switch: true, // fase 3B: interruptor nativo de iOS (vibra al tocarlo en iOS 18+)
-          id: 'nota-azure',
-          checked: !!d.ajustes.notaAzure,
-          onchange: (e) => {
-            d.ajustes.notaAzure = e.target.checked;
-            guardar();
-          },
-        }),
-        h('span', { class: 'inter-texto' }, 'Nota por sonido (Azure)', h('small', {}, 'Microsoft puntúa cada palabra y sonido al repetir. Necesita una clave en el servidor; sin ella se usa lo que entendió el teléfono.'))
-      ),
-      selMotor,
-      selEdge,
-      selGoogle,
-      selVoz,
-      h('label', { class: 'etiqueta-campo' }, 'Velocidad de la voz ', velTxt),
-      vel,
-      vozActual,
-      h('button', { class: 'btn btn-secundario', id: 'probar-voz', onclick: probarVoz }, 'Probar voz'),
-      h('p', { class: 'suave pequeno' }, 'Elige una voz de la lista: tu tutora dice una frase con ella para que la compares con el oído. La voz del teléfono solo se usa si la elegida falla (y con el iPhone en silencio no se oye).'),
-      h('div', { class: 'nota pequeno', id: 'voz-mejorada' }, h('strong', {}, 'Voz más natural gratis (iPhone): '), 'Ajustes › Accesibilidad › Contenido leído › Voces › Inglés › elige «Ava (Premium)» o «Ava (Mejorada)» y descárgala. hi la usa sola si la encuentra; si no, elígela aquí en «Voz de la tutora».')
-    ),
-
-    // Al guardar una clave de Google que funciona, aparece «Voz de Google» en el selector (el flujo de Google sigue igual).
-    tarjetaClaveTts(() => {
-      const sm = selMotor.querySelector('select');
-      if (!sm.querySelector('option[value="google"]')) sm.querySelector('option[value="sistema"]').before(h('option', { value: 'google' }, 'Voz de Google (con tu clave)'));
-      sm.value = d.ajustes.motorVoz || 'edge';
-      mostrarSelectores();
-      probarVoz();
-    }),
-
-    h(
-      'div',
-      { class: 'tarjeta', id: 'clave' },
-      h('h3', {}, 'Clave de Gemini'),
-      h('p', { class: 'suave pequeno' }, clave ? 'Hay una clave guardada en este dispositivo.' : 'No hay clave: la app funciona en modo demo.', modoDemo() && clave ? ' (Modo demo activado)' : ''),
-      bloqueClave({ alGuardar: () => aviso('Clave guardada.') }),
-      h(
-        'label',
-        { class: 'interruptor' },
-        h('input', {
-          type: 'checkbox',
-          switch: true, // fase 3B: interruptor nativo de iOS (vibra al tocarlo en iOS 18+)
-          checked: !!d.ajustes.demo,
-          onchange: (e) => {
-            d.ajustes.demo = e.target.checked;
-            guardar();
-          },
-        }),
-        h('span', { class: 'inter-texto' }, 'Modo demo', h('small', {}, 'Respuestas de ejemplo, sin gastar tu límite.'))
-      ),
-      clave &&
-        h('button', {
-          class: 'btn btn-texto',
-          onclick: () => {
-            if (!confirm('¿Borrar la clave de este dispositivo?')) return;
-            borrarClave();
-            ir('#/perfil');
-          },
-        }, 'Borrar la clave'),
-      h('p', { class: 'nota pequeno' }, 'En el nivel gratuito, Google puede usar tus audios y textos para mejorar sus productos.')
-    ),
-
-    tarjetaLoQueSabe(),
-
-    tarjetaDiagnostico(),
-
+  const cuando = h('p', { class: 'suave pequeno', id: 'cuando-respaldo' });
+  const pintarCuando = () => (cuando.textContent = db().ajustes.ultimoRespaldo ? `Último respaldo: ${textoRespaldo().toLowerCase()}.` : 'Aún no has guardado ninguno.');
+  pintarCuando();
+  const copia = h('p', { class: 'suave pequeno', id: 'copia-interna' }, 'Además, hi guarda una copia interna al día por si algo se daña.');
+  ultimaCopia().then((c) => c && (copia.textContent = `Además, hi guarda una copia interna al día (la última, ${c.fecha === hoyLocal() ? 'de hoy' : `del ${new Date(`${c.fecha}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}`}). Se pierde si borras la app: para eso está el respaldo.`));
+  return [
+    'Respaldo y datos',
     h(
       'div',
       { class: 'tarjeta', id: 'respaldo' },
       h('h3', {}, 'Respaldo'),
-      h('p', { class: 'suave pequeno' }, 'Tus datos viven solo en este dispositivo. Exporta un respaldo para pasarlos a otro (no incluye tus claves).'),
-      h('div', { class: 'fila' }, h('button', { class: 'btn btn-secundario', id: 'exportar', onclick: descargar }, 'Exportar'), h('button', { class: 'btn btn-secundario', id: 'importar', onclick: () => archivo.click() }, 'Importar')),
-      archivo
+      h('p', { class: 'suave pequeno' }, 'Todo vive solo en este teléfono. Guarda el archivo en iCloud o en Archivos para no perderlo. No incluye tus claves.'),
+      cuando,
+      h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'exportar', onclick: async () => (await sacarRespaldo()) && pintarCuando() }, 'Guardar respaldo'),
+      h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'importar', onclick: () => archivo.click() }, 'Traer un respaldo'),
+      archivo,
+      copia
     ),
-
     h(
       'div',
       { class: 'tarjeta peligro' },
       h('h3', {}, 'Borrar todo'),
-      h('p', { class: 'suave pequeno' }, 'Elimina respuestas, progreso, errores, palabras y las claves de este dispositivo.'),
+      h('p', { class: 'suave pequeno' }, 'Elimina de este teléfono tus respuestas, progreso, errores, palabras, copias internas y claves.'),
       h('button', {
-        class: 'btn btn-peligro',
+        type: 'button',
+        class: 'btn btn-peligro btn-ancho',
         id: 'borrar-todo',
-        onclick: () => {
-          if (!confirm('¿Borrar todos tus datos de este dispositivo? No se puede deshacer. Exporta un respaldo antes si lo quieres conservar.')) return;
+        onclick: async () => {
+          if (!confirm('¿Borrar todos tus datos de este teléfono? No se puede deshacer. Guarda un respaldo antes si lo quieres conservar.')) return;
+          await borrarCopias();
           borrarTodo();
           ir('#/bienvenida');
         },
       }, 'Borrar todo')
     ),
-    h('p', { class: 'suave pequeno centrado' }, 'hi · versión 3.4')
-  );
-  if (sub === 'ajustes') setTimeout(() => document.getElementById('clave')?.scrollIntoView(), 50);
-  return vista;
-}
-
-/** Clave de Google Cloud Text-to-Speech (voz de Eva). Se guarda solo en este dispositivo. */
-function tarjetaClaveTts(probarVoz) {
-  const hay = !!google.leerClaveTts();
-  const entrada = h('input', { type: 'password', class: 'campo', id: 'entrada-clave-tts', placeholder: 'Pega aquí la clave de la voz', autocomplete: 'off', spellcheck: 'false', value: google.leerClaveTts() });
-  const estado = h('p', { class: 'estado-clave suave', id: 'estado-clave-tts', 'aria-live': 'polite' }, hay ? 'Hay una clave guardada en este dispositivo.' : 'Sin clave: la tutora usa la voz del teléfono.');
-  const probar = h('button', { class: 'btn btn-secundario', id: 'probar-clave-tts' }, 'Guardar y probar');
-  probar.addEventListener('click', async () => {
-    if (!entrada.value.trim()) return (estado.textContent = 'Primero pega la clave.');
-    desbloquear(false);
-    google.guardarClaveTts(entrada.value);
-    probar.disabled = true;
-    estado.textContent = 'Probando…';
-    const t0 = performance.now();
-    try {
-      await google.sintetizar("Hi! I'm Eva. Let's practice English together. How was your day?", { forzar: true });
-      estado.textContent = `La clave funciona (la voz tardó ${((performance.now() - t0) / 1000).toFixed(1)} s).`;
-      if (!db().ajustes.motorVoz) db().ajustes.motorVoz = 'google';
-      guardar();
-      probarVoz();
-    } catch (e) {
-      estado.textContent = `${e.message}`;
-    } finally {
-      probar.disabled = false;
-    }
-  });
-  return h(
-    'details',
-    { class: 'tarjeta seccion-perfil', id: 'clave-tts' },
-    h('summary', {}, h('h3', {}, 'Clave de la voz de Google')),
-    h('p', { class: 'suave pequeno' }, 'Es otra clave, distinta de la de Gemini: la de Google Cloud con la API «Cloud Text-to-Speech» activada. Se guarda solo en este dispositivo y no entra en el respaldo.'),
-    h('div', { class: 'bloque-clave' }, entrada, h('div', { class: 'fila' }, probar), estado),
-    hay &&
-      h('button', {
-        class: 'btn btn-texto',
-        onclick: () => {
-          if (!confirm('¿Borrar la clave de la voz de este dispositivo?')) return;
-          google.borrarClaveTts();
-          ir('#/perfil');
-        },
-      }, 'Borrar la clave de la voz'),
-    h('p', { class: 'nota pequeno' }, 'Gratis hasta 1 millón de caracteres al mes; una práctica diaria usa unos 240 000. Pon una alerta de presupuesto en Google Cloud por si acaso.')
-  );
-}
-
-/** Fase 2B: fijar a mano cuánto español usa la tutora (subir o bajar). La cuenta de charlas buenas vuelve a 0. */
-function selectorPeldano() {
-  const e = peldano.estado();
-  const nota = h('p', { class: 'suave pequeno', id: 'peldano-nota' }, `${peldano.PELDANOS[e.actual].detalle} Sube solo con ${peldano.BUENAS_PARA_SUBIR} charlas buenas seguidas (llevas ${e.buenas || 0}); nunca baja solo.`);
-  const sel = selector(
-    'Español de la tutora',
-    peldano.PELDANOS.filter(Boolean).map((p) => [String(p.n), `${p.n} · ${p.nombre}`]),
-    String(e.actual),
-    (v) => {
-      const n = peldano.fijar(Number(v));
-      nota.textContent = `${peldano.PELDANOS[n.actual].detalle} Guardado: peldaño ${n.actual}. La cuenta para subir empieza de nuevo.`;
-      aviso(`Peldaño ${n.actual}: ${peldano.PELDANOS[n.actual].nombre.toLowerCase()}.`);
-    }
-  );
-  sel.querySelector('select').id = 'peldano';
-  return h('div', { id: 'elegir-peldano' }, sel, nota);
-}
-
-/** Automático sigue al teléfono. Se guarda en este aparato y cambia al momento (js/tema.js). */
-function selectorAspecto() {
-  const botones = [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([v, t]) =>
-    h('button', { type: 'button', 'data-aspecto': v, onclick: () => (window.hiTema.poner(v), marcar()) }, t)
-  );
-  const marcar = () => botones.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.aspecto === window.hiTema.leer())));
-  marcar();
-  return h('div', { class: 'segmentado', role: 'group', 'aria-label': 'Aspecto de la app' }, botones);
-}
-
-function selector(titulo, opciones, valor, alCambiar) {
-  const sel = h('select', { class: 'campo' }, opciones.map(([v, t]) => h('option', { value: v, selected: String(v) === String(valor) }, t)));
-  sel.addEventListener('change', () => alCambiar(sel.value));
-  return h('label', { class: 'etiqueta-campo' }, titulo, sel);
-}
-
-function descargar() {
-  const blob = new Blob([exportar()], { type: 'application/json' });
-  const a = h('a', { href: URL.createObjectURL(blob), download: `hi-respaldo-${hoyLocal()}.json` });
-  document.body.append(a);
-  a.click();
-  setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
+  ];
 }
 
 /** Campo oculto para importar un respaldo (se usa en Perfil y en la bienvenida). */
@@ -456,45 +459,37 @@ export function entradaImportar() {
   return archivo;
 }
 
-/** «Lo que Eva sabe de ti»: el perfil de aprendizaje en español; cada punto se puede borrar. */
-function tarjetaLoQueSabe() {
-  const lista = h('ul', { class: 'lista-sabe', id: 'lo-que-sabe' });
-  const pintar = () => {
-    const ps = puntos();
-    lista.replaceChildren(
-      ...(ps.length
-        ? ps.map((x) =>
-            h(
-              'li',
-              { dataset: { clave: x.clave } },
-              h('span', {}, x.texto),
-              h('button', {
-                class: 'btn-mini',
-                'aria-label': 'Olvidar este punto',
-                onclick: () => {
-                  olvidar(x.clave);
-                  pintar();
-                  aviso('Olvidado.');
-                },
-              }, 'Olvidar')
-            )
-          )
-        : [h('li', { class: 'suave' }, 'Todavía nada: tu tutora aprende cómo aprendes al terminar cada sesión.')])
-    );
-  };
-  pintar();
-  return h(
-    'details',
-    { class: 'tarjeta seccion-perfil', id: 'sabe' },
-    h('summary', {}, h('h3', {}, 'Lo que tu tutora sabe de ti')),
-    h('p', { class: 'suave pequeno' }, 'Tu tutora usa esto para elegir qué practicar contigo, cómo explicarte y qué tan largo responder. Se actualiza al terminar cada sesión.'),
-    lista
-  );
+// ---------- Conexión con Gemini ----------
+function temaGemini() {
+  const d = db();
+  const clave = leerClave();
+  return [
+    'Conexión con Gemini',
+    h('p', { class: 'suave sub-intro' }, clave ? 'Hay una clave guardada en este teléfono.' : 'No hay clave: la app funciona en modo demo.', modoDemo() && clave ? ' El modo demo está encendido.' : ''),
+    h(
+      'div',
+      { class: 'tarjeta', id: 'clave' },
+      bloqueClave({ alGuardar: () => aviso('Clave guardada.') }),
+      interruptor('modo-demo', 'Modo demo', 'Respuestas de ejemplo, sin gastar tu límite.', !!d.ajustes.demo, (si) => (d.ajustes.demo = si)),
+      clave &&
+        h('button', {
+          type: 'button',
+          class: 'btn btn-texto',
+          onclick: () => {
+            if (!confirm('¿Borrar la clave de este teléfono?')) return;
+            borrarClave();
+            ir('#/perfil/gemini');
+          },
+        }, 'Borrar la clave')
+    ),
+    h('p', { class: 'suave pequeno' }, 'En el nivel gratuito, Google puede usar tus audios y textos para mejorar sus productos.'),
+  ];
 }
 
-function tarjetaDiagnostico() {
+// ---------- Diagnóstico ----------
+function temaDiagnostico() {
   const caja = h('pre', { class: 'diag-lista', id: 'diag-lista' }, diag.leer().slice().reverse().map((e) => `${e.hora} · ${e.paso}${e.error_name ? ` · ${e.error_name}: ${e.error_message}` : ''}${e.detalle ? ` · ${e.detalle}` : ''}`).join('\n') || 'Sin registros todavía.');
-  const copiar = h('button', { class: 'btn btn-secundario', id: 'diag-copiar' }, 'Copiar');
+  const copiar = h('button', { type: 'button', class: 'btn btn-secundario', id: 'diag-copiar' }, 'Copiar');
   copiar.addEventListener('click', async () => {
     const texto = diag.textoParaCopiar();
     try {
@@ -508,12 +503,36 @@ function tarjetaDiagnostico() {
       aviso('Selecciona el texto y cópialo.');
     }
   });
+  return [
+    'Diagnóstico',
+    h('p', { class: 'suave sub-intro' }, 'Lo último que pasó con la voz, el micrófono y Gemini. No incluye tu clave. Si algo falla, cópialo y pégalo en el chat.'),
+    h('div', { class: 'tarjeta', id: 'diagnostico' }, caja, h('div', { class: 'fila' }, copiar, h('button', { type: 'button', class: 'btn btn-texto', onclick: () => (diag.borrar(), (caja.textContent = 'Sin registros todavía.')) }, 'Vaciar'))),
+  ];
+}
+
+// ---------- Piezas ----------
+/** Automático sigue al teléfono. Se guarda en este aparato y cambia al momento (js/tema.js). */
+function selectorAspecto() {
+  const botones = [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([v, t]) =>
+    h('button', { type: 'button', 'data-aspecto': v, onclick: () => (window.hiTema.poner(v), marcar()) }, t)
+  );
+  const marcar = () => botones.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.aspecto === window.hiTema.leer())));
+  marcar();
+  return h('div', { class: 'segmentado', role: 'group', 'aria-label': 'Aspecto de la app' }, botones);
+}
+
+function selector(titulo, opciones, valor, alCambiar, id) {
+  const sel = h('select', { class: 'campo', ...(id ? { id } : {}) }, opciones.map(([v, t]) => h('option', { value: v, selected: String(v) === String(valor) }, t)));
+  sel.addEventListener('change', () => alCambiar(sel.value));
+  return h('label', { class: 'etiqueta-campo' }, titulo, sel);
+}
+
+/** Interruptor nativo de iOS (vibra al tocarlo en iOS 18+). `poner` cambia el ajuste; aquí se guarda. */
+function interruptor(id, titulo, detalle, encendido, poner) {
   return h(
-    'details',
-    { class: 'tarjeta seccion-perfil', id: 'diagnostico' },
-    h('summary', {}, h('h3', {}, 'Diagnóstico')),
-    h('p', { class: 'suave pequeno' }, 'Lo que pasó con la voz, el micrófono y Gemini (últimas 30 entradas). No incluye tu clave. Si algo falla, toca «Copiar» y pégalo en el chat.'),
-    caja,
-    h('div', { class: 'fila' }, copiar, h('button', { class: 'btn btn-texto', onclick: () => (diag.borrar(), (caja.textContent = 'Sin registros todavía.')) }, 'Vaciar'))
+    'label',
+    { class: 'interruptor' },
+    h('input', { type: 'checkbox', switch: true, id, checked: encendido, onchange: (e) => (poner(e.target.checked), guardar()) }),
+    h('span', { class: 'inter-texto' }, titulo, h('small', {}, detalle))
   );
 }

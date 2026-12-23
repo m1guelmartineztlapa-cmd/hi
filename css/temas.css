@@ -49,5 +49,5 @@ html[data-tema='claro'] {
 /* Perfil > Aspecto */
 .segmentado { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 3px; border-radius: 16px; background: rgb(var(--velo) / 0.09); }
 .segmentado button { min-height: 44px; border: 0; border-radius: 13px; background: none; color: var(--sub); font: inherit; font-size: 15px; font-weight: 600; }
-.segmentado button[aria-pressed='true'] { background: var(--boton); color: var(--boton-texto); }
+.segmentado button:is([aria-pressed='true'], [aria-checked='true']) { background: var(--boton); color: var(--boton-texto); }
 .segmentado button:active { opacity: 0.7; }

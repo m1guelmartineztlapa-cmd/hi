@@ -8,14 +8,19 @@ import { hablar } from './pantallas/hablar.js';
 import { charla, salirDeCharla, charlaOcupada } from './pantallas/charla.js';
 import { resumen, nivelSubido } from './pantallas/resumen.js';
 import { perfil } from './pantallas/perfil.js';
-import { reto, salirDelReto, retoActual } from './pantallas/reto.js';
-import { repaso, salirDelRepaso, repasoActual } from './pantallas/repaso.js';
+import { reto, salirDelReto } from './pantallas/reto.js';
+import { repaso, salirDelRepaso } from './pantallas/repaso.js';
 import { progreso } from './pantallas/progreso.js';
 import { lecciones } from './pantallas/lecciones.js';
 import { leccion, salirDeLeccion, leccionActual } from './pantallas/leccion.js';
 import { palabras } from './pantallas/palabras.js';
+import { silencio, salirDelSilencio, silencioAMedias } from './pantallas/silencio.js';
 import * as practica from './practica.js';
+import * as micro from './microfono.js';
+import * as voz from './voz.js';
 import { mostrarCelebracion } from './celebracion.js';
+import * as actualizacion from './actualizar.js';
+import { copiaInterna } from './respaldo.js';
 import { aviso } from './util.js';
 import { alMostrar, moverPastilla, pantallaEncendida } from './movimiento.js';
 import './hojas.js'; // fase 3B: cerrar las hojas deslizando hacia abajo
@@ -26,20 +31,23 @@ const RUTAS = {
   plan: { pinta: onb.plan },
   clave: { pinta: onb.clave },
   inicio: { pinta: inicio, pestana: 'inicio', listo: true },
-  hablar: { pinta: hablar, pestana: 'hablar', listo: true },
+  hablar: { pinta: (cat) => hablar(cat), pestana: 'hablar', listo: true },
   charla: { pinta: (id) => charla(id), listo: true },
   resumen: { pinta: resumen, listo: true },
   nivel: { pinta: nivelSubido, listo: true },
-  perfil: { pinta: perfil, pestana: 'perfil', listo: true },
+  silencio: { pinta: (tema) => silencio(tema), listo: true }, // práctica sin hablar
+  perfil: { pinta: (sub) => perfil(sub), pestana: 'perfil', listo: true },
   reto: { pinta: reto, listo: true }, // fase 1.7
   repaso: { pinta: repaso, listo: true }, // fase 1.8
-  progreso: { pinta: progreso, pestana: 'progreso', listo: true }, // fase 2A
+  progreso: { pinta: (sub) => progreso(sub), pestana: 'progreso', listo: true }, // fase 2A
   lecciones: { pinta: lecciones, pestana: 'lecciones', listo: true }, // fase 3A
   leccion: { pinta: (p) => leccion(p), listo: true }, // fase 3A
   palabras: { pinta: palabras, pestana: 'progreso', listo: true }, // fase 3A: «Mis palabras»
 };
 
-export function ir(ruta) {
+/** reemplazar: «atrás» no vuelve a la pantalla que dejas (así, volver desde el resumen no abre otra charla). */
+export function ir(ruta, { reemplazar = false } = {}) {
+  if (reemplazar && location.hash !== ruta) history.replaceState(null, '', ruta);
   if (location.hash === ruta) pintar();
   else location.hash = ruta;
 }
@@ -61,6 +69,8 @@ function pintar() {
   if (nombre !== 'reto') salirDelReto();
   if (nombre !== 'repaso') salirDelRepaso();
   if (nombre !== 'leccion') salirDeLeccion();
+  if (nombre !== 'silencio') salirDelSilencio();
+  if (nombre !== 'silencio' && nombre !== 'charla') voz.enmudecer(false); // fuera de la práctica callada, la voz vuelve
   document.querySelector('.hoja-fondo')?.remove(); // una hoja abierta no sobrevive al cambio de pantalla
   // Fase 2A: el tiempo de práctica solo corre en charla, reto (con «Dila tú»), repaso y (3A) lecciones.
   pantallaEncendida(PRACTICAS.includes(nombre)); // que el iPhone no se apague a media charla
@@ -73,13 +83,17 @@ function pintar() {
   // donde la dejaste; repintar la misma pantalla no te sube arriba. Lo demás (entrar a una charla, lección…) entra
   // con su animación y empieza arriba.
   const anterior = raiz.dataset.ruta;
-  if (anterior && RUTAS[anterior] && RUTAS[anterior].pestana === anterior) scrollPestana[anterior] = window.scrollY;
-  const mismaPantalla = anterior === nombre;
-  const entrePestanas = r.pestana === nombre && !!anterior && !!RUTAS[anterior] && RUTAS[anterior].pestana === anterior;
-  const y = mismaPantalla ? window.scrollY : entrePestanas ? scrollPestana[nombre] || 0 : 0;
+  const subAntes = raiz.dataset.sub || '';
+  const sub = param || '';
+  if (anterior && RUTAS[anterior] && RUTAS[anterior].pestana === anterior && !subAntes) scrollPestana[anterior] = window.scrollY;
+  const dentro = anterior === nombre && r.pestana === nombre && sub !== subAntes; // de la pestaña a una subpantalla, o de vuelta
+  const mismaPantalla = anterior === nombre && !dentro;
+  const entrePestanas = !dentro && r.pestana === nombre && !!anterior && !!RUTAS[anterior] && RUTAS[anterior].pestana === anterior;
+  const y = mismaPantalla ? window.scrollY : (entrePestanas || dentro) && !sub ? scrollPestana[nombre] || 0 : 0;
   const cambiar = () => {
     raiz.replaceChildren(vista);
     raiz.dataset.ruta = nombre;
+    raiz.dataset.sub = sub;
     window.hiTema.barra();
     pestanas.hidden = !r.pestana;
     marcarPestana(r.pestana);
@@ -89,7 +103,7 @@ function pintar() {
   // Entrar a algo (charla, lección, reto, repaso…) llega desde la derecha y volver a una pestaña llega desde la
   // izquierda, con resorte sin rebote, como en iOS. Solo CSS: con View Transitions, WebKit se cerraba de golpe al volver
   // (probado el 18-dic en WebKit de Playwright), y eso en el iPhone sería peor que no animar.
-  const sentido = mismaPantalla || entrePestanas || !anterior ? null : r.pestana ? (RUTAS[anterior] && RUTAS[anterior].pestana ? null : 'regresa') : 'empuja';
+  const sentido = dentro ? (sub ? 'empuja' : 'regresa') : mismaPantalla || entrePestanas || !anterior ? null : r.pestana ? (RUTAS[anterior] && RUTAS[anterior].pestana ? null : 'regresa') : 'empuja';
   if (sentido) {
     vista.classList.add(sentido);
     const quitar = (e) => e.target === vista && (vista.classList.remove(sentido), vista.removeEventListener('animationend', quitar));
@@ -128,8 +142,9 @@ pestanas.append(
   ].map(([id, txt]) => h('a', { href: `#/${id}`, dataset: { pestana: id } }, icono(id, 'pestana-icono'), h('span', {}, txt)))
 );
 
-const PRACTICAS = ['charla', 'reto', 'repaso', 'leccion'];
-practica.registrarOcupado(() => charlaOcupada() || !!(retoActual() && retoActual().grabando) || !!(repasoActual() && repasoActual().grabando) || !!(leccionActual() && (leccionActual().grabando || leccionActual().ocupado)));
+const PRACTICAS = ['charla', 'reto', 'repaso', 'leccion', 'silencio'];
+practica.registrarOcupado(() => charlaOcupada() || micro.estado() !== 'libre' || !!(leccionActual() && leccionActual().ocupado));
+practica.registrarAMedias(silencioAMedias);
 practica.registrarCelebracion(() => {
   mostrarCelebracion();
   // Si estás en un menú, el anillo y la racha se repintan con lo nuevo.
@@ -147,45 +162,15 @@ if (db().avisoRacha !== undefined && db().perfil && db().perfil.listo) {
   setTimeout(() => aviso(`Ahora la racha cuenta los días que cumples tu meta: llevas ${n}`, 7000), 600);
 }
 
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  // La app se actualiza sola al abrirla o al volver a ella. Nunca a media práctica, ni con una hoja abierta o escribiendo:
-  // en ese caso espera a que estés en una de las cinco pestañas.
-  let lista = false;
-  let mirado = Date.now();
-  const enPestana = () => !!(RUTAS[raiz.dataset.ruta] || {}).pestana && !PRACTICAS.includes(raiz.dataset.ruta);
-  const ocupada = () => document.querySelector('.hoja-fondo, .celebra-fondo') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
-  const actualizar = () => {
-    if (!lista || !enPestana() || ocupada()) return;
-    lista = false;
-    sessionStorage.setItem('hi.actualizada', '1');
-    location.reload();
-  };
-  window.addEventListener('hashchange', () => setTimeout(actualizar, 600));
-  if (sessionStorage.getItem('hi.actualizada')) {
-    sessionStorage.removeItem('hi.actualizada');
-    setTimeout(() => aviso('hi se actualizó. Ya tienes lo último.', 3500), 500);
-  }
-  navigator.serviceWorker
-    .register('./sw.js')
-    .then((reg) => {
-      // El iPhone suele conservar la app abierta de fondo: al volver, se pregunta si hay algo nuevo (como mucho cada 30 min).
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) return;
-        actualizar();
-        if (Date.now() - mirado > 30 * 60e3) (mirado = Date.now()), reg.update().catch(() => {});
-      });
-      reg.addEventListener('updatefound', () => {
-        const nuevo = reg.installing;
-        if (!nuevo || !navigator.serviceWorker.controller) return;
-        nuevo.addEventListener('statechange', () => {
-          if (nuevo.state !== 'activated') return;
-          lista = true;
-          actualizar();
-        });
-      });
-    })
-    .catch(() => {});
-}
+// Se actualiza sola, pero solo en una de las cinco pestañas, sin hojas abiertas y sin estar escribiendo.
+actualizacion.vigilar(() => {
+  const enPestana = !!(RUTAS[raiz.dataset.ruta] || {}).pestana && !PRACTICAS.includes(raiz.dataset.ruta);
+  return enPestana && !document.querySelector('.hoja-fondo, .celebra-fondo') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+});
+
+// Copia interna de tus datos, una al día y sin estorbar al arranque.
+setTimeout(copiaInterna, 4000);
+window.addEventListener('hi-sin-espacio', () => aviso('El teléfono no deja guardar más. Exporta un respaldo en Perfil para no perder nada.', 8000));
 
 // Pide al navegador que no borre los datos guardados cuando le falte espacio.
 if (db().perfil && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

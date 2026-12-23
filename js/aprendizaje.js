@@ -4,6 +4,7 @@
 import { db, guardar, norm, aprendizajeVacio } from './store.js';
 import { hoyLocal } from './util.js';
 import { palabrasDificiles } from './repaso.js';
+import { paraTutora } from './silencio.js';
 
 // Fase 1.8: lo que se mide en el teléfono también enseña a la tutora (se lee al momento, sin peticiones).
 /** Palabras que el teléfono no te entendió y aún no dominas (las 6 más recientes). */
@@ -220,6 +221,8 @@ export function bloquePrompt() {
     const atora = fl.largas >= 2 || fl.ppm < 60;
     l.push(`- Fluency: about ${fl.ppm} words per minute${fl.largas ? `, long pauses (3 s+) in ${fl.largas} of the last ${fl.n} sessions` : ''}.${atora ? ' Ask short, concrete questions (yes/no or either/or first) and offer a sentence starter in "sugerencias" so they keep talking.' : ' Invite slightly longer answers (ask "why?" or for an example).'}`);
   }
+  const callada = paraTutora();
+  if (callada) l.push(callada);
   if (!l.length) return '';
   let txt = `LEARNER PROFILE (learned over ${a.sesiones || 0} past session(s); adapt your teaching to it):\n${l.join('\n')}`;
   if (txt.length > MAX_CARACTERES_BLOQUE) txt = txt.slice(0, MAX_CARACTERES_BLOQUE);

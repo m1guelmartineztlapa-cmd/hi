@@ -59,6 +59,7 @@ let trozos = [];
 let tasaOrigen = 44100;
 let tope = null;
 let hayVoz = false;
+let turno = 0; // sube con cada apertura y cada cierre: lo que tarde en llegar de una apertura cancelada se descarta
 
 // Sesión de audio de Safari (iOS 16.4+): la app la deja en «playback» para que Eva suene en silencio,
 // pero con «playback» iOS NO deja abrir el micrófono (InvalidStateError: AudioSession category is not
@@ -82,17 +83,26 @@ export const soportado = () => !!(navigator.mediaDevices && navigator.mediaDevic
  * onNivel(0..1) mueve el medidor; onSilencio() se llama tras el silencio elegido en Perfil (3 s por defecto) después de hablar.
  */
 export async function empezar({ onNivel, onSilencio, onTope, sinCorte = false, tope: topeS = MAX_SEGUNDOS } = {}) {
+  if (ctx || flujo) soltar(); // nunca dos a la vez
   maxSegundos = Math.min(75, Math.max(5, topeS));
   sesionGrabar();
+  const mio = ++turno;
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC(); // se crea dentro del toque
   diag.estado.audioContext = ctx.state;
   const reanudar = ctx.state === 'suspended' ? ctx.resume() : Promise.resolve();
   try {
-    flujo = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const f = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    if (mio !== turno) {
+      // Se canceló mientras el iPhone abría el micrófono: se apaga ya (antes se quedaba encendido).
+      f.getTracks().forEach((t) => t.stop());
+      throw Object.assign(new Error('Se canceló antes de abrir'), { name: 'Cancelado', cancelado: true });
+    }
+    flujo = f;
     await reanudar;
+    if (mio !== turno) throw Object.assign(new Error('Se canceló antes de abrir'), { name: 'Cancelado', cancelado: true });
   } catch (e) {
-    await cerrarContexto();
+    if (mio === turno) await soltar();
     throw e;
   }
   diag.estado.audioContext = ctx.state;
@@ -123,12 +133,13 @@ async function cerrarContexto() {
   const c = ctx;
   ctx = null;
   try {
-    await c.close();
+    await Promise.race([c.close(), new Promise((r) => setTimeout(r, 1000))]); // si iOS no contesta, no se espera más
   } catch {}
   diag.estado.audioContext = c.state;
 }
 
 function soltar() {
+  turno++;
   clearTimeout(tope);
   try {
     fuente && fuente.disconnect();
@@ -146,7 +157,7 @@ function soltar() {
 export async function terminar() {
   const recogidos = trozos;
   trozos = [];
-  await soltar();
+  const cerrado = soltar(); // se va cerrando mientras se prepara el audio: la respuesta sale antes
   const total = recogidos.reduce((n, t) => n + t.length, 0);
   const todo = new Float32Array(total);
   let o = 0;
@@ -166,7 +177,9 @@ export async function terminar() {
   } catch (e) {
     diag.registrar('fluidez: no se pudo analizar el audio', { error: e });
   }
-  return { base64: aBase64(wav(muestras, TASA)), segundos, original, conVoz: hayVoz, analisis };
+  const base64 = aBase64(wav(muestras, TASA));
+  await cerrado;
+  return { base64, segundos, original, conVoz: hayVoz, analisis };
 }
 
 export async function cancelar() {
@@ -175,6 +188,8 @@ export async function cancelar() {
 }
 
 export const contextoActual = () => ctx;
+/** ¿El iPhone cortó la grabación (llamada, cambio de app)? */
+export const interrumpida = () => !!ctx && ctx.state !== 'running';
 
 /** Quita el silencio del principio y del final (deja 0.25 s de margen). */
 export function recortarSilencio(m, tasa) {

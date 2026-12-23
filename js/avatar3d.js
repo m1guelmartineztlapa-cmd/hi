@@ -3,11 +3,12 @@
 // Interfaz: estado, gesto, emocion, nivelVoz, nivel, antifaz, destruir; además frase(info)
 // para mover la boca con los tiempos por palabra de Edge. Mismos data-* en el elemento (las pruebas los leen).
 // Imagen fija (modelos/<personaje>.webp) cuando: tamaño chico, «reducir movimiento», teléfono lento, sin WebGL,
-// el modelo no carga, o va a < 30 imágenes/s durante 3 s seguidos.
+// el modelo no carga, o va a < 24 imágenes/s durante 3 s seguidos.
 // three.js se carga solo cuando hace falta (import dinámico) y cada modelo, solo si se usa.
 
 const url = (a) => new URL(`../modelos/${a}`, import.meta.url).href;
-const FPS_MIN = 30;
+const FPS_MIN = 24; // con «ahorro de batería» el iPhone dibuja a 30: eso no es ir lento…
+const OCUPA_MAX = 0.5; // …salvo que dibujarla se lleve más de la mitad del tiempo: ese lo necesitan la voz y el micrófono
 const SEG_LENTO = 3;
 
 let threeP = null; // promesa del módulo three (una sola vez)
@@ -326,7 +327,7 @@ export class Avatar3D {
     this._vigilar();
     this._reloj = new T.Clock();
     this._t = 0;
-    this._fps = { cuadros: 0, desde: performance.now(), lentos: 0, calentando: 2 };
+    this._fps = { cuadros: 0, trabajo: 0, desde: performance.now(), lentos: 0, calentando: 2 };
     this._dibujar(0);
     this.el.dataset.modo = '3d';
     this._reanudar();
@@ -352,34 +353,38 @@ export class Avatar3D {
     cancelAnimationFrame(this._raf);
     if (!activo) return;
     this._reloj.getDelta();
-    this._fps.cuadros = 0;
+    this._fps.cuadros = this._fps.trabajo = 0;
     this._fps.desde = performance.now();
     const bucle = () => {
       if (!this._vivo || !this.renderer) return;
       if (this._montado && !this.el.isConnected) return this.destruir(); // ya no está en pantalla
       if (this.el.isConnected) this._montado = true;
       const dt = Math.min(0.1, this._reloj.getDelta());
+      const antes = performance.now();
       this._dibujar(dt);
+      this._fps.trabajo += performance.now() - antes;
       this._medirFps();
       this._raf = requestAnimationFrame(bucle);
     };
     this._raf = requestAnimationFrame(bucle);
   }
 
-  /** Cuenta imágenes por segundo; < 30 durante 3 s seguidos → imagen fija (y se recuerda en esta sesión). */
+  /** Cuenta imágenes por segundo; < 24 (o ~30 a costa de más de medio procesador) durante 3 s seguidos → imagen fija (y se recuerda en esta sesión). */
   _medirFps() {
     const f = this._fps;
     f.cuadros++;
     const ahora = performance.now();
     if (ahora - f.desde < 1000) return;
     const fps = (f.cuadros * 1000) / (ahora - f.desde);
-    f.cuadros = 0;
+    const ocupa = f.trabajo / (ahora - f.desde);
+    f.cuadros = f.trabajo = 0;
     f.desde = ahora;
     this.el.dataset.fps = Math.round(fps);
+    this.el.dataset.ocupa = Math.round(ocupa * 100);
     if (f.calentando > 0) return f.calentando--;
     medidas.fps.push(Math.round(fps));
     if (medidas.fps.length > 60) medidas.fps.shift();
-    f.lentos = fps < FPS_MIN ? f.lentos + 1 : 0;
+    f.lentos = fps < FPS_MIN || (fps < 31 && ocupa > OCUPA_MAX) ? f.lentos + 1 : 0;
     if (f.lentos >= SEG_LENTO && window.__zuri3d !== 'forzar') {
       try {
         sessionStorage.setItem('hi.zuri.lento', '1');

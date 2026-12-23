@@ -1,0 +1,132 @@
+// Tus datos viven solo en este teléfono. Dos redes, sin que tengas que acordarte:
+// 1) Copia interna automática: una al día (se conservan 3) en otro almacén del navegador. Si los datos se dañan o se
+//    pierden, la bienvenida ofrece recuperarlos. No protege si borras la app: para eso está el respaldo fuera del teléfono.
+// 2) Respaldo fuera: Inicio te lo recuerda cada 14 días y se guarda con dos toques (Archivos, iCloud…). Sin tus claves.
+import { h, aviso, hoyLocal } from './util.js';
+import { db, guardar, exportar, validarRespaldo, importar } from './store.js';
+import { sumarDias } from './racha.js';
+import * as diag from './diag.js';
+
+export const CADA_DIAS = 14;
+const GUARDAR = 3;
+
+// ---------- Copia interna ----------
+const abrir = () =>
+  new Promise((ok, mal) => {
+    const p = indexedDB.open('hi-copias', 1);
+    p.onupgradeneeded = () => p.result.createObjectStore('copias');
+    p.onsuccess = () => ok(p.result);
+    p.onerror = () => mal(p.error);
+  });
+async function conCopias(modo, fn) {
+  const bd = await abrir();
+  try {
+    return await new Promise((ok, mal) => {
+      const t = bd.transaction('copias', modo);
+      let r;
+      fn(t.objectStore('copias'), (x) => (r = x));
+      t.oncomplete = () => ok(r);
+      t.onerror = t.onabort = () => mal(t.error);
+    });
+  } finally {
+    bd.close();
+  }
+}
+
+/** Una vez al día, al abrir la app. Nunca guarda un perfil vacío encima de una copia buena. */
+export async function copiaInterna() {
+  if (!db().perfil || !db().perfil.listo) return false;
+  const hoy = hoyLocal();
+  try {
+    return await conCopias('readwrite', (c, dar) => {
+      const llaves = c.getAllKeys();
+      llaves.onsuccess = () => {
+        if (llaves.result.includes(hoy)) return dar(false);
+        c.put(exportar(), hoy);
+        for (const k of [...llaves.result, hoy].sort().slice(0, -GUARDAR)) c.delete(k);
+        dar(true);
+      };
+    });
+  } catch (e) {
+    diag.registrar('copia interna: no se pudo guardar', { error: e });
+    return false;
+  }
+}
+
+/** La copia interna más reciente que se pueda leer: { fecha, datos } o null. */
+export async function ultimaCopia() {
+  try {
+    const todas = await conCopias('readonly', (c, dar) => {
+      const out = [];
+      c.openCursor(null, 'prev').onsuccess = (e) => {
+        const x = e.target.result;
+        if (!x) return dar(out);
+        out.push([x.key, x.value]);
+        x.continue();
+      };
+    });
+    for (const [fecha, texto] of todas || []) {
+      try {
+        const datos = validarRespaldo(texto);
+        if (datos.perfil && datos.perfil.listo) return { fecha, datos };
+      } catch {}
+    }
+  } catch {}
+  return null;
+}
+
+export const borrarCopias = () => conCopias('readwrite', (c) => c.clear()).catch(() => {});
+
+/** En la bienvenida: si hay una copia interna, un botón para recuperarla. */
+export function botonRecuperar(alRecuperar) {
+  const caja = h('div', { id: 'recuperar', hidden: true });
+  ultimaCopia().then((c) => {
+    if (!c) return;
+    const dia = new Date(`${c.fecha}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' });
+    caja.hidden = false;
+    caja.append(h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', onclick: () => (importar(c.datos), aviso('Listo: recuperé tus datos.'), alRecuperar()) }, `Recuperar mis datos del ${dia}`));
+  });
+  return caja;
+}
+
+// ---------- Respaldo fuera del teléfono ----------
+export function diasSinRespaldo(hoy = hoyLocal()) {
+  const desde = db().ajustes.ultimoRespaldo || (db().sesiones[0] && db().sesiones[0].fecha);
+  return desde ? Math.round((new Date(`${hoy}T12:00:00`) - new Date(`${desde}T12:00:00`)) / 864e5) : 0;
+}
+export function tocaRespaldo(hoy = hoyLocal()) {
+  const a = db().ajustes;
+  if (a.respaldoPospuesto && a.respaldoPospuesto > hoy) return false;
+  return db().sesiones.length > 0 && diasSinRespaldo(hoy) >= CADA_DIAS;
+}
+export const posponer = () => ((db().ajustes.respaldoPospuesto = sumarDias(hoyLocal(), 7)), guardar());
+
+const hecho = () => {
+  db().ajustes.ultimoRespaldo = hoyLocal();
+  delete db().ajustes.respaldoPospuesto;
+  guardar();
+};
+
+/** Abre «Compartir» del iPhone con el archivo; donde no se pueda, lo descarga. Devuelve true si se guardó. */
+export async function sacarRespaldo() {
+  const nombre = `hi-respaldo-${hoyLocal()}.json`;
+  const texto = exportar();
+  const archivo = new File([texto], nombre, { type: 'application/json' });
+  const tactil = matchMedia('(pointer: coarse)').matches;
+  if (tactil && navigator.canShare && navigator.canShare({ files: [archivo] })) {
+    try {
+      await navigator.share({ files: [archivo] });
+      hecho();
+      return true;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return false; // cerraste la hoja sin guardarlo: sigue pendiente
+      diag.registrar('respaldo: compartir falló, se descarga', { error: e });
+    }
+  }
+  const a = h('a', { href: URL.createObjectURL(new Blob([texto], { type: 'application/json' })), download: nombre });
+  document.body.append(a);
+  a.click();
+  setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
+  hecho();
+  return true;
+}
