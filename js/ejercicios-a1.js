@@ -98,7 +98,7 @@ export const MAS_A1 = {
     v: { 3: "They're (really|so) friendly." },
     h: [
       ['My wife and I ___ from Peru.', 'are', 'am', 'is', '«My wife and I» son dos personas: «are», no «am».', 'Son dos personas: «are», no «is».'],
-      ['Are they ___ here?', 'from', 'of', 'to be', '«Ser de» un lugar es «be from», no «of».', 'Ya está «are»: solo falta «from».'],
+      ['Are they ___ here?', 'from', 'of', 'at', '«Ser de» un lugar es «be from», no «of».', '«At» no va con «here»; de dónde eres va con «from».'],
       ['Our teacher is ___ Canada.', 'from', 'of', 'the', '«De» para el origen es «from», no «of».', 'Falta el «de»: «from Canada».'],
       ["You ___ from here, right? I don't know you.", "aren't", "don't", "isn't", '«Don\'t» es para otros verbos; con «be» es «aren\'t».', '«Isn\'t» es para he, she o it; con «you», «aren\'t».'],
       ["Where are you from? ___ from Chile, both of us.", "We're", 'We', 'Our', 'Falta el verbo: «we are» o «we\'re».', '«Our» es «nuestro»; «nosotros somos» es «we\'re».'],
@@ -184,7 +184,7 @@ export const MAS_A1 = {
     ],
     v: {},
     h: [
-      ['___ is my sister, the girl next to me.', 'This', 'These', 'Here', '«These» es para varias personas; una sola es «this».', '«Here» es «aquí»; para presentar a alguien va «this».'],
+      ['___ is my sister, the girl next to me.', 'This', 'These', 'Those', '«These» es para varias personas; una sola es «this».', '«Those» es para varias y lejos; una, a tu lado, es «this».'],
       ['Ana lives with ___ parents.', 'her', 'his', 'she', '«His» es «de él»; Ana es ella: «her».', '«She» es «ella»; «sus papás» es «her parents».', 'los de Ana'],
       ['Look, ___ is your bus, over there!', 'that', 'this', 'those', '«This» es para lo que está cerca; allá va «that».', '«Those» es para varios; un autobús es «that».'],
       ["What's ___ phone number? I want to call you.", 'your', 'you', 'yours', '«You» es «tú»; «tu número» es «your number».', '«Yours» es «el tuyo» y va solo.'],
@@ -271,7 +271,7 @@ export const MAS_A1 = {
     ],
     v: {},
     h: [
-      ['My kids ___ like fish.', "don't", "doesn't", "aren't", 'Tus hijos son varios: «don\'t», no «doesn\'t».', '«Aren\'t» es de «be»; «like» se niega con «don\'t».'],
+      ['My kids ___ like fish.', "don't", "doesn't", 'no', 'Tus hijos son varios: «don\'t», no «doesn\'t».', '«No» no niega un verbo en inglés: va «don\'t».'],
       ['I ___ know the answer.', "don't", 'am not', "doesn't", '«Am not» es de «be»; «know» se niega con «don\'t».', '«Doesn\'t» es para he, she o it; con «I» va «don\'t».'],
       ["We don't ___ TV in the morning.", 'watch', 'watching', 'to watch', 'Después de «don\'t» el verbo va sin -ing.', 'Después de «don\'t» no va «to».'],
       ['They ___ on Sundays.', "don't work", 'not work', 'no work', 'A «not» le falta «do»: «do not work».', '«No» no niega un verbo: va «don\'t work».'],
@@ -562,12 +562,12 @@ export const MAS_A1 = {
     v: { 0: 'I love to read.', 1: 'I hate to wait.', 2: 'She enjoys cooking for friends.', 3: 'I like music and films.' },
     h: [
       ['My father enjoys ___ old movies.', 'watching', 'to watch', 'watch', '«Enjoy» nunca va con «to»: va «watching».', 'Después de «enjoy» el verbo lleva -ing.'],
-      ['Do you like ___?', 'running', 'run', 'the running', 'Después de «like» el verbo no va tal cual: «running».', 'Una actividad no lleva «the».'],
+      ['Do you like ___?', 'running', 'run', 'to running', 'Después de «like» el verbo no va tal cual: «running».', 'Es «running» o «to run», pero no las dos cosas juntas.'],
       ['She hates ___ up early.', 'getting', 'get', 'gets', 'Después de «hate» el verbo no va tal cual: «getting».', 'La «s» ya está en «hates»: después va «getting».'],
       ['He ___ dancing. He never dances.', "doesn't like", "don't like", 'not likes', 'Con «he» va «doesn\'t», no «don\'t».', 'A «not» le falta «does»: «doesn\'t like».'],
       ['I ___ taking pictures.', 'like', 'am like', 'likes', 'Sobra «am»: es solo «I like».', 'La «s» es para he, she o it; con «I» va «like».'],
       ['We love ___ new people.', 'meeting', 'meet', 'to meeting', 'Después de «love» el verbo no va tal cual: «meeting».', 'Es «meeting» o «to meet», pero no las dos cosas juntas.'],
-      ['I hate ___. My house is always dirty.', 'cleaning', 'clean', 'the cleaning', 'Después de «hate» el verbo no va tal cual: «cleaning».', 'Una actividad no lleva «the».'],
+      ['I hate ___. My house is always dirty.', 'cleaning', 'clean', 'cleans', 'Después de «hate» el verbo no va tal cual: «cleaning».', 'Después de «hate» no va la «s»: va «cleaning».'],
     ],
     f: [
       ['I like (walking|to walk) in the park.', 'Me gusta caminar en el parque.'],

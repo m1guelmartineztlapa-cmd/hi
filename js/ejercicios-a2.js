@@ -102,7 +102,7 @@ export const MAS_A2 = {
       ['My phone ___ work yesterday.', "didn't", "wasn't", "doesn't", '«Wasn\'t» es de «be»; «work» se niega con «didn\'t».', '«Doesn\'t» es presente; ayer es «didn\'t».'],
       ["I'm sorry, I ___ your name.", "didn't hear", "didn't heard", "don't heard", 'El pasado ya está en «didn\'t»: después va «hear».', '«Don\'t» es presente; en pasado es «didn\'t hear».'],
       ["She didn't ___ to the doctor.", 'go', 'went', 'to go', 'El pasado ya está en «didn\'t»: después va «go».', 'Después de «didn\'t» no va «to».'],
-      ['We ___ the movie, so we left.', "didn't like", "didn't liked", "weren't like", 'El pasado ya está en «didn\'t»: después va «like».', '«Weren\'t» es de «be»; «like» se niega con «didn\'t».'],
+      ['We ___ the movie, so we left.', "didn't like", "didn't liked", 'not liked', 'El pasado ya está en «didn\'t»: después va «like».', 'A «not» le falta «did», y después va «like».'],
       ['They ___ me about the meeting.', "didn't tell", "didn't told", 'no told', 'El pasado ya está en «didn\'t»: después va «tell».', '«No» no niega un verbo: va «didn\'t tell».'],
     ],
     f: [
@@ -304,7 +304,7 @@ export const MAS_A2 = {
     h: [
       ['This is the ___ room in the house.', 'biggest', 'bigest', 'most big', 'Se dobla la «g»: «biggest».', '«Big» es corto: va con -est, «biggest».'],
       ['Luis is ___ student in the class.', 'the best', 'the better', 'best', '«Better» compara dos; «el mejor» es «the best».', 'Falta «the»: es «the best».'],
-      ['What is the ___ important word here?', 'most', 'more', 'much', '«More» compara dos; «la más» es «the most».', '«Much» es «mucho»; «la más» es «the most».'],
+      ['What is the ___ important word on this page?', 'most', 'more', 'much', '«More» compara dos; «la más» es «the most».', '«Much» es «mucho»; «la más» es «the most».'],
       ['January is ___ month of the year here.', 'the coldest', 'coldest', 'the most cold', 'Falta «the»: es «the coldest».', '«Cold» es corto: va con -est, «coldest».'],
       ['That was the ___ test of my life.', 'easiest', 'easyest', 'easier', 'La «y» cambia a «i»: «easiest».', '«Easier» compara dos; «el más fácil» es «the easiest».'],
       ['Who is the oldest person ___ your family?', 'in', 'of', 'from', 'Con un grupo, «de» no es «of»: va «in».', '«From» es de dónde vienes; con un grupo va «in».'],
@@ -325,7 +325,7 @@ export const MAS_A2 = {
     p: [
       ['Falta «am»: «I\'m late».', '«Me» no hace de sujeto: va «I\'m».'],
       ['Después de «for» el verbo lleva -ing.', 'Después de «for» no va «to»: va «calling».'],
-      ['«Because» da un motivo; la fórmula es «I\'m sorry, but…».', '«So» es «así que»; la fórmula es «I\'m sorry, but…».'],
+      ['«And» suma; para decir «pero» va «but».', '«So» es «así que»; la fórmula es «I\'m sorry, but…».'],
       ['Después de «for» el verbo lleva -ing: «being».', 'Después de «for» no va «am»: va «being».'],
       ['El tráfico es uno: «was», no «were».', 'Esta mañana ya pasó: «was».'],
     ],
@@ -336,7 +336,7 @@ export const MAS_A2 = {
       ["I'm sorry ___ the problems.", 'for', 'of', 'to', '«Perdón por» es «sorry for», no «sorry of».', '«To» va antes de un verbo; con una cosa va «for».'],
       ['Sorry, I ___ hear you. Can you repeat that?', "didn't", "wasn't", 'not', '«Wasn\'t» es de «be»; «hear» se niega con «didn\'t».', 'A «not» le falta «did»: «didn\'t hear».'],
       ["I'm sorry for ___ your birthday.", 'forgetting', 'forget', 'forgot', 'Después de «for» el verbo lleva -ing.', 'Después de «for» no va el pasado: va «forgetting».'],
-      ["Sorry, I'm late ___ the traffic.", 'because of', 'because', 'for', 'Antes de una cosa va «because of»; «because» pide una frase.', '«Por» de causa no es «for»: es «because of».'],
+      ["Sorry, I'm late ___ the traffic.", 'because of', 'because', 'of', 'Antes de una cosa va «because of»; «because» pide una frase.', 'Falta «because»: «por el tráfico» es «because of».'],
       ["It's my ___. I'm really sorry.", 'fault', 'guilt', 'mistakes', '«Guilt» es sentirse culpable; «mi culpa» es «my fault».', '«It\'s» habla de una sola cosa: «my fault».'],
     ],
     f: [
@@ -353,7 +353,7 @@ export const MAS_A2 = {
   'a2-13': {
     p: [
       ['«Tener que» no es «have that»: es «have to».', 'Falta «to»: «have to work».'],
-      ['Con «she», «have» cambia a «has».', '«Tiene que» no lleva «is»: es «has to».'],
+      ['Con «she», «have» cambia a «has».', '«Haves» no existe: con «she» va «has».'],
       ['Es gratis, así que no hace falta pagar: «don\'t have to».', 'Con «you» no va «has», y además es gratis: «don\'t have to».'],
       ['Después de «have to» el verbo va sin -ing.', 'Después de «have to» el verbo va sin «s».'],
       ['Después de «doesn\'t» no va «has»: va «have».', 'Después de «doesn\'t» el verbo va sin -ing.'],
@@ -510,7 +510,7 @@ export const MAS_A2 = {
     h: [
       ['___ to drink?', 'What would you like', 'What you would like', 'What do you would like', 'En la pregunta, «would» va antes de «you».', '«Would» pregunta solo, sin «do».'],
       ['Would you like ___ with us?', 'to come', 'come', 'coming', 'Falta «to»: «would you like to come».', 'Después de «would you like» va «to come», no -ing.'],
-      ['My wife ___ the fish, please.', 'would like', 'would likes', 'likes', 'Después de «would» el verbo va sin «s».', '«Likes» es «le gusta»; para pedir va «would like».'],
+      ['My wife ___ the fish, please.', 'would like', 'would likes', 'would to like', 'Después de «would» el verbo va sin «s».', 'Después de «would» no va «to»: va «would like».'],
       ['Would you like some cake? Yes, ___.', 'please', 'I like', 'I do', '«I like» es «me gusta»; para aceptar va «yes, please».', '«I do» contesta a «Do you…?»; aquí va «yes, please».'],
       ['I ___ like a room with two beds, please.', 'would', 'want', 'am', '«Want like» no va junto: para pedir es «would like».', '«I am like» no es «quisiera»: es «I would like».'],
       ['___ they like to sit outside?', 'Would', 'Are', 'Does', '«Are» no va con «like»: para ofrecer va «would».', '«Does» no va con «they»; para ofrecer va «would».'],
@@ -559,7 +559,7 @@ export const MAS_A2 = {
   'a2-20': {
     p: [
       ['La tarea va con «do»: «do my homework».', '«Does» es para he, she o it; con «I» va «do».'],
-      ['La comida se prepara con «make»: «make dinner».', 'Después de «can you» el verbo va sin «s».'],
+      ['La comida se prepara con «make»: «make a cake».', 'Después de «can you» el verbo va sin «s».'],
       ['«Mistake» va con «make»: «made a mistake».', '«Make» no lleva -ed: su pasado es «made».'],
       ['«Decision» va con «make», no con «do».', 'Después de «to» el verbo va sin «s».'],
       ['«Exercise» va con «do», no con «make».', '«Does» es para he, she o it; con «I» va «do».'],

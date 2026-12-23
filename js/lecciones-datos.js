@@ -297,7 +297,7 @@ export const LECCIONES = [
     [
       ['I love ___.', 'reading', 'read', 'the read', 'Después de «love»: verbo con -ing.'],
       ['She enjoys ___ for her friends.', 'cooking', 'to cook', 'cook', 'Después de «enjoy» siempre va -ing.'],
-      ['I like ___.', 'music', 'the music', 'musics', 'En general, sin «the»: «I like music».'],
+      ['I like ___: rock, salsa, everything.', 'music', 'the music', 'musics', 'En general, sin «the»: «I like music».'],
       ['We hate ___ in traffic.', 'sitting', 'sit', 'sits', 'Después de «hate»: verbo con -ing.'],
       ['They really enjoy ___ soccer.', 'playing', 'to play', 'play', 'Después de «enjoy» siempre va -ing.'],
     ],
@@ -494,7 +494,7 @@ export const LECCIONES = [
     [
       ['Sorry ___ late!', "I'm", 'I', 'me', '«Perdón por llegar tarde» = «Sorry I\'m late».'],
       ['Sorry for ___ so late.', 'calling', 'call', 'to call', 'Después de «for»: verbo con -ing.'],
-      ["I'm sorry, ___ I can't come tonight.", 'but', 'because', 'so', '«Lo siento, pero…» = «I\'m sorry, but…».'],
+      ["I'm sorry, ___ I can't come tonight.", 'but', 'and', 'so', '«Lo siento, pero…» = «I\'m sorry, but…».'],
       ['Sorry for ___ late.', 'being', 'be', 'am', 'Después de «for»: «being».'],
       ['The traffic ___ terrible this morning.', 'was', 'were', 'is being', '«The traffic» = it, en pasado: «was».'],
     ],
@@ -507,7 +507,7 @@ export const LECCIONES = [
     [['I have to work tomorrow.', 'Mañana tengo que trabajar.'], ['She has to wake up early.', 'Ella tiene que levantarse temprano.'], ["You don't have to pay.", 'No tienes que pagar.'], ['Do you have to wear a uniform?', '¿Tienes que usar uniforme?']],
     [
       ['I have ___ work tomorrow.', 'to', 'that', NADA, '«Tener que» = «have to», no «have that».'],
-      ['She ___ to wake up early.', 'has', 'have', 'is', 'Con «she»: «has to».'],
+      ['She ___ to wake up early.', 'has', 'have', 'haves', 'Con «she»: «has to».'],
       ["You ___ pay. It's free!", "don't have to", 'have to', 'has to', 'No es necesario: «don\'t have to».'],
       ['Do you have to ___ a uniform?', 'wear', 'wearing', 'wears', 'Después de «have to» el verbo va tal cual.'],
       ["My brother doesn't ___ to work on Sundays.", 'have', 'has', 'having', 'Después de «doesn\'t»: «have», sin «s».'],
@@ -605,7 +605,7 @@ export const LECCIONES = [
     [['I do my homework at night.', 'Hago la tarea en la noche.'], ['Can you make dinner tonight?', '¿Puedes hacer la cena hoy?'], ['I made a mistake.', 'Me equivoqué.'], ['We need to make a decision.', 'Tenemos que tomar una decisión.']],
     [
       ['I ___ my homework at night.', 'do', 'make', 'does', 'Tarea = «do homework».'],
-      ['Can you ___ dinner tonight?', 'make', 'do', 'makes', 'Preparar comida = «make dinner».'],
+      ['Can you ___ a cake for the party?', 'make', 'do', 'makes', 'Preparar comida = «make»: «make a cake».'],
       ['Yesterday I ___ a mistake.', 'made', 'did', 'maked', 'Equivocarse = «make a mistake»; pasado: «made».'],
       ['We need to ___ a decision.', 'make', 'do', 'makes', 'Tomar una decisión = «make a decision».'],
       ['I ___ exercise three times a week.', 'do', 'make', 'does', 'Hacer ejercicio = «do exercise».'],
