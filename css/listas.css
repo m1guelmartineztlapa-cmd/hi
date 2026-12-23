@@ -109,3 +109,8 @@ button.fila-lista:active { background: rgb(var(--velo) / 0.07); }
 .mapa-pie { margin: 12px 4px 0; }
 
 @media (prefers-reduced-motion: reduce) { .mas-opciones > summary::after, .tramo-ruta > summary::after { transition: none; } }
+
+/* ---------- Botones de escuchar: cargando (solo si tarda) y sonando ---------- */
+button[data-voz='sonando'] { color: color-mix(in srgb, var(--acento) 78%, var(--tinta)) !important; } /* las tarjetas y las palabras traen su propio color */
+[data-voz='cargando'] { animation: voz-llega 0.5s ease-in-out 0.15s infinite alternate; }
+@keyframes voz-llega { to { opacity: 0.4; } }

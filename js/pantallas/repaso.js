@@ -52,9 +52,13 @@ export function repaso(param) {
   return vista;
 }
 
+/** El audio de lo que toca y de lo que viene, listo antes de que lo pidas. */
+export const prepararRepaso = (items) => voz.preparar(items.map((it) => ({ texto: it.modelo, factor: it.tipo === 'error' ? 0 : 0.7 })));
+
 function pintarItem() {
   const it = r.items[r.i];
   const n = r.i;
+  prepararRepaso(r.items.slice(n, n + 6));
   r.intentos = 0;
   r.ayuda = false;
   r.acertado = false;

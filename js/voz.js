@@ -50,7 +50,7 @@ export function registrarMotor(nombre, motor) {
 }
 // Motor elegido en Perfil (por defecto, la voz de Edge desde la fase 1.4). Si no está disponible, la del sistema.
 /** Prepara el audio de las frases que la tutora repite (solo con la voz de Edge). */
-export const precargarFijas = (lista, idioma, seguir) => (motorActivo() === 'edge' ? edge.precargar(lista, { idioma, velocidad: velocidad(), seguir }) : Promise.resolve(0));
+export const precargarFijas = (lista, idioma, seguir) => (motorActivo() === 'edge' ? edge.precargar(lista, { idioma, velocidad: velocidadNormal(), seguir }) : Promise.resolve(0));
 /** Práctica sin hablar: con esto puesto NADA suena (ni frases, ni saludos, ni la voz de respaldo); el texto sale igual. */
 let muda = false;
 export const estaMuda = () => muda;
@@ -71,7 +71,7 @@ export function alUsarRespaldo(fn) {
 }
 
 registrarMotor('edge', {
-  sintetizar: (frase, idioma) => edge.sintetizar(frase, { velocidad: velocidad(), idioma }),
+  sintetizar: (frase, idioma, guardar) => edge.sintetizar(frase, { velocidad: velocidad(), idioma, guardar }),
   disponible: () => !!edge.urlWorker(),
   aviso: (e) => edge.avisoRespaldo(e),
   velocidadPropia: true, // la velocidad la pone Edge (suena más natural que acelerar el audio)
@@ -83,12 +83,11 @@ registrarMotor('google', {
   aviso: (e) => google.avisoRespaldo(e),
 });
 
-/** Curva de volumen (0..1 cada 40 ms) de un audio, para mover los labios al ritmo real de la voz. */
-async function curvaVolumen(blob) {
+/** Curva de volumen (0..1 cada 40 ms) de un audio, para mover los labios al ritmo real de la voz, y en qué segundo se calla. */
+async function curvaVolumen(buf) {
   try {
     const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!AC) return null;
-    const buf = await blob.arrayBuffer();
     const ctx = new AC(1, 16000, 16000);
     const audio = await new Promise((ok, mal) => {
       const p = ctx.decodeAudioData(buf, ok, mal);
@@ -106,10 +105,42 @@ async function curvaVolumen(blob) {
       curva.push(rms);
       if (rms > max) max = rms;
     }
-    return curva.map((x) => Math.min(1, x / (max * 0.8)));
+    let ultimo = curva.length - 1;
+    while (ultimo > 0 && curva[ultimo] < max * 0.03) ultimo--;
+    return { curva: curva.map((x) => Math.min(1, x / (max * 0.8))), fin: (ultimo + 1) * 0.04 };
   } catch {
     return null;
   }
+}
+
+// Edge rellena el final de cada audio con silencio (hasta 1 s en las frases cortas): entre frase y frase sonaba cortado.
+// Se deja solo la pausa natural. Su MP3 va a 48 kbit/s fijos: cada tramo de 144 bytes son 24 ms y se puede cortar ahí.
+const PAUSA = 0.24;
+const TRAMO = 144;
+function sinSilencio(buf, fin) {
+  const b = new Uint8Array(buf);
+  for (let i = 0; i < 4; i++) if (b[i * TRAMO] !== 0xff || (b[i * TRAMO + 1] & 0xe0) !== 0xe0) return null; // no es ese formato: se deja como vino
+  const largo = Math.ceil((fin + PAUSA) / 0.024) * TRAMO;
+  return largo < b.length - TRAMO * 4 ? b.subarray(0, largo) : null;
+}
+
+const piezas = new WeakMap(); // audio → listo para sonar (se analiza una sola vez)
+function analizar(blob) {
+  if (!piezas.has(blob))
+    piezas.set(
+      blob,
+      (async () => {
+        const buf = await blob.arrayBuffer();
+        const v = await curvaVolumen(buf.slice(0)); // la copia: descodificar se queda con el original
+        const u = v && blob.palabras && blob.palabras.at(-1);
+        const corto = v && sinSilencio(buf, Math.max(v.fin, u ? (u.t + u.d) / 1000 : 0));
+        const listo = corto ? new Blob([corto], { type: 'audio/mpeg' }) : blob;
+        if (corto) listo.palabras = blob.palabras;
+        return { blob: listo, curva: v && (corto ? v.curva.slice(0, Math.ceil((corto.length / TRAMO) * 0.6)) : v.curva) };
+      })().catch(() => ({ blob, curva: null }))
+    );
+  // El análisis tarda milisegundos. Si el teléfono se atasca, la voz no lo espera: suena sin él.
+  return Promise.race([piezas.get(blob), new Promise((ok) => setTimeout(() => ok({ blob, curva: null }), 250))]);
 }
 const PREFERIDAS = /(enhanced|mejorada|premium|natural|neural)/i;
 const BUENAS_APPLE = /^(ava|zoe|samantha|allison|susan|evan|nathan|tom)\b/i;
@@ -155,7 +186,8 @@ function elegirVoz() {
 
 // Fase 1.7: «oír despacio» una palabra cambia la velocidad solo mientras dura esa cola.
 let velocidadTemporal = null;
-const velocidad = () => velocidadTemporal || Number(db().ajustes.velocidad) || 1;
+const velocidadNormal = () => Number(db().ajustes.velocidad) || 1;
+const velocidad = () => velocidadTemporal || velocidadNormal();
 
 /** Fase 2B: voz del teléfono en español para las frases en español (es-MX, luego es-US, luego cualquier es-*). */
 export function vozEspanol() {
@@ -236,7 +268,7 @@ let colaActual = null;
  * onFraseFin(indice) al terminarla: la burbuja revela el texto al ritmo de la voz.
  */
 export class Cola {
-  constructor({ onInicio, onFin, onBloqueada, onNivel, onFrase, onFraseFin } = {}) {
+  constructor({ onInicio, onFin, onBloqueada, onNivel, onFrase, onFraseFin, guardar = false } = {}) {
     if (colaActual) colaActual.callar();
     colaActual = this;
     this.pendientes = [];
@@ -247,6 +279,7 @@ export class Cola {
     this.terminada = false;
     this.cb = { onInicio, onFin, onBloqueada, onNivel, onFrase, onFraseFin };
     this.indice = 0;
+    this.guardar = guardar; // frase conocida (repaso, lecciones, palabras): su audio se queda en el teléfono
     this.motor = muda ? 'muda' : motorActivo();
     this.audios = new Map(); // frase → promesa de {blob, curva} (se fabrican en paralelo mientras suena la anterior)
   }
@@ -257,8 +290,14 @@ export class Cola {
     if (idioma === 'es') (this.idiomas = this.idiomas || new Map()).set(frase, 'es');
     this.todas.push(frase);
     this.pendientes.push(frase);
-    if (this.motor !== 'sistema' && this.motor !== 'muda') this._fabricar(frase);
+    this._adelantar();
     if (!this.hablando) this._siguiente();
+  }
+
+  /** Pide las tres frases que vienen, no el texto entero: con diez a la vez el servicio las devuelve todas tarde. */
+  _adelantar() {
+    if (this.motor === 'sistema' || this.motor === 'muda') return;
+    for (const f of this.pendientes.slice(0, 3)) this._fabricar(f);
   }
 
   cerrar() {
@@ -278,6 +317,7 @@ export class Cola {
       if (this.cerrada) this._fin();
       return;
     }
+    this._adelantar();
     const idx = this.indice++;
     if (this.motor === 'muda') return this._enSilencio(idx);
     if (this.motor !== 'sistema') {
@@ -385,8 +425,8 @@ export class Cola {
     const t0 = performance.now();
     const idioma = this._idioma(frase);
     const p = Promise.resolve()
-      .then(() => m.sintetizar(frase, idioma))
-      .then(async (blob) => ({ blob, curva: await curvaVolumen(blob), ms: Math.round(performance.now() - t0) }));
+      .then(() => m.sintetizar(frase, idioma, this.guardar))
+      .then(async (blob) => ({ ...(await analizar(blob)), ms: Math.round(performance.now() - t0) }));
     p.catch(() => {});
     this.audios.set(frase, p);
   }
@@ -510,9 +550,40 @@ export class Cola {
   }
 }
 
+/** El botón de escuchar que se acaba de tocar (si `hablar` se llamó desde un toque). */
+function botonTocado() {
+  const e = window.event;
+  return e && e.type === 'click' && e.target && e.target.closest ? e.target.closest('.btn-oir, .btn-mini, .btn-escuchar, .pal-pron, #sil-oir') : null;
+}
+/** El botón enseña que está cargando y que está sonando (data-voz, ver listas.css). */
+function conBoton(boton, cb) {
+  const poner = (v) => (v ? (boton.dataset.voz = v) : delete boton.dataset.voz);
+  poner('cargando');
+  return { ...cb, onInicio: (i) => (poner('sonando'), cb.onInicio && cb.onInicio(i)), onFin: () => (poner(''), cb.onFin && cb.onFin()) };
+}
+
+const entre = (factor) => Math.max(0.5, Math.min(1, factor));
+/**
+ * Prepara en segundo plano lo que esta pantalla te puede decir: al tocar, el audio ya está en el teléfono.
+ * textos: cadenas o {texto, factor} (factor = el de hablarDespacio). Solo con la voz de Edge; en silencio no hace nada.
+ */
+export function preparar(textos, { factor = 0, idiomaDe = null } = {}) {
+  if (muda || motorActivo() !== 'edge') return;
+  const lista = [];
+  for (const x of [].concat(textos)) {
+    const { texto, factor: f = factor } = typeof x === 'string' ? { texto: x } : x || {};
+    if (typeof texto !== 'string') continue; // un dato a medias no debe tumbar la pantalla por algo que es opcional
+    for (const frase of frases(texto)) lista.push({ texto: frase, velocidad: f ? entre(f) : velocidadNormal(), idioma: idiomaDe ? idiomaDe(frase) : 'en' });
+  }
+  if (lista.length) edge.preparar(lista, analizar);
+}
+
 /** Dice un texto entero (dividido en frases). Fase 2B: con idiomaDe, cada frase va con su idioma. */
 export function hablar(texto, cb = {}, idiomaDe = null) {
-  const c = new Cola(cb);
+  callar(); // antes de encender el botón: si es el mismo, la frase anterior lo apagaría al callarse
+  const boton = botonTocado();
+  if (boton) desbloquear(false); // dentro del toque: sin esto, tras recargar la app el iPhone podía negarse a sonar
+  const c = new Cola({ guardar: true, ...(boton ? conBoton(boton, cb) : cb) });
   for (const f of frases(texto)) c.agregar(f, idiomaDe ? idiomaDe(f) : 'en');
   c.cerrar();
   return c;
@@ -521,11 +592,12 @@ export function hablar(texto, cb = {}, idiomaDe = null) {
 /** Fase 1.7: dice un texto más despacio (por defecto al 70 %), p. ej. una palabra para practicarla. */
 export function hablarDespacio(texto, factor = 0.7, cb = {}) {
   callar();
-  velocidadTemporal = Math.max(0.5, Math.min(1, factor));
+  velocidadTemporal = entre(factor);
   const fin = cb.onFin;
   return hablar(texto, { ...cb, onFin: () => ((velocidadTemporal = null), fin && fin()) });
 }
 
+export const analizarDePrueba = (b) => analizar(b);
 /** Solo para las pruebas automáticas: el <audio> único (para medir el avance del texto). */
 export const reproductorDePrueba = () => reproductor;
 

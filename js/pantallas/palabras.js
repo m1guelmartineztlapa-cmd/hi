@@ -32,6 +32,7 @@ export function palabras() {
   const cuerpo = h('div', { id: 'lista-palabras-caja' });
   const pintar = () => {
     const vis = lista.filter((v) => filtro === 'todas' || estadoPalabra(v) === filtro);
+    voz.preparar(vis.slice(0, 12).map((v) => v.en), { factor: 0.85 }); // las que se ven al abrir
     cuerpo.replaceChildren(
       h(
         'div',

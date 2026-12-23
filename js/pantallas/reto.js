@@ -212,6 +212,7 @@ async function pedirMejora() {
   if (!yo.viva) return;
   yo.mejora = m;
   registrarVocabulario(m.vocabulario);
+  voz.preparar(m.version_mejorada);
   actualizarSesion(yo.sesion, { reto: { ...yo.sesion.reto, version: m.version_mejorada, correcciones: m.correcciones.length } });
   ui.resultadoDila = h('div', { class: 'resultado-dila', id: 'resultado-dila' });
   ui.botonDila = h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'dila-reto', onclick: dila }, icono('mic'), ' Dila tú');

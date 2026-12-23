@@ -81,6 +81,21 @@ function marcarBarra() {
   ui.titulo.textContent = `${p + 1}/4 · ${NOMBRE_PASO[p]}`;
 }
 
+/** Los audios de este paso y del siguiente, listos antes de que toquen. */
+function prepararVoz() {
+  const { l, av } = x;
+  const huecos = l.huecos.slice(av.hueco, av.hueco + 6).map((hu) => lec.rellenar(hu.t, hu.opciones[0]));
+  if (av.paso === 0) voz.preparar([...l.frases.slice(0, 2).map((f) => f.en), ...l.frases.slice(0, 3).map((f) => ({ texto: f.en, factor: 0.85 }))]);
+  else if (av.paso === 1) voz.preparar([...l.frases.slice(av.frase, av.frase + 4).map((f) => ({ texto: f.en, factor: 0.85 })), ...l.frases.slice(av.frase, av.frase + 1).map((f) => f.en), ...(av.frase >= l.frases.length - 2 ? huecos.slice(0, 2) : [])]);
+  else if (av.paso === 2) {
+    voz.preparar(huecos);
+    if (av.hueco >= l.huecos.length - 2 && !(av.turnos && av.turnos.length)) {
+      const ini = lec.inicioCharla(l, x.tutora); // lo primero que te dirá la tutora en la mini charla
+      voz.preparar(textoTutora(ini.en, ini.es), { idiomaDe });
+    }
+  }
+}
+
 function pintarPaso() {
   marcarBarra();
   [pasoExplicacion, pasoFrases, pasoHuecos, pasoCharla][x.av.paso]();
@@ -108,6 +123,7 @@ function guardarTiempo(alTerminar = false) { // al terminar se guarda siempre, a
 // ---------- Paso 1: explicación ----------
 function pasoExplicacion() {
   const l = x.l;
+  prepararVoz();
   let enIngles = x.n >= 3; // peldaños 3-5: en inglés sencillo
   const texto = h('p', { class: 'explicacion', id: 'explicacion' });
   const boton = h('button', { type: 'button', class: 'btn-mini', id: 'cambiar-idioma-explicacion' });
@@ -146,6 +162,7 @@ function pasoFrases() {
   const l = x.l;
   const i = x.av.frase;
   if (i >= l.frases.length) return avanzarPaso();
+  prepararVoz();
   const f = l.frases[i];
   let intentos = 0;
   const resultado = h('div', { class: 'resultado-dila', id: 'resultado-frase' });
@@ -205,6 +222,7 @@ function pasoHuecos() {
   const l = x.l;
   const i = x.av.hueco;
   if (i >= l.huecos.length) return avanzarPaso();
+  prepararVoz();
   const hu = l.huecos[i];
   const buena = hu.opciones[0];
   const opciones = lec.barajar(hu.opciones, `${l.id}-${i}`);
@@ -317,9 +335,9 @@ function revisarFin() {
   ui.fin.replaceChildren(fin ? h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'terminar-leccion', onclick: avanzarPaso }, 'Terminar la lección') : '');
 }
 
+const textoTutora = (en, es) => peldano.procesar(en, es || '', x.n).texto || en;
 function decirTutora(en, es) {
-  const p = peldano.procesar(en, es || '', x.n);
-  voz.hablar(p.texto || en, {}, idiomaDe);
+  voz.hablar(textoTutora(en, es), {}, idiomaDe);
 }
 
 function burbujaTutora(en, es) {
@@ -349,6 +367,7 @@ function burbujaMia(texto) {
 
 function tarjetaCorreccion(c) {
   const partes = peldano.partesCorreccion(x.n, c);
+  voz.preparar(c.modelo);
   const t = h(
     'div',
     { class: 'quickfix correccion-leccion' },
@@ -409,7 +428,7 @@ async function enviar(texto, hablado) {
   burbujaTutora(procesado.texto || en, es);
   voz.callar();
   const decir = c ? `${peldano.partesCorreccion(yo.n, c).dilo.map((p) => p.t).join(' ')} ${procesado.texto || en}` : procesado.texto || en;
-  voz.hablar(decir, {}, idiomaDe);
+  voz.hablar(decir, { guardar: false }, idiomaDe);
   guardarTiempo();
   revisarFin();
 }

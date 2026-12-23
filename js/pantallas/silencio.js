@@ -163,6 +163,7 @@ function seguir() {
   const e = x.ses.siguiente(llevo());
   if (!e) return final();
   x.ejercicio = e;
+  if (conAudio()) voz.preparar([e, ...x.ses.foco.slice(0, 3)].map((s) => s.completa || s.en)); // el que contestas y los que vienen
   const pinta = { hueco, frase, error: frase, vocab, dictado, lectura, escribe }[e.tipo];
   x.cuerpo.replaceChildren(...pinta(e).filter(Boolean));
   x.cuerpo.dataset.tipo = e.tipo;
@@ -357,6 +358,7 @@ function lectura(e) {
     x.cuerpo.dataset.tipo = 'pregunta';
     window.scrollTo(0, 0);
   };
+  if (conAudio()) voz.preparar(l.texto.replace(/\s+/g, ' '));
   return [
     h('p', { class: 'sil-etiqueta' }, l.tuya ? 'Escrita para ti hoy' : 'Lectura'),
     h('h2', { class: 'sil-titulo', lang: 'en' }, l.titulo),

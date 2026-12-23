@@ -429,6 +429,8 @@ function temaDatos() {
         onclick: async () => {
           if (!confirm('¿Borrar todos tus datos de este teléfono? No se puede deshacer. Guarda un respaldo antes si lo quieres conservar.')) return;
           await borrarCopias();
+          await edge.vaciarCajon();
+          edge.vaciarRecientes();
           borrarTodo();
           ir('#/bienvenida');
         },

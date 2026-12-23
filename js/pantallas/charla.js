@@ -1376,6 +1376,7 @@ function completarBurbujaEva(burbuja, escuchar, r, cola) {
   const decir = () => {
     escuchar.hidden = true;
     voz.hablar(r.respuesta_en, {
+      guardar: false, // improvisado: no se va a repetir otro día
       onInicio: () => ui && ui.avatar.estado('hablando'),
       onFin: () => ui && s && !s.grabando && ui.avatar.estado('reposo'),
       onBloqueada: () => {
@@ -1408,6 +1409,7 @@ function reaccionar(r, celebrar) {
 
 /** Tarjeta de la frase del día (nueva) o de la que toca repasar. */
 function tarjetaFrase(f, tipo) {
+  voz.preparar(f.ejemplo || f.en);
   return h(
     'div',
     { class: 'frase-dia', dataset: { en: String(f.en).toLowerCase() } },

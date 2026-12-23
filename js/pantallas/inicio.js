@@ -13,6 +13,8 @@ import { estadoHoy } from '../rutina.js';
 import { escenario } from '../datos.js';
 import { carrusel, entrarDeLado } from '../movimiento.js';
 import { fraseInicio } from '../anfitriona.js';
+import { pendientes } from '../repaso.js';
+import { prepararRepaso } from './repaso.js';
 
 function saludo() {
   const hora = new Date().getHours();
@@ -21,6 +23,7 @@ function saludo() {
 
 export function inicio() {
   const nombre = apodo();
+  setTimeout(() => prepararRepaso(pendientes().slice(0, 6)), 1500); // el repaso de hoy suena al primer toque
   return h(
     'section',
     { class: 'pantalla inicio' },

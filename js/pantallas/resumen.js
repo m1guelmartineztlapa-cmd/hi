@@ -170,6 +170,7 @@ export function mejorDicho(res) {
 
 function seccionMejorDicho(lista) {
   if (!lista.length) return null;
+  voz.preparar(lista.map((m) => m.natural));
   return h(
     'div',
     { class: 'tarjeta mejor-dicho', id: 'mejor-dicho' },
