@@ -18,7 +18,7 @@ export function lista() {
   const css = [...leer('index.html').matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
   const zuri = readdirSync(join(RAIZ, 'modelos/zuri')).filter((f) => f.endsWith('.webp')).map((f) => `modelos/zuri/${f}`);
   // Las pruebas de nivel se cargan solo al abrirlas, pero se guardan en el teléfono: funcionan sin internet.
-  const sueltos = ['js/pantallas/ubicacion.js', 'js/pantallas/examen.js'].flatMap((f) => [f, ...modulosDeArranque(f)]);
+  const sueltos = ['js/pantallas/ubicacion.js', 'js/pantallas/examen.js', 'js/pantallas/semana.js'].flatMap((f) => [f, ...modulosDeArranque(f)]);
   const modulos = [...new Set([...modulosDeArranque(), ...sueltos])].filter((f) => f !== 'js/app.js').sort();
   return ['./', 'index.html', 'manifest.webmanifest', 'js/tema.js', 'js/app.js', ...modulos, ...css, 'modelos/zuri.webp', 'modelos/eva.webp', ...zuri, 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 }

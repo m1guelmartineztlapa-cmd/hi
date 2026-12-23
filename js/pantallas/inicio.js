@@ -11,6 +11,7 @@ import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js'
 import { icono, macizo } from '../iconos.js';
 import { estadoHoy } from '../rutina.js';
 import { foco } from '../alumno.js';
+import { tocaSemana } from '../semana.js';
 import { comprobado, ofrecerUbicacion, posponerUbicacion, estadoExamen, pruebas } from '../nivel.js';
 import { escenario } from '../datos.js';
 import { carrusel, entrarDeLado } from '../movimiento.js';
@@ -46,6 +47,7 @@ function avisoNivel() {
   const examen = { titulo: `Examen de ${e.nivel}`, alTocar: () => ir('#/examen') };
   if (e.estado === 'hablado') return avisoFino({ ...examen, id: 'aviso-examen', detalle: `Te falta hablar. Hasta el ${fechaLarga(e.vence)}.`, boton: 'Terminar' });
   if (e.estado === 'amedias') return avisoFino({ ...examen, id: 'aviso-examen', detalle: 'Lo tienes a medias.', boton: 'Seguir' });
+  if (tocaSemana()) return avisoFino({ id: 'aviso-semana', titulo: 'Tu semana', detalle: 'Qué avanzó y qué sigue.', boton: 'Ver', alTocar: () => ir('#/semana') });
   if (ofrecerUbicacion()) return avisoFino({ id: 'aviso-ubicacion', titulo: `${db().perfil.nivel || 'A1'}, sin comprobar`, detalle: pruebas().aMedias ? 'Tienes la prueba a medias.' : '10 minutos para saber tu nivel.', boton: pruebas().aMedias ? 'Seguir' : 'Empezar', alTocar: () => ir('#/ubicacion'), alPosponer: posponerUbicacion });
   if (e.estado === 'abierto' && !(pruebas().pospuesta > hoyLocal())) return avisoFino({ ...examen, id: 'aviso-examen', detalle: 'Ya está abierto: unos 12 minutos.', boton: 'Empezar', alPosponer: posponerUbicacion });
   return null;

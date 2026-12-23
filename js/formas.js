@@ -82,7 +82,7 @@ export function textoFormas() {
   const m = mejorForma();
   if (!m) return `Recuerdas parecido armando con fichas que escribiendo: ${numeros}. Sigo alternando las dos.`;
   const [g, p] = m === 'fichas' ? [a, b] : [b, a];
-  return `Recuerdas más ${NOMBRE_FORMA[m]}: ${pct(g)} % frente a ${pct(p)} % (${numeros}). Por eso sale en 6 de cada 10.`;
+  return `Recuerdas más ${NOMBRE_FORMA[m]}: ${pct(g)}\u00a0% frente a ${pct(p)}\u00a0% (${numeros}). Por eso sale en 6 de cada 10.`;
 }
 export function textoExplica() {
   const xs = Object.entries(datos().explica).filter(([, x]) => x.total);

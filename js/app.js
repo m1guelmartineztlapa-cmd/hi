@@ -47,6 +47,7 @@ const RUTAS = {
   resumen: { pinta: resumen, listo: true },
   ubicacion: { pinta: alAbrir(() => import('./pantallas/ubicacion.js'), (m) => m.ubicacion()), listo: true }, // fase 7B
   examen: { pinta: alAbrir(() => import('./pantallas/examen.js'), (m) => ((salirDelExamen = m.salirDelExamen), m.examen())), listo: true },
+  semana: { pinta: alAbrir(() => import('./pantallas/semana.js'), (m) => m.semana()), pestana: 'progreso', listo: true }, // fase 7B: los lunes
   silencio: { pinta: (tema) => silencio(tema), listo: true }, // práctica sin hablar
   perfil: { pinta: (sub) => perfil(sub), pestana: 'perfil', listo: true },
   reto: { pinta: reto, listo: true }, // fase 1.7

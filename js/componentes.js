@@ -108,15 +108,15 @@ export function fechaLarga(f) {
   return `${DIAS_SEM[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`;
 }
 
-/** Los últimos 7 días, hoy al final: llena la ficha del día que cumpliste tu meta. */
-export function tiraDias() {
+/** Siete días hasta `ultimo` (hoy si no se dice): llena la ficha del día que cumpliste tu meta. */
+export function tiraDias(ultimo = hoyLocal()) {
   const diario = db().diario || {};
   const hoy = hoyLocal();
   return h(
     'ol',
     { class: 'tira-dias', id: 'tira-dias' },
     Array.from({ length: 7 }, (_, i) => {
-      const f = sumarDias(hoy, i - 6);
+      const f = sumarDias(ultimo, i - 6);
       const reg = diario[f];
       const ok = cumplida(reg);
       const min = Math.floor(((reg && reg.segundos) || 0) / 60);

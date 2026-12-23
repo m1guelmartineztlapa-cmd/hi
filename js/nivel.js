@@ -25,7 +25,7 @@ export const nivelActual = () => RUTA[nivelNum() - 1];
 export function pruebas() {
   const d = db();
   const p = (d.pruebas = d.pruebas && typeof d.pruebas === 'object' ? d.pruebas : {});
-  for (const [k, v] of Object.entries({ comprobado: null, vistas: {}, lecturas: [], habladas: [], ubicacion: null, pospuesta: null, examenes: [], curso: null, aMedias: null })) if (p[k] === undefined) p[k] = v;
+  for (const [k, v] of Object.entries({ comprobado: null, vistas: {}, lecturas: [], habladas: [], ubicacion: null, pospuesta: null, examenes: [], curso: null, aMedias: null, semanaVista: null })) if (p[k] === undefined) p[k] = v;
   return p;
 }
 export const comprobado = () => pruebas().comprobado;
