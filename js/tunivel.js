@@ -94,7 +94,8 @@ export function queFalta(pel, barras = []) {
 /** Lo que falta para el examen y su botón, o la prueba de ubicación si aún no la haces. */
 function tarjetaExamen() {
   const e = estadoExamen();
-  const linea = (id, texto, van, hacen) => h('li', { id, dataset: { van, hacen } }, h('span', {}, h('strong', {}, `${van} de ${hacen}`), ` ${texto}`), segmentos(Math.min(1, van / hacen), 10));
+  // Puedes dominar más de las que pide el examen: «20 de 16» no se entiende, así que se queda en «16 de 16».
+  const linea = (id, texto, van, hacen) => h('li', { id, dataset: { van, hacen } }, h('span', {}, h('strong', {}, `${Math.min(van, hacen)} de ${hacen}`), ` ${texto}`), segmentos(Math.min(1, van / hacen), 10));
   const cuentas = h('ul', { class: 'pr-falta', id: 'tn-examen' }, linea('tn-dominadas', `estructuras de ${e.nivel} dominadas`, e.dominadas, e.hacenDom), linea('tn-usadas', 'usadas bien al hablar', e.usadas, e.hacenUsa));
   const faltan = [Math.max(0, e.hacenDom - e.dominadas), Math.max(0, e.hacenUsa - e.usadas)];
   const TEXTO = {

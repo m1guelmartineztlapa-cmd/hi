@@ -29,4 +29,6 @@
 .esc-palabras .btn-mini { min-height: 44px; font-size: 15px; font-weight: 400; }
 .esc-palabras .btn-mini:disabled { opacity: 1; }
 .pantalla.escucha .sil-tarjeta .fila { margin-top: 14px; }
+/* Dictado: la palabra que se te escapó. Subrayada además del color, para no depender solo de él. */
+.esc-escapada { background: none; color: var(--mal-t); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) { [data-estado='cargando'] .esc-boton { animation: none; } .esc-boton { transition: none; } }
