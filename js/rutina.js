@@ -24,7 +24,7 @@ function ultimaFluidez(sesiones) {
  * @param nPendientes repasos que tocan hoy (al empezar el día)
  * @param conFoco qué toca con el foco del día: 'leccion' (o true), 'practica' (en silencio, si la lección ya está hecha)
  *   o false. Ocupa ≈ 30 % de la meta, de 2 a 6 min (25 % si además hay repaso). Fase 7B: ya no compite con el repaso.
- * @param conEscucha fase 8C: 3 minutos de la charla son para «Escucha». Con la meta de 5, ese día la escucha ocupa su sitio.
+ * @param conEscucha fase 8C: hoy también toca «Escucha» (3 min). Quién le hace sitio está en `sitioParaEscucha`.
  */
 export function reparto(meta, nPendientes, fluidez, conFoco = false, conEscucha = false) {
   let repaso = nPendientes ? Math.min(5, Math.max(2, Math.ceil(nPendientes * 0.6))) : 0;
@@ -39,15 +39,32 @@ export function reparto(meta, nPendientes, fluidez, conFoco = false, conEscucha 
     else reto--;
     charla = meta - repaso - clase - reto;
   }
-  const oye = conEscucha ? Math.min(3, charla) : 0;
-  charla -= oye;
+  let oye = 0;
+  if (conEscucha) ({ repaso, clase, charla, reto, oye } = sitioParaEscucha({ repaso, clase, charla, reto }, meta));
   return [
-    (repaso || !clase) && { id: 'repaso', titulo: 'Errores y palabras', minutos: repaso },
+    (repaso || !conFoco) && { id: 'repaso', titulo: 'Errores y palabras', minutos: repaso },
     clase && (conFoco === 'practica' ? { id: 'practica', titulo: 'Practica el foco de hoy', minutos: clase } : { id: 'leccion', titulo: 'Lección del día', minutos: clase }),
     oye && { id: 'escucha', titulo: 'Escucha', minutos: oye },
-    (charla || !oye) && { id: 'charla', titulo: 'Charla', minutos: charla },
-    { id: 'reto', titulo: 'Pronunciación y fluidez', minutos: reto },
+    { id: 'charla', titulo: 'Charla', minutos: charla },
+    reto && { id: 'reto', titulo: 'Pronunciación y fluidez', minutos: reto },
   ].filter(Boolean);
+}
+
+const ESCUCHA_MIN = 3;
+const CHARLA_MIN = 5;
+/**
+ * Fase 8C: de dónde salen los minutos de «Escucha», sin que ese día te quedes sin hablar.
+ * Meta de 15 o más: de uno en uno, del paso más largo (en empate, la charla la última). La charla no baja de 5 ni los demás de 2.
+ * Meta más corta (escucha cada 3 días): va en lugar de la lección y, si no llega a 3 minutos, también del reto. La charla no se toca.
+ */
+function sitioParaEscucha(m, meta) {
+  if (meta < 15) {
+    const delReto = Math.min(m.reto, Math.max(0, ESCUCHA_MIN - m.clase));
+    return { ...m, clase: 0, reto: m.reto - delReto, oye: m.clase + delReto };
+  }
+  const suelo = { clase: 2, reto: 2, repaso: 2, charla: Math.min(CHARLA_MIN, m.charla) };
+  for (let n = 0; n < ESCUCHA_MIN; n++) m[Object.keys(suelo).filter((k) => m[k] > suelo[k]).reduce((a, b) => (m[b] > m[a] ? b : a))]--;
+  return { ...m, oye: ESCUCHA_MIN };
 }
 
 // Fase 8C: «Escucha» (escucha.js, que se carga al abrirla).
@@ -121,7 +138,7 @@ export function estadoHoy(hoy = hoyLocal()) {
       continue;
     }
     let paso = pasoDe(s);
-    if (!hay(paso) && paso !== 'repaso') paso = hay('charla') ? 'charla' : 'escucha'; // sin paso de lección o de escucha hoy, cuenta como charla
+    if (!hay(paso) && paso !== 'repaso') paso = 'charla'; // sin paso de lección, de escucha o de reto hoy, cuenta como charla
     seg[paso] += s.segundos || 0;
     if (s.repaso && s.repaso.completo) rondaCompleta = true;
     if (s.leccion && s.leccion.completa) leccionCompleta = true;
