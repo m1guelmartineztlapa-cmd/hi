@@ -7,7 +7,7 @@
 //   agenda: { 'a2-04': {paso, mal, vuelve, metas} }, // cuándo vuelve cada estructura y qué metas ya salieron
 //   tiradas: {id: fecha},                       // estructuras cuya última lección no pasó los filtros: esperan unos días
 //   malas: [frase], conv: ['viajar'], mia: '',  // lo que quitaste con «Esta está mal» y lo que quieres dominar
-//   clase: {fecha, tipo, previa},               // qué tocó el último día: 'nueva', 'repaso' o 'practica'
+//   clase: {fecha, tipo, previa: {fecha, tipo}}, // qué tocó el último día y el anterior: 'nueva', 'repaso' o 'practica'
 // }
 import { db, guardar } from './store.js';
 import { sumarDias } from './racha.js';
@@ -41,7 +41,10 @@ export const queVuelven = (hoy) => Object.entries(taller().agenda).filter(([id, 
  */
 export function tocaHoy(foco, hoy) {
   const t = taller();
-  const antes = t.clase && (t.clase.fecha === hoy ? t.clase.previa : t.clase.tipo);
+  const c = t.clase && (t.clase.fecha === hoy ? t.clase.previa : t.clase);
+  // Una lección que tocaba y no hiciste no cuenta: vuelve a tocar.
+  const hiciste = (f) => t.hechas.some((x) => x.fecha === f) || Object.values((db().lecciones || {}).hechas || {}).some((x) => x.fecha === f);
+  const antes = c && (c.tipo === 'practica' || hiciste(c.fecha)) ? c.tipo : null;
   const van = listas(hoy);
   const de = (id) => van.find((l) => l.tema === id);
   const vuelven = queVuelven(hoy);
@@ -54,7 +57,8 @@ export function tocaHoy(foco, hoy) {
 }
 export function apuntarClase(tipo, hoy) {
   const t = taller();
-  t.clase = { fecha: hoy, tipo, previa: t.clase ? (t.clase.fecha === hoy ? t.clase.previa : t.clase.tipo) : null };
+  const { fecha, tipo: antes, previa } = t.clase || {};
+  t.clase = { fecha: hoy, tipo, previa: fecha === hoy ? previa : fecha ? { fecha, tipo: antes } : null };
 }
 
 /** Terminaste una lección de esta estructura: con menos del 70 % vuelve mañana; con más, a los 3, 10 y 30 días. */

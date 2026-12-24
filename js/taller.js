@@ -162,7 +162,8 @@ export function filtro1(r, enc) {
     : null;
   if (mal) return { leccion: null, fuera: [{ tipo: 'dialogo', motivo: mal }] };
 
-  const preguntas = (r.preguntas || []).map((x) => {
+  const filas = (xs) => (Array.isArray(xs) ? xs.filter((x) => x && typeof x === 'object') : []);
+  const preguntas = filas(r.preguntas).map((x) => {
     const q = texto(x.q);
     const op = [x.buena, x.mal1, x.mal2].map((y) => texto(y));
     if (!/\?$/.test(q) || op.some((y) => !y || cuantas(y) > 14) || new Set(op.map(plana)).size < 3) return no('pregunta', 'mal escrita', x);
@@ -182,12 +183,12 @@ export function filtro1(r, enc) {
     usadas.push(plana(en));
     return true;
   };
-  const frases = (r.frases || []).map((x) => {
+  const frases = filas(r.frases).map((x) => {
     const [en, es] = [ingles(x.en), texto(x.es)];
     if (!es || cuantas(es) > 18 || otroIdioma(es)) return no('frase', 'español raro', x);
     return comun('frase', en, x, 15) && { en, es };
   }).filter(Boolean);
-  const huecos = (r.huecos || []).map((x) => {
+  const huecos = filas(r.huecos).map((x) => {
     const tx = ingles(x.frase).replace(/_{2,}/g, '___');
     const pon = (o) => (/^(?:\((?:nada|nothing|empty|no word)\)|∅|-)?$/i.test(texto(o)) ? NADA : texto(o));
     const buena = pon(x.buena);
@@ -356,6 +357,7 @@ export function proximas(hoy = hoyLocal()) {
 }
 
 const EN_PRACTICA = /^#\/(?:charla|leccion|reto|repaso|examen|ubicacion|silencio|escucha)/;
+const SE_ESPERA = new Set(['saturado', 'limite', 'red', 'tiempo', 'cancelado', 'clave']);
 let enMarcha = false;
 
 /** Deja listas hasta dos lecciones. Si te vas a practicar a la mitad, sigue la próxima vez. Devuelve cuántas salieron. */
@@ -365,6 +367,7 @@ export async function preparar({ hoy = hoyLocal(), preguntarA = preguntar, aqui 
   if (enMarcha || modoDemo() || navigator.onLine === false || practicando() || !db().perfil) return 0;
   enMarcha = true;
   let salieron = 0;
+  let tema = null;
   const seTira = (tema) => (t.tiradas = { ...t.tiradas, [tema]: hoy });
   try {
     t.listas = listas(hoy);
@@ -372,7 +375,7 @@ export async function preparar({ hoy = hoyLocal(), preguntarA = preguntar, aqui 
     await cargarLista();
     while (listas(hoy).length < GUARDA && !practicando()) {
       if (!t.crudo) {
-        const tema = proximas(hoy)[0];
+        tema = proximas(hoy)[0];
         if (!tema || !pedirTurno('taller', hoy)) break;
         const enc = encargo(tema, hoy);
         const { leccion: l, fuera } = filtro1(await preguntarA(cuerpoEscribir(enc), practicando), enc);
@@ -385,9 +388,10 @@ export async function preparar({ hoy = hoyLocal(), preguntarA = preguntar, aqui 
         guardar();
       }
       if (practicando() || !pedirTurno('taller', hoy)) break;
+      tema = t.crudo.tema;
       const { leccion: l, fuera } = filtro2(t.crudo, await preguntarA(cuerpoRevisar(t.crudo), practicando));
       diag.registrar(`lección para ti (${t.crudo.tema}): ${l ? `lista, «${l.titulo}»` : 'se tira al revisarla'}; fuera ${fuera.length}`);
-      if (!l) seTira(t.crudo.tema);
+      if (!l) seTira(tema);
       t.crudo = null;
       if (l) {
         const a = (t.agenda[l.tema] = { paso: 0, mal: 0, metas: [], ...t.agenda[l.tema] });
@@ -401,6 +405,8 @@ export async function preparar({ hoy = hoyLocal(), preguntarA = preguntar, aqui 
     if (listas(hoy).length) import('./escucha.js').then((m) => listas(hoy).forEach((l) => m.preparar(audioDe(l)))).catch(() => {});
   } catch (e) {
     diag.registrar('lección para ti: hoy no salió', { error: e });
+    // Si fue la red o Google, lo escrito espera. Si la respuesta no se puede leer, se tira: si no, taparía a las demás.
+    if (tema && !SE_ESPERA.has(e && e.tipo)) (seTira(tema), (t.crudo = null), guardar());
   } finally {
     enMarcha = false;
   }
