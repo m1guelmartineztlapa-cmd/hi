@@ -228,7 +228,7 @@ function textoApertura(sesion) {
   return [
     `[START OF SESSION] You (${NOMBRE}) open the session now. "transcripcion" must be "", "correccion" null.`,
     'You ALREADY said "Hi!" out loud, so do not say hi/hello again.',
-    t.APERTURA || '',
+    typeof t.APERTURA === 'function' ? t.APERTURA() : t.APERTURA || '',
     peldano.instruccionApertura(peldanoDe(sesion)),
     `In 2-3 short sentences: say something warm and personal${esc.id === 'libre' ? '' : ', then set the scene (who you are, who they are)'}.`,
     esc.id === 'libre' && temas.length ? `Pick up a topic from last time (e.g. "How was ${temas[0]}?").` : '',
