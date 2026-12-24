@@ -18,6 +18,7 @@ import * as diag from './diag.js';
 
 export const GUARDA = 2; // lecciones listas a la vez
 export const CADUCA = 14; // días
+const DESCANSA = 3; // días que espera una estructura cuya lección se tiró
 /** Lo mínimo que debe quedar tras los filtros. Con menos, la lección se tira entera. */
 export const MINIMO = { dialogo: 8, preguntas: 3, frases: 3, huecos: 5 };
 
@@ -25,7 +26,7 @@ export const MINIMO = { dialogo: 8, preguntas: 3, frases: 3, huecos: 5 };
 /** Quién habla en el diálogo: lo decide la app, así la voz coincide con la persona y nunca lleva tu nombre. */
 const ELLAS = [['Maya', 'ava'], ['Nora', 'jenny'], ['Grace', 'aria'], ['Lucy', 'michelle'], ['Hannah', 'jenny'], ['Rosa', 'ava'], ['Julia', 'aria'], ['Emma', 'michelle']];
 const ELLOS = [['Daniel', 'brian'], ['Omar', 'guy'], ['Sam', 'christopher'], ['Kevin', 'eric'], ['Victor', 'roger'], ['Ben', 'steffan'], ['Marcus', 'guy'], ['Tony', 'brian']];
-const GIROS = ['they are in a hurry', 'they have just met', 'one of them makes a small joke', 'it is raining outside', 'there is a small misunderstanding first', 'one of them is new in the city', 'it is early in the morning', 'it is late and they are tired', 'one of them is worried and the other is calm', 'something has just gone wrong', 'they are waiting in line', 'they have not seen each other for a long time', 'one of them has very good news', 'they are outside, walking', 'one of them needs to leave soon', 'it is a busy, noisy place'];
+const GIROS = ['they are in a hurry', 'they have just met', 'one of them makes a small joke', 'one of them is new in the city', 'it is early in the morning', 'it is late and they are tired', 'one of them is worried and the other is calm', 'something has just gone wrong', 'they are waiting in line', 'they have not seen each other for a long time', 'one of them has very good news', 'they are outside, walking', 'one of them needs to leave soon'];
 const INTERES = { viajes: 'viajar', comida: 'comer', trabajo: 'equipo', compras: 'comprar', salud: 'medico', amigos: 'gente' };
 
 /** Las conversaciones que quieres dominar; sin elegir ninguna, tus intereses del cuestionario. */
@@ -69,6 +70,8 @@ export function encargo(tema, hoy = hoyLocal()) {
   return { id, hoy, tema, meta, meta_es, situacion, conversacion: conv, giro: barajar(GIROS, id)[0], personas, datos, error: err ? { said: err.ejemplo.dijiste, better: err.ejemplo.mejor } : null, palabras: barajar(pendientes, id).slice(0, 3), titulos };
 }
 
+/** En estas, quien pregunta eres tú: la charla te da algo de qué preguntar. */
+const PREGUNTAS_TU = new Set('a1-05 a1-12 a1-13 a1-19 a1-21 a2-05 a2-06 a2-15 b1-16'.split(' '));
 const LARGO = { A1: '3 to 9', A2: '4 to 11', B1: '5 to 14' };
 const ejemploTipico = (t) => { const [frase, buena, mal] = partirEjemplo(t); return `${rellenar(frase, mal)} -> ${rellenar(frase, buena)}`; };
 
@@ -78,26 +81,28 @@ export function cuerpoEscribir(enc) {
   const clave = { type: 'string', enum: claves };
   const quien = { type: 'string', enum: ['A', 'B'] };
   const esquema = objeto({
+    trama: STR,
     titulo: STR,
     escena_es: STR,
     dialogo: lista({ quien, en: STR }),
     preguntas: lista({ q: STR, buena: STR, mal1: STR, mal2: STR }),
     frases: lista({ en: STR, es: STR }),
     huecos: lista({ frase: STR, buena: STR, clave1: clave, mal1: STR, clave2: clave, mal2: STR }),
-    charla: objeto({ escena_es: STR, pide: STR, inicio_en: STR, inicio_es: STR }),
+    charla: objeto({ escena_es: STR, inicio_en: STR, inicio_es: STR }),
   });
   const sistema = [
     `You are an expert teacher of American English writing ONE short lesson for ONE Spanish-speaking adult (Latin America) at CEFR level ${l.nivel}. A wrong sentence does harm, so a simple and safe one is always better than a clever one.`,
-    'You get one grammar "structure" (rule and sentences already checked by a teacher: never explain it), a "goal", a "situation", the kind of "conversation" the student wants to master, a small "twist", two "people" and the catalog of "mistakes" that Spanish speakers make. Everything in the lesson happens in ONE concrete scene that comes from the situation. If the conversation or the twist does not fit the situation, ignore it: never force it.',
+    'You get one grammar "structure" (rule and sentences already checked by a teacher: never explain it), a "goal", a "situation", the kind of "conversation" the student wants to master, a small "twist", two "people" and the catalog of "mistakes" that Spanish speakers make. Everything in the lesson happens in ONE concrete scene that comes from the situation. If the conversation or the twist does not fit the situation, ignore it: never force it, and mention the twist in one turn at most.',
     'The people in the dialogue are A and B, with the names you get. They are NOT the student. "about_student" is only an idea to make the scene feel close to them: use at most one of those facts, changed a little, or none if it does not fit; never mention the student.',
     '',
+    '"trama": write this first, in English, 3 or 4 short sentences: who A and B are to each other, what each one wants, what happens and how it ends. Read it again and fix anything that does not make sense in real life. The student never sees it, and the whole lesson must agree with it.',
     `"titulo": 2 to 6 words, a short sentence that somebody says in the dialogue. It must be different from "used_titles". "escena_es": one line in natural Latin American Spanish (max 18 words) that says who they are, where they are and what is going on, without telling how it ends.`,
-    `"dialogo": exactly 10 turns, A and B in turns, ${LARGO[l.nivel]} words each. It must sound like two real people today, not like a textbook: a reason to talk, a small problem or surprise, and an end that closes the conversation. Every turn answers or continues the one before; nobody asks for something that was already said, and names, places, times and numbers never contradict each other. Use the structure ONLY where a native speaker would really use it, in 3 or 4 of the turns; in the others use other simple structures. Use contractions as people do when they speak (I'm, that's, don't, it's). Say a name once or twice at most, and always the name of the OTHER person: A never says A's own name to call B.`,
-    '"preguntas": 4 questions in simple English about the dialogue (what, who, why, where, how…), each one about a different turn. The answer must be SAID in one turn of the dialogue. "buena" is the only true answer; "mal1" and "mal2" are about the same thing but clearly false in this dialogue, not just "not mentioned". The three have a similar length, 2 to 9 words.',
+    `"dialogo": exactly 10 turns, A and B in turns, ${LARGO[l.nivel]} words each. It must sound like two real people today, not like a textbook: a reason to talk, a small problem or surprise, and an end that closes the conversation. Every turn answers or continues the one before; nobody asks for something that was already said, a "yes" or "no" agrees with everything around it (never "Every day?" "Yes, on Mondays."), and names, places, times and numbers never contradict each other. Use the structure ONLY where a native speaker would really use it, in 3 or 4 of the turns; in the others use other simple structures. Use contractions as people do when they speak (I'm, that's, don't, it's). Say a name once or twice at most, and always the name of the OTHER person: A never says A's own name to call B.`,
+    '"preguntas": 5 questions in simple English about the dialogue (what, who, why, where, how…), each one about a different turn. The answer must be SAID in one turn of the dialogue. Ask as if you had been there: never mention the dialogue, its turns or their numbers. "buena" is the only true answer; "mal1" and "mal2" are about the same thing but clearly false in this dialogue, not just "not mentioned". The three have a similar length, 2 to 9 words, the three are correct English, and none of them is a question.',
     `"frases": 6 sentences with the structure that the student could say about their own life in a scene like this one, ${LARGO[l.nivel]} words, each one complete and natural when said alone, all different from the dialogue. "es": how people in Latin America really say the same thing, with the same person and tense.`,
-    '"huecos": 10 items to complete. "frase": natural American English, 4 to 14 words, with exactly one gap ___ in the place of the answer (never write the answer in it). The gap tests the structure, not vocabulary. People, verbs and topics of the scene, but do not copy the dialogue. "buena": the only correct option.',
+    '"huecos": 10 items to complete. "frase": natural American English, 4 to 14 words, with exactly one gap ___ in the place of the answer (never write the answer in it). The gap tests the structure, not vocabulary. People, verbs and topics of the scene, but do not copy the dialogue. Each sentence must make sense alone, as something a person would really say: read it with the answer and check that its two halves do not contradict each other ("It is late, but I promise I will not be late" is bad). "buena": the only correct option.',
     '  "mal1" and "mal2": two different wrong options. Each one is the mistake of the catalog named in "clave1" / "clave2", made with the words of THIS sentence, never the words of the example. Write only what goes in the gap, never the words that are already next to it. Each one must be UNGRAMMATICAL there: put it in the gap and read the whole sentence; if a native speaker could say it with any meaning or tense, change the option or the sentence. If two tenses are possible, the sentence must say when (yesterday, every day, right now, last year): "When ___ she arrive?" is bad, because did and does are both possible; "When ___ she arrive last night?" is good. The options cannot be different helper verbs, pronouns or time words that also make a correct sentence. Use as many different mistakes of the catalog as you can along the 10 items.',
-    '"charla": a 3-turn speaking practice where the student LIVES the same kind of scene and the tutor plays the other person. "escena_es": in Spanish, with «tú», one line (max 16 words) that tells the student where they are and what they need. "pide": written in ENGLISH, orders for the tutor: "You are <who the tutor plays>. First ask…, then ask…, at the end ask…", so that the student needs the structure in every answer. "inicio_en": the first thing the tutor says in that scene, one or two short sentences ending in ONE open question whose natural answer needs the structure; it must make sense without knowing anything about the student. "inicio_es": its natural translation.',
+    '"charla": a 3-turn speaking practice where the student LIVES the same kind of scene and the tutor plays the other person. "escena_es": in Spanish, with «tú», one line (max 16 words) that tells the student where they are, who the other person is and what they need to ' + (PREGUNTAS_TU.has(enc.tema) ? 'ask' : 'tell or explain (here the other person asks and the student answers)') + '. "inicio_en": the first thing the OTHER person (never the student) says in that scene, one or two short sentences that end in ONE question. ' + (PREGUNTAS_TU.has(enc.tema) ? 'Here the STUDENT has to ask with the structure, so the other person gives them something to ask about and ends with a question like "What do you want to know?" or "Any questions for me?".' : 'The natural answer to it needs the structure, and it makes sense without knowing anything about the student.') + ' "inicio_es": its natural translation.',
     '',
     `WORDS: at least 95 % of the words must be very common ones that a student of level ${l.nivel} knows. No brands, no idioms that need an explanation, no politics, religion, violence, illness of a loved one or death.`,
     enc.palabras.length ? `The student is learning these words: ${enc.palabras.join(', ')}. Use one of them at most, and only where a native speaker would choose that word.` : '',
@@ -115,7 +120,7 @@ export function cuerpoEscribir(enc) {
     about_student: enc.datos,
     recent_mistake: enc.error || undefined,
     used_titles: enc.titulos,
-  }, esquema, 0.9, 'medium');
+  }, esquema, 0.7, 'high'); // nadie espera: mejor que lo piense
 }
 
 // ---------- Filtro 1: reglas ----------
@@ -161,6 +166,8 @@ export function filtro1(r, enc) {
     const q = texto(x.q);
     const op = [x.buena, x.mal1, x.mal2].map((y) => texto(y));
     if (!/\?$/.test(q) || op.some((y) => !y || cuantas(y) > 14) || new Set(op.map(plana)).size < 3) return no('pregunta', 'mal escrita', x);
+    if (/\b(?:turns?|dialogue|conversation|speaker|line \d)\b/i.test([q, ...op].join(' '))) return no('pregunta', 'habla del ejercicio, no de la escena', x);
+    if (op.some((y) => /\?$/.test(y) || /^(?:do|does|did|are|is|am|was|were|can|have|has|will|what|where|when|how) (?:you|he|she|they|we|it|i)\b/i.test(y))) return no('pregunta', 'las opciones son preguntas', x);
     if (repetida(q)) return no('pregunta', 'repetida', x);
     return { q, opciones: op, linea: -1 }; // la línea que lo prueba la dice quien la resuelve
   }).filter(Boolean);
@@ -200,8 +207,9 @@ export function filtro1(r, enc) {
     }
     // Si a Gemini se le cayó alguna, la app fabrica la que falta con otro de los errores de esa estructura.
     if (malas.length < 2 || malas[0].clave === malas[1].clave) {
-      const otras = fabricar(enc.tema, tx, buena, { conoce: (w) => !!deLista(w), vale: (o) => seVale(tx, buena, o) }).filter((m) => !van.includes(llano(m.o)) && !malas.some((y) => y.clave === m.clave));
-      malas.push(...barajar(otras, enc.id + tx));
+      const otras = fabricar(enc.tema, tx, buena, { conoce: (w) => !!deLista(w), vale: (o) => seVale(tx, buena, o) }).filter((m) => !van.includes(llano(m.o)));
+      const nuevas = (m) => !malas.some((y) => y.clave === m.clave);
+      malas.push(...barajar(otras.filter(nuevas), enc.id + tx), ...otras.filter((m) => !nuevas(m)));
     }
     if (cuantas(buena) > 5 || malas.length < 2) return no('hueco', 'sin dos opciones malas que sean errores típicos', x);
     // Mejor dos errores distintos que el mismo dos veces.
@@ -211,8 +219,11 @@ export function filtro1(r, enc) {
   }).filter(Boolean);
 
   const c = r.charla || {};
-  const ch = { tema: texto(c.escena_es), pide: texto(c.pide), inicio_en: texto(c.inicio_en), inicio_es: texto(c.inicio_es) };
-  const charla = ch.tema && cuantas(ch.tema) <= 24 && ch.pide && /\?$/.test(ch.inicio_en) && cuantas(ch.inicio_en) <= 28 && ch.inicio_es && !otroIdioma(ch.tema + ch.inicio_es) ? ch : null;
+  const ch = { tema: texto(c.escena_es), pide: '', inicio_en: ingles(c.inicio_en), inicio_es: texto(c.inicio_es) };
+  ch.pide = `Act out this scene with the student: "${ch.tema}" You play the OTHER person in it, never the student's part, and you opened it saying "${ch.inicio_en}". Stay in the scene, react like that person and talk about one thing at a time. ${PREGUNTAS_TU.has(enc.tema) ? 'Here the STUDENT asks the questions: answer each one in one short sentence as that person and give them something else to ask about.' : 'Ask about what they need, in words whose natural answer uses the structure.'}`;
+  // Si aquí te preguntan a ti y la escena dice que preguntas tú, los papeles están al revés.
+  const alReves = !PREGUNTAS_TU.has(enc.tema) && /pregunt|averigu/i.test(ch.tema);
+  const charla = !alReves && ch.tema && cuantas(ch.tema) <= 24 && /\?$/.test(ch.inicio_en) && cuantas(ch.inicio_en) <= 28 && ch.inicio_es && !otroIdioma(ch.tema + ch.inicio_es) ? ch : null;
   const sale = { id: enc.id, tema: enc.tema, meta: enc.meta, metaEs: enc.meta_es, titulo: texto(r.titulo).replace(/^["']|["']$/g, ''), escena: texto(r.escena_es), personas: enc.personas, dialogo, preguntas, frases, huecos, charla, dia: enc.hoy, vence: sumarDias(enc.hoy, CADUCA) };
   return { leccion: alcanza(sale) ? sale : null, fuera, cuantas: cuenta(sale) };
 }
@@ -224,22 +235,28 @@ const mezcla = (l, x, i) => barajar(x.opciones, `${l.id}${i}${x.q || x.t}`);
 
 export function cuerpoRevisar(l) {
   const esquema = objeto({
+    problemas: STR,
     dialogo: lista({ n: NUM, bien: SI, arreglo: STR }),
-    preguntas: lista({ n: NUM, respuesta: { type: 'string', enum: ['a', 'b', 'c', 'none', 'several'] }, linea: NUM }),
+    preguntas: lista({ n: NUM, respuesta: { type: 'string', enum: ['a', 'b', 'c', 'none', 'several'] }, linea: NUM, bien: SI }),
     frases: lista({ n: NUM, en_bien: SI, es_natural: SI, equivale: SI }),
     huecos: lista({ n: NUM, a: SI, b: SI, c: SI, natural: SI }),
     muestran: { type: 'array', items: NUM },
+    mejores_preguntas: { type: 'array', items: NUM },
+    mejores_frases: { type: 'array', items: NUM },
+    mejores_huecos: { type: 'array', items: NUM },
     escena_bien: SI,
     charla_bien: SI,
   });
   const sistema = [
     'You are a strict teacher of American English checking a lesson written by someone else. Many of its items are wrong, and your job is to find out which. Answer every item with its "n".',
+    '"problemas": write this first, in short notes: go through the whole lesson and name everything a picky American editor would change: turns that contradict another turn, objects or facts that come from nowhere, answers that do not answer, lines that no real person would say, sentences that contradict themselves ("It is late, but I promise I will not be late"). Then judge every item with those notes.',
     '"dialogo": read it from beginning to end. For each turn, "bien" is true only if it is grammatically correct, a real American would say it exactly like that in this scene, it follows logically from the turns before, and it does not contradict them. A stiff textbook sentence is false. If it is false, "arreglo" = the same turn fixed, changing as little as possible, so that the whole conversation works; if it is true, "arreglo" = "".',
     '"muestran": the numbers of the 2 or 3 turns where the "structure" is easiest to see, the clearest first. Look at the examples: only turns that really have THAT structure, not another one that looks similar; if there are none, an empty list.',
-    '"preguntas": answer each one ONLY with what the dialogue says: a, b, c, "none" (the dialogue does not say it or no option is right) or "several". "linea": the number of the turn that proves it.',
+    '"preguntas": answer each one ONLY with what the dialogue says: a, b, c, "none" (the dialogue does not say it or no option is right) or "several". "linea": the number of the turn that proves it. "bien": true only if the question is correct and natural, it is about something that really happens in the dialogue, and that option is a sensible answer to exactly that question ("Why was it slow?" - "With the refund." is false).',
     '"frases": "en_bien" = correct and natural American English when said alone; "es_natural" = a Latin American would really say the Spanish exactly like that; "equivale" = both say the same thing, with the same person and the same tense.',
     '"huecos": each item has a sentence with a gap ___ and three options (a, b, c). "(nada)" means that nothing goes in the gap. Put each option in the gap and judge it ON ITS OWN, as if the other two did not exist: true if the whole text is grammatically correct standard American English that a native speaker could say, with any meaning or tense; false if not. Be careful with time: if the sentence does not say when, "When did you finish?" and "When do you finish?" are both true, and so are "He works here" and "He worked here". There can be one, two, three or no correct options. "natural": read the whole text with the correct option: true only if it makes complete sense and Americans really say it that way in daily life; false if anything is odd, forced, contradictory, or a better verb or preposition is usual.',
-    '"escena_bien": the Spanish line "escena" is natural Latin American Spanish and true for this dialogue. "charla_bien": the Spanish line and the first line of the tutor are natural and correct, they belong to the same scene, and the question can be answered by anybody without knowing what happened to them before.',
+    '"mejores_preguntas", "mejores_frases" and "mejores_huecos": the numbers of ALL the items of each list, ordered from the best (the most natural, clear and useful alone) to the worst. Never leave the order as it came without comparing them.',
+    '"escena_bien": the Spanish line "escena" is natural Latin American Spanish and true for this dialogue. "charla_bien": the Spanish line and the first line of the tutor are natural and correct, they belong to the same scene, the tutor speaks as the OTHER person (not as the student), and the question can be answered by anybody without knowing what happened to them before.',
   ].join('\n');
   const [A, B] = l.personas.map(([n]) => n);
   const fija = leccion(l.tema);
@@ -282,6 +299,7 @@ export function filtro2(l, r) {
   const preguntas = l.preguntas.filter((q, i) => {
     const x = de('preguntas', i);
     if (!x || mezcla(l, q, i)['abc'.indexOf(x.respuesta)] !== q.opciones[0]) return no('pregunta', 'la contesta distinto', q);
+    if (!x.bien) return no('pregunta', 'mal hecha', q);
     q.linea = x.linea - 1;
     return !!dialogo[q.linea] || no('pregunta', 'no hay frase que la pruebe', q);
   });
@@ -293,11 +311,17 @@ export function filtro2(l, r) {
     if (valen.length !== 1 || valen[0] !== h.opciones[0]) return no('hueco', `valen: ${valen.join(' + ') || 'ninguna'}`, h);
     return !!x.natural || no('hueco', 'no suena natural', h);
   });
+  // Sobran piezas a propósito: quien revisa las ordena de mejor a peor y se queda lo mejor.
+  const porOrden = (k, todas, quedan) => {
+    const o = (Array.isArray(r[k]) ? r[k] : []).map((n) => todas[n - 1]);
+    const lugar = (x) => (o.includes(x) ? o.indexOf(x) : 99);
+    return [...quedan].sort((a, b) => lugar(a) - lugar(b));
+  };
   // Si la escena de la charla no convence, va la de siempre para esa estructura: esa ya está revisada.
   const charla = l.charla && r.charla_bien ? l.charla : null;
   if (!charla) no('charla', 'va la de la lección fija', l.charla);
   if (!r.escena_bien) return tira('la escena no cuadra');
-  const sale = { ...l, dialogo, vistas: vistas.slice(0, 2), preguntas: preguntas.slice(0, MINIMO.preguntas).sort((a, b) => a.linea - b.linea), frases: frases.slice(0, MINIMO.frases), huecos: variados(huecos).slice(0, MINIMO.huecos), charla, huella: huella(dialogo) };
+  const sale = { ...l, dialogo, vistas: vistas.slice(0, 2), preguntas: porOrden('mejores_preguntas', l.preguntas, preguntas).slice(0, MINIMO.preguntas).sort((a, b) => a.linea - b.linea), frases: porOrden('mejores_frases', l.frases, frases).slice(0, MINIMO.frases), huecos: variados(porOrden('mejores_huecos', l.huecos, huecos).slice(0, MINIMO.huecos + 1)).slice(0, MINIMO.huecos), charla, huella: huella(dialogo) };
   return alcanza(sale) ? { leccion: sale, fuera } : { leccion: null, fuera: [...fuera, { tipo: 'todo', motivo: `quedan ${JSON.stringify(cuenta({ ...sale, preguntas, frases, huecos }))}` }] };
 }
 /** Primero los huecos que prueban errores distintos: cinco veces lo mismo no enseña cinco veces más. */
@@ -323,9 +347,12 @@ export function proximas(hoy = hoyLocal()) {
   const hechas = (db().lecciones || {}).hechas || {};
   const f = foco(hoy).id;
   const vuelven = queVuelven(manana);
-  const fila = [...vuelven.filter((x) => x.mal).map((x) => x.id), !hechas[f] && f, focoDe(manana), ...vuelven.map((x) => x.id), ...prioridad(manana).map((x) => x.id)];
+  const fila = [...vuelven.filter((x) => x.mal).map((x) => x.id), !hechas[f] && f, ...vuelven.map((x) => x.id), focoDe(manana), ...prioridad(manana).map((x) => x.id)];
   const ya = new Set(listas(hoy).map((l) => l.tema));
-  return [...new Set(fila)].filter((id) => id && MAPA[id] && encendida(id) && !ya.has(id));
+  const van = [...new Set(fila)].filter((id) => id && MAPA[id] && encendida(id) && !ya.has(id));
+  // Una que se tiró hace poco cede el turno unos días: si no, gastaría cada día las peticiones de todas.
+  const seTiro = (id) => (taller().tiradas || {})[id] > sumarDias(hoy, -DESCANSA);
+  return [...van.filter((id) => !seTiro(id)), ...van.filter(seTiro)];
 }
 
 const EN_PRACTICA = /^#\/(?:charla|leccion|reto|repaso|examen|ubicacion|silencio|escucha)/;
@@ -338,6 +365,7 @@ export async function preparar({ hoy = hoyLocal(), preguntarA = preguntar, aqui 
   if (enMarcha || modoDemo() || navigator.onLine === false || practicando() || !db().perfil) return 0;
   enMarcha = true;
   let salieron = 0;
+  const seTira = (tema) => (t.tiradas = { ...t.tiradas, [tema]: hoy });
   try {
     t.listas = listas(hoy);
     if (t.crudo && (!encendida(t.crudo.tema) || t.crudo.vence < hoy)) t.crudo = null;
@@ -349,13 +377,17 @@ export async function preparar({ hoy = hoyLocal(), preguntarA = preguntar, aqui 
         const enc = encargo(tema, hoy);
         const { leccion: l, fuera } = filtro1(await preguntarA(cuerpoEscribir(enc), practicando), enc);
         diag.registrar(`lección para ti (${tema}): ${l ? 'pasa las reglas' : 'se tira'}; fuera ${fuera.length}${l ? '' : ` · ${fuera.map((x) => x.motivo).slice(0, 4).join(' · ')}`}`);
-        if (!l) continue;
+        if (!l) {
+          seTira(tema);
+          continue;
+        }
         t.crudo = l;
         guardar();
       }
       if (practicando() || !pedirTurno('taller', hoy)) break;
       const { leccion: l, fuera } = filtro2(t.crudo, await preguntarA(cuerpoRevisar(t.crudo), practicando));
       diag.registrar(`lección para ti (${t.crudo.tema}): ${l ? `lista, «${l.titulo}»` : 'se tira al revisarla'}; fuera ${fuera.length}`);
+      if (!l) seTira(t.crudo.tema);
       t.crudo = null;
       if (l) {
         const a = (t.agenda[l.tema] = { paso: 0, mal: 0, metas: [], ...t.agenda[l.tema] });

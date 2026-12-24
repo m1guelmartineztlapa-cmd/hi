@@ -60,6 +60,15 @@ const uno = (n, q) => (x) => x.n.length === 1 && x.q.length === 1 && n.has(x.n[0
 const sobra = (n) => (x) => !x.q.length && !!x.n.length && x.n.every((w) => n.has(w));
 const falta = (q) => (x) => !x.n.length && !!x.q.length && x.q.every((w) => q.has(w));
 const orden = (x) => !x.n.length && !x.q.length && x.mal !== x.bien;
+/** Las mismas palabras, con una fuera de sitio: { va: la que en la buena estaba ahí, viene: la que se puso en su lugar }. */
+const movida = (x) => {
+  const [B, M] = [x.bien.trim().split(' '), x.mal.trim().split(' ')];
+  const i = B.findIndex((w, k) => w !== M[k]);
+  return orden(x) && i >= 0 ? { va: B[i], viene: M[i] } : { va: '', viene: '' };
+};
+const AUXILIAR = L('am is are was were do does did can will should would have has could'), FRECUENCIA = L('always usually often sometimes never rarely');
+const NO_VERBO = L('the a an my your his her our their i you he she it we they this that where what when who how why time much many');
+const pregunta = (x) => / \? /.test(x.bien) && !/ not /.test(x.bien);
 const hay = (r) => (x) => r.test(x.mal);
 const era = (r) => (x) => r.test(x.bien);
 const y = (...f) => (x) => f.every((g) => g(x));
@@ -104,7 +113,7 @@ export const E = {
   'falta-sujeto': ['En inglés la persona no se quita: falta «{q}».', falta(PRON)],
   'of-por-from': ['El lugar de donde eres va con «from», no con «of» ni «in».', uno(L('of in at to'), L('from'))],
   'corta-contraida': ['En la respuesta corta con «yes» no se contrae: «Yes, I am».', (x) => /\byes, (?:i'm|he's|she's|it's|we're|they're|you're)\s*(?:[.!]|$)/.test(x.cruda)],
-  'orden-pregunta': ['En la pregunta, el verbo de apoyo va antes de la persona.', y(orden, era(/ \? /), (x) => !/ (?:am|is|are|was|were|do|does|did|can|will|should|have|has) (?:not )?(?:i|you|he|she|it|we|they|my|your|his|her|our|their|the|this|that) /.test(x.mal))],
+  'orden-pregunta': ['En la pregunta, el verbo de apoyo va antes de la persona.', y(era(/ \? /), (x) => AUXILIAR.has(movida(x).va) && !AUXILIAR.has(movida(x).viene))],
   'orden-not': ['«Not» va después de «am», «is» o «are».', y(orden, hay(/ not (?:am|is|are) /))],
   // posesivos y artículos
   'pronombre-por-posesivo': ['Delante de una cosa va el posesivo: «my», «your», «his», «her».', uno(L('i me mine you yours he him she hers we us ours they them theirs'), POSE)],
@@ -125,8 +134,8 @@ export const E = {
   'no-por-doesnt': ['Para negar con he, she o it va «doesn\'t».', (x) => x.q.includes('does') && !/ do(?:es)? /.test(x.mal) && / no(?:t)? /.test(x.mal) && !x.n.some((w) => SER.has(w))],
   'does-por-do': ['Con I, you, we y they se pregunta con «do».', y(uno(L('does'), L('do')), sinNot)],
   'do-por-does': ['Con he, she o it se pregunta con «does».', y(uno(L('do'), L('does')), sinNot)],
-  'falta-do': ['Falta «do» antes de la persona.', falta(L('do'))],
-  'falta-does': ['Falta «does» antes de la persona.', o(falta(L('does')), (x) => x.q.length === 2 && x.q.includes('does') && x.n.length === 1 && esS(x.n[0]) && x.q.some((w) => tercera(w) === x.n[0]))],
+  'falta-do': ['Falta «do» antes de la persona.', y(pregunta, falta(L('do')))],
+  'falta-does': ['Falta «does» antes de la persona.', y(pregunta, o(falta(L('does')), (x) => x.q.length === 2 && x.q.includes('does') && x.n.length === 1 && esS(x.n[0]) && x.q.some((w) => tercera(w) === x.n[0])))],
   'base-tras-do': ['Con «do» delante, el verbo va en su forma base: «{q}».', y(otraForma('do'), (x) => !/ do not /.test(x.mal))],
   'base-tras-does': ['Con «does» delante, el verbo va en su forma base: «{q}».', y(otraForma('does'), (x) => !/ does not /.test(x.mal))],
   'corta-do': ['La respuesta corta repite «do», no el otro verbo.', y(era(/ (?:yes|no) , (?:i|you|we|they|[a-z]+ [a-z]+) do (?:not )?[.!]/), (x) => x.q[0] === 'do' && x.n.length === 1 && !HACE.has(x.n[0]) && !SER.has(x.n[0]))],
@@ -136,7 +145,7 @@ export const E = {
   'there-una': ['Con una sola cosa, o con algo que no se cuenta, va «there is».', y(uno(L('are'), L("is 's")), era(/ there /))],
   'falta-there': ['Falta «there»: «is» o «are» solos no significan «hay».', falta(L('there'))],
   'people-s': ['«People» ya es plural: no lleva «-s».', uno(L('peoples'), L('people'))],
-  'orden-frecuencia': ['Esta palabra va antes del verbo, pero después de «to be».', y(orden, hay(/ (?:always|usually|sometimes|never|often) /))],
+  'orden-frecuencia': ['Esta palabra va antes del verbo, pero después de «to be».', (x) => FRECUENCIA.has(movida(x).va) || FRECUENCIA.has(movida(x).viene)],
   'doble-negacion': ['«Never» ya niega: no lleva otra negación.', y(hay(/ never /), (x) => cuantasNegaciones(x.mal) > cuantasNegaciones(x.bien) && cuantasNegaciones(x.mal) > 1)],
   'in-por-at': ['La hora va con «at».', y(uno(L('in on to'), L('at')), era(new RegExp(` at ${HORA}`)))],
   // can y los demás modales
@@ -179,7 +188,7 @@ export const E = {
   'base-tras-did': ['«Did» ya marca el pasado: el verbo va en forma base, «{q}».', y(otraForma('did', 4), (x) => !/ did not /.test(x.mal))],
   'do-por-did': ['Ya pasó: se pregunta y se responde con «did».', y(uno(HACE, L('did')), sinNot)],
   'was-por-did': ['Con un verbo normal se usa «did», no «was» ni «were».', y(uno(L('was were are is'), L('did')), sinNot)],
-  'falta-did': ['Falta «did» antes de la persona.', o(falta(L('did')), (x) => x.q.length === 2 && x.q.includes('did') && x.n.length === 1 && esPas(x.n[0]) && x.q.some((w) => w !== 'did' && mismoVerbo(w, x.n[0])))],
+  'falta-did': ['Falta «did» antes de la persona.', y(pregunta, o(falta(L('did')), (x) => x.q.length === 2 && x.q.includes('did') && x.n.length === 1 && esPas(x.n[0]) && x.q.some((w) => w !== 'did' && mismoVerbo(w, x.n[0]))))],
   'corta-did': ['La respuesta corta repite «did», no el otro verbo.', y(era(/ (?:yes|no) , [a-z]+(?: [a-z]+)? did (?:not )?[.!]/), (x) => x.q[0] === 'did' && x.n.length === 1 && !HACE.has(x.n[0]) && !ERA.has(x.n[0]))],
   // futuro y consejos
   'falta-to-going': ['Falta «to»: se dice «going to» y después el verbo.', y(falta(L('to')), era(/ going to /))],
@@ -284,7 +293,7 @@ export const E = {
   'to-pronombre': ['Sobra «to»: el pronombre va directo.', y(sobra(L('to')), hay(/ to (?:it|them|him|her|me|you|us) /))],
   'falta-particula': ['Falta la palabra que completa el verbo: «{q}».', falta(PART)],
   'otra-particula': ['Para esta idea, el verbo va con «{q}», no con «{n}».', uno(PART, PART)],
-  'indirecta-orden': ['En la segunda parte va primero la persona y después el verbo.', orden],
+  'indirecta-orden': ['En la segunda parte va primero la persona y después el verbo.', (x) => !!movida(x).viene && !NO_VERBO.has(movida(x).viene)],
   'indirecta-do': ['En la segunda parte no va «do», «does» ni «did».', (x) => x.n.some((w) => /^(?:do|does|did)$/.test(w)) && !x.q.some((w) => w === 'if')],
   'si-con-if': ['En una pregunta indirecta, «si» se dice «if».', uno(L('do does did what that yes'), L('if whether'))],
 };
@@ -379,7 +388,7 @@ export function porqueDeError(tema, t, buena, mala, propuesta) {
 /** Por qué palabra la cambia un alumno, lo más frecuente primero. «» = se la salta. */
 const CAMBIA = Object.fromEntries(
   `am: is,have,do,| is: are,has,does,be,| are: is,have,do,be,cost,| was: were,is,did,| were: was,are,did,| be: is,are,am,| been: went,was,be| being: be,am
-do: does,are,make,| does: do,is,makes,| did: do,does,was,were,made,have,| have: has,had,having,are,did,| has: have,is,did,|
+do: does,are,make,| does: do,is,makes,| did: do,does,was,were,made,have,| have: has,had,having,are,did,| has: have,haves,is,did,|
 don't: doesn't,no,not,aren't| doesn't: don't,no,not,isn't| didn't: don't,doesn't,wasn't,no,not| isn't: aren't,doesn't,not,not is| aren't: isn't,don't,not| wasn't: weren't,didn't,not| weren't: wasn't,didn't,not
 haven't: hasn't,didn't,not have| hasn't: haven't,didn't,not has| won't: don't,not| can't: no can,don't can,not can| shouldn't: no should,don't should,not should| 'm: | 's: are| 're: is
 will: ,am| 'll: ,'m,'ll to| would: do,are,am| 'd: 'm| i'll: i,i'm| i'd: i'm| i'm: i| it's: is| she's: she| he's: he| we're: we,we are| they're: they

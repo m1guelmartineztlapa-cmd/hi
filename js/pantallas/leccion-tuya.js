@@ -5,7 +5,7 @@ import { h, aviso, hoyLocal } from '../util.js';
 import { guardar, actualizarSesion } from '../store.js';
 import { leccion } from '../lecciones-datos.js';
 import { empezar, guardarAvance, rellenar } from '../lecciones.js';
-import { ficha } from '../alumno.js';
+import { ficha, nombreDe, Mayus } from '../alumno.js';
 import { tuya, taller } from '../tuyas.js';
 import { audioDe, retirar, terminarTuya, preparar } from '../taller.js';
 import { abrir, cuerpo, avanzarPaso, guardarTiempo, pasoExplicacion, pasoFrases, pasoHuecos, pasoCharla, leccionActual } from './leccion.js';
@@ -147,7 +147,7 @@ function mala(tipo, i) {
 
 // ---------- Final ----------
 function final() {
-  const { l, fija } = y;
+  const { l } = y;
   const yo = leccionActual();
   const av = yo.av;
   const turnos = av.turnos.filter((t) => t.quien === 'yo');
@@ -171,7 +171,7 @@ function final() {
         h('li', {}, `Huecos a la primera: ${av.huecosBien} de ${l.huecos.length}`),
         h('li', {}, `Respuestas con la tutora: ${turnos.length}`)),
       errores.length ? h('div', {}, h('h3', {}, 'Para repasar (ya están en tu repaso)'), h('ul', { class: 'lista-simple' }, errores.slice(0, 6).map((e) => h('li', {}, h('div', { class: 'tachado', lang: 'en' }, e.dijiste), h('div', { class: 'bien', lang: 'en' }, e.mejor))))) : h('p', { class: 'bien' }, '¡Sin errores en esta lección!')),
-    h('p', { class: 'suave centrado', id: 'tuya-vuelve' }, vuelve ? `«${fija.estructura}» vuelve ${vuelve.manana ? 'mañana' : `el ${fechaLarga(vuelve.fecha)}`}, en otra situación.` : 'Esta estructura ya pasó sus tres repasos.'),
+    h('p', { class: 'suave centrado', id: 'tuya-vuelve' }, vuelve ? `${Mayus(nombreDe(l.tema))}: vuelve ${vuelve.manana ? 'mañana' : `el ${fechaLarga(vuelve.fecha)}`}, en otra situación.` : 'Esta estructura ya pasó sus tres repasos.'),
     boton('volver-inicio', 'Volver al inicio', () => ir('#/inicio')),
     boton('volver-ruta', 'Ver mis lecciones', () => ir('#/lecciones'), 'secundario')
   );

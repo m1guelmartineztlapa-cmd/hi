@@ -5,6 +5,7 @@
 //   crudo,                                      // escrita y sin revisar (te fuiste a practicar o Google estaba saturado)
 //   hechas: [{id, tema, titulo, fecha, pct, huella}],
 //   agenda: { 'a2-04': {paso, mal, vuelve, metas} }, // cuándo vuelve cada estructura y qué metas ya salieron
+//   tiradas: {id: fecha},                       // estructuras cuya última lección no pasó los filtros: esperan unos días
 //   malas: [frase], conv: ['viajar'], mia: '',  // lo que quitaste con «Esta está mal» y lo que quieres dominar
 //   clase: {fecha, tipo, previa},               // qué tocó el último día: 'nueva', 'repaso' o 'practica'
 // }
@@ -12,8 +13,8 @@ import { db, guardar } from './store.js';
 import { sumarDias } from './racha.js';
 import { leccion } from './lecciones-datos.js';
 
-/** Niveles encendidos: 100 piezas leídas a mano y 95 bien (plan/capturas-hi/fase-9/). B2 sigue con las lecciones fijas. */
-export const ENCENDIDO = { A1: true, A2: true, B1: true };
+/** Niveles encendidos: 100 piezas leídas a mano y 95 bien (plan/capturas-hi/fase-9/). B1 está escrito pero sin medir a 100: apagado. */
+export const ENCENDIDO = { A1: true, A2: true, B1: false };
 export const VUELVE = [3, 10, 30];
 export const APRUEBA = 0.7;
 
@@ -36,7 +37,7 @@ export const queVuelven = (hoy) => Object.entries(taller().agenda).filter(([id, 
 /**
  * Qué toca hoy: { tipo: 'nueva' | 'repaso' | 'practica', tuya: la lección hecha para ti o null }. Sin una lista sale la fija (tuya: null).
  * Lo que fallaste ayer va primero (tres días seguidos como mucho). Si la del foco está sin hacer, toca esa, alternada con lo que
- * vuelve. Si ya la hiciste, un día lección y otro práctica en silencio.
+ * vuelve (y si aún no está escrita, primero lo que vuelve). Si ya la hiciste, un día lección y otro práctica en silencio.
  */
 export function tocaHoy(foco, hoy) {
   const t = taller();
@@ -47,7 +48,7 @@ export function tocaHoy(foco, hoy) {
   const mal = vuelven.find((x) => x.mal && x.mal < 3 && de(x.id));
   if (mal) return { tipo: 'repaso', tuya: de(mal.id) };
   const rep = vuelven.find((x) => de(x.id));
-  if (!((db().lecciones || {}).hechas || {})[foco]) return rep && antes === 'nueva' ? { tipo: 'repaso', tuya: de(rep.id) } : { tipo: 'nueva', tuya: de(foco) || null };
+  if (!((db().lecciones || {}).hechas || {})[foco]) return rep && (antes === 'nueva' || !de(foco)) ? { tipo: 'repaso', tuya: de(rep.id) } : { tipo: 'nueva', tuya: de(foco) || null };
   const una = (rep && de(rep.id)) || de(foco) || van[0];
   return una && antes !== 'nueva' && antes !== 'repaso' ? { tipo: 'repaso', tuya: una } : { tipo: 'practica', tuya: null };
 }
