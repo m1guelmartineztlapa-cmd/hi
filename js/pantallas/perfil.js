@@ -41,7 +41,7 @@ function portada() {
   const nombre = apodo();
   const t = tutora();
   const abrir = (sub) => () => ir(`#/perfil/${sub}`);
-  const sabe = puntos().length;
+  const sabe = puntos().length + (d.sobreTi || []).length;
   const charlas = d.sesiones.length;
   return h(
     'section',
@@ -418,7 +418,13 @@ function temaSabe() {
     cuestan.length && fila({ id: 'sabe-cuestan', ico: 'repaso', tono: 'rojo', titulo: `Te ${cuestan.length === 1 ? 'cuesta 1 estructura' : `cuestan ${cuestan.length} estructuras`}`, detalle: Mayus(nombres(cuestan)), alTocar: () => ir('#/progreso/mapa') }),
     fuertes.length && fila({ id: 'sabe-fuertes', ico: 'progreso', tono: 'verde', titulo: `Dominas ${fuertes.length} ${fuertes.length === 1 ? 'estructura' : 'estructuras'}`, detalle: Mayus(nombres(fuertes)), alTocar: () => ir('#/progreso/mapa') }),
   ]);
-  return [`Lo que ${tutora().NOMBRE} sabe de ti`, h('p', { class: 'suave sub-intro' }, 'Lo usa para elegir qué practicar contigo, cómo explicarte y qué tan largo responder. Se actualiza al terminar cada sesión.'), ficha, h('div', { class: 'tarjeta', id: 'sabe' }, lista)];
+  // Fase 9A: lo que cuentas de tu vida en las charlas. Lo que borras no vuelve.
+  const cuentas = (db().sobreTi || []).slice().reverse().map(({ dato }) => {
+    const li = h('li', { dataset: { dato } }, h('span', { lang: 'en' }, dato), h('button', { type: 'button', class: 'btn-mini', 'aria-label': `Olvidar «${dato}»`, onclick: () => import('../sobre-ti.js').then((m) => (m.olvidarDato(dato), li.remove(), aviso('Olvidado. No volverá.'))) }, 'Olvidar'));
+    return li;
+  });
+  const vida = h('div', { class: 'tarjeta', id: 'sobre-ti' }, h('h3', {}, 'Lo que le has contado'), h('p', { class: 'suave pequeno' }, 'Te pregunta por esto y tus lecciones se parecen a ti. Nada de salud, dinero ni datos privados.'), h('ul', { class: 'lista-sabe' }, cuentas.length ? cuentas : h('li', { class: 'suave' }, 'Aún nada. Cuéntale de tu día en una charla libre.')));
+  return [`Lo que ${tutora().NOMBRE} sabe de ti`, h('p', { class: 'suave sub-intro' }, 'Lo usa para elegir qué practicar contigo, cómo explicarte y qué tan largo responder. Se actualiza al terminar cada sesión.'), ficha, vida, h('div', { class: 'tarjeta', id: 'sabe' }, lista)];
 }
 
 // ---------- Respaldo y datos ----------

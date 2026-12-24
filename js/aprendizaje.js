@@ -296,6 +296,8 @@ export function bloquePrompt({ conFoco = true } = {}) {
   if (o && ver('escucha')) l.push(`- Listening: understands about ${o.pct}% of short recordings at ${o.v}x speed.${o.pct < 60 ? ' Use short sentences and repeat the key word.' : ''}`);
   if (o && o.palabras.length && ver('escucha')) l.push(`- Words they did not catch in a dictation: ${o.palabras.slice(0, 2).join(', ')}. SAY one of them when it fits, in a short clear sentence, so they hear it again (do not mention it).`);
   if (a.vocab && a.vocab.pendiente.length && ver('vocab-pendiente')) l.push(`- Recycle these saved words they have not used yet: ${a.vocab.pendiente.slice(-6).join(', ')}.`);
+  const cuenta = (db().sobreTi || []).slice(-4).map((x) => x.dato); // fase 9A: lo más reciente que contó de su vida
+  if (cuenta.length) l.push(`- They told you about their life: ${cuenta.join('; ')}. When it fits, ask about ONE of these as a friend who remembers; never list them.`);
   if (a.temas && a.temas.length && ver('temas')) l.push(`- Topics that engage them (they talk more): ${a.temas.map((t) => t.tema).join(', ')}.`);
   if (a.vocab && a.vocab.bien.length && ver('vocab-bien')) l.push(`- Words they already use well (no need to teach): ${a.vocab.bien.slice(-6).join(', ')}.`);
   if (!l.length) return '';

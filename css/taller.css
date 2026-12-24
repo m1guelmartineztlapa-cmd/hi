@@ -1,0 +1,18 @@
+/* Fase 9A: la lección hecha para ti y «¿Qué conversación quieres dominar?». Se carga al abrirlas. Solo nombra colores de temas.css. */
+.tuya-meta { margin: 0; font-size: 15px; line-height: 1.4; color: var(--sub-fuerte); }
+.tuya-meta strong { color: var(--tinta); font-weight: 600; }
+.leccion-cuerpo > .titulo-grande { margin: 0; }
+.leccion-cuerpo > .pr-lema { margin: 0 0 4px; }
+.tuya-quien { display: block; font-size: 13px; line-height: 1.3; color: var(--suave); }
+.esta-mal { align-self: center; min-height: 44px; color: var(--suave); }
+.pr-repaso .esta-mal { justify-self: start; margin-top: 6px; }
+.leccion .pr-caja { min-height: calc(100dvh - 210px); }
+#escena-charla { margin: 0 0 6px; line-height: 1.4; }
+
+.hoja-conv { max-height: calc(100dvh - 40px); overflow-y: auto; }
+.conv-rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 14px; }
+.conv-op { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 16px; background: var(--pieza); color: var(--tinta); font: inherit; font-size: 15px; line-height: 1.2; text-align: left; cursor: pointer; box-shadow: var(--filo); }
+.conv-op .ico { flex: none; color: var(--sub-fuerte); }
+.conv-op[aria-pressed='true'] { background: color-mix(in srgb, var(--principal) 16%, var(--pieza)); box-shadow: inset 0 0 0 2px var(--principal); }
+.conv-op[aria-pressed='true'] .ico { color: var(--principal); }
+.conv-mia { display: grid; gap: 6px; margin: 0 0 14px; font-size: 15px; color: var(--sub-fuerte); }

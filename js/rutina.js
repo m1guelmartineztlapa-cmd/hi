@@ -10,6 +10,7 @@ import { ESCENARIOS } from './datos.js';
 import { hecha } from './lecciones.js';
 import { foco } from './alumno.js';
 import { leccion } from './lecciones-datos.js';
+import { taller, tocaHoy, apuntarClase, listas } from './tuyas.js';
 
 export { METAS, META_POR_DEFECTO, metaMinutos } from './meta.js';
 
@@ -115,10 +116,12 @@ export function estadoHoy(hoy = hoyLocal()) {
   const r = (d.rutina = d.rutina || { dias: [], hoy: null });
   const quedan = cuantosPendientes(hoy);
   const f = foco(hoy);
+  const toca = tocaHoy(f.id, hoy);
   if (!r.hoy || r.hoy.fecha !== hoy || r.hoy.meta !== meta) {
     const oye = tocaEscucha(meta, hoy, r.escucha);
     if (oye) r.escucha = hoy;
-    r.hoy = { fecha: hoy, meta, pasos: reparto(meta, quedan, ultimaFluidez(d.sesiones), hecha(f.id) ? 'practica' : 'leccion', oye), pendientesInicio: quedan };
+    r.hoy = { fecha: hoy, meta, pasos: reparto(meta, quedan, ultimaFluidez(d.sesiones), toca.tipo === 'practica' ? 'practica' : 'leccion', oye), pendientesInicio: quedan, tuya: toca.tuya && toca.tuya.id };
+    apuntarClase(toca.tipo, hoy);
     guardar();
   }
   const seg = { repaso: 0, charla: 0, reto: 0, leccion: 0, practica: 0, escucha: 0 };
@@ -156,10 +159,14 @@ export function estadoHoy(hoy = hoyLocal()) {
     return { ...p, hechos, hecho };
   });
   const completa = pasos.every((p) => p.hecho);
+  // Fase 9A: la lección hecha para ti puede quedar lista después de abrir la app: entra en su paso si aún no has empezado la fija.
+  const hechaHoy = taller().hechas.find((l) => l.id === r.hoy.tuya);
+  let tuya = listas(hoy).find((l) => l.id === r.hoy.tuya) || null;
+  if (!tuya && !hechaHoy && toca.tuya && !leccionCompleta && hay('leccion') && ((d.lecciones || {}).enCurso || {}).id !== f.id) (tuya = toca.tuya), (r.hoy.tuya = tuya.id), guardar();
   if (completa && !r.dias.includes(hoy)) {
     r.dias.push(hoy);
     r.dias = r.dias.slice(-400);
     guardar();
   }
-  return { meta, pasos, total, completa, quedan, dias: r.dias.length, charla: charlaPropuesta(d.sesiones, hoy), foco: f, leccion: leccion(f.id) };
+  return { meta, pasos, total, completa, quedan, dias: r.dias.length, charla: charlaPropuesta(d.sesiones, hoy), foco: f, tuya, leccion: tuya || hechaHoy || leccion(f.id) };
 }

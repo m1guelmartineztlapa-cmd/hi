@@ -8,6 +8,7 @@ import { hoyLocal } from './util.js';
 import { ficha, mapa, foco, nivelListo, nivelNum, prioridad, porqueDe } from './alumno.js';
 import { LECCIONES, leccion, NADA } from './lecciones-datos.js';
 import { tutora } from './tutoras.js';
+import { programar } from './tuyas.js';
 
 /** El banco de A1 y A2 (24 ejercicios por estructura): llega al entrar a practicar. Sin él se usan los 9 de la lección. */
 export let banco = null;
@@ -90,6 +91,7 @@ export function terminar(id, datos = {}) {
   const st = estadoLecciones();
   st.hechas[id] = { fecha: hoyLocal(), ...datos };
   if (st.enCurso && st.enCurso.id === id) st.enCurso = null;
+  programar(id, datos.huecosTotal ? datos.huecosBien / datos.huecosTotal : NaN, hoyLocal()); // fase 9A: cuándo vuelve
   guardar();
   return siguiente();
 }

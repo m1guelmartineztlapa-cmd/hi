@@ -1374,6 +1374,7 @@ async function terminar() {
   const vistas = apuntarCharla(yo, res.estructuras);
   if (vistas.length) diag.registrar(`ficha: ${vistas.map((v) => `${v.id} ${v.bien ? 'bien' : 'mal'} («${v.frase}»)`).join('; ')}`);
   actualizarAprendizaje(yo, res);
+  if ((res.datos_tuyos || []).length) import('../sobre-ti.js').then((m) => m.guardarDatos(yo, res.datos_tuyos)).catch(() => {}); // fase 9A
   if (!modoDemo()) apuntarDichas(tuyos.map((t) => t.texto)); // sin esperar: no retrasa el resumen
   ultimoResumen = { ...registro, fluidezAnterior: anterior ? anterior.fluidez : null, correcciones: yo.correcciones, peldano: pel, serio: yo.huboPeligro ? 'peligro' : yo.huboSerio ? 'serio' : '' }; // «serio» no se guarda: solo cambia cómo te despide
   salirDeCharla();

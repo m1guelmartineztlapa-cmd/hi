@@ -157,8 +157,10 @@ export const ESQUEMA_RESUMEN = {
       type: 'array',
       items: { type: 'object', properties: { frase: STR, id: STR, bien: { type: 'boolean' } }, required: ['frase', 'id', 'bien'] },
     },
+    // Fase 9A: datos de tu vida, para tus lecciones. sobre-ti.js decide cuáles se guardan.
+    datos_tuyos: { type: 'array', maxItems: 3, items: { type: 'object', properties: { dato: STR, frase: STR }, required: ['dato', 'frase'] } },
   },
-  required: ['logros', 'errores', 'palabras', 'animo', 'temas', 'nivel_sesion', 'motivo', 'pronunciacion', 'quickfix_bien', 'temas_enganche', 'largo_ideal', 'anecdotas_eva', 'mejor_dicho', 'estructuras'],
+  required: ['logros', 'errores', 'palabras', 'animo', 'temas', 'nivel_sesion', 'motivo', 'pronunciacion', 'quickfix_bien', 'temas_enganche', 'largo_ideal', 'anecdotas_eva', 'mejor_dicho', 'estructuras', 'datos_tuyos'],
 };
 
 // ---------- Prompt de sistema ----------
@@ -387,6 +389,7 @@ export function cuerpoResumen(sesion) {
     `"anecdotas_eva": short facts ${NOMBRE} told about HER OWN life in this conversation (one sentence each, in English), so she stays consistent. Empty if none.`,
     '"mejor_dicho": 0-3 things the student said CORRECTLY but in a basic or Spanish-sounding way. "dijiste" = the student\'s words exactly as said (a short chunk of one of their messages); "natural" = how a native speaker would say the same idea, natural but still easy (A2-B1, not fancy), changing as little as possible; "por_que" = ONE line in Spanish, 15 words or fewer, saying what changed. NEVER include anything that is in "errores" or in the numbered corrections (those were mistakes; these are upgrades). Empty list if everything already sounded natural.',
     `"estructuras": proof of the grammar the student used ON THEIR OWN, max 8, one entry per structure. "frase" = the student's exact words, copied from ONE of their messages: the shortest chunk (3 words or more) that shows the WHOLE structure. "id" = the one structure of the STRUCTURE LIST that chunk shows; if two fit, the more specific one. "bien" = true if that structure is formed correctly in the chunk (a mistake about something else does not matter); false ONLY if the chunk has a real grammar mistake in THAT structure. Leave out: anything you are not sure about, very short answers, and words the student only copied from ${NOMBRE}'s previous message. Few and certain is better than many.`,
+    `"datos_tuyos": 0-3 facts about the student's REAL everyday life worth remembering for months (studies, job, family, pets, hobbies, places, plans). "dato" = the fact in short English, 2 to 8 words, no subject ("works weekends in a cafe"); "frase" = the student's exact words it comes from, copied from ONE message (3 words or more). NEVER: health, money, passwords, addresses, phone numbers, documents, last names, anything sad or intimate, what ${NOMBRE} said, or the part they play in a scene. Empty if there is nothing clear.`,
     repetidas.length ? `Messages where the student only repeated a corrected sentence (NEVER proof): ${repetidas.map((t) => `"${t}"`).join('; ')}.` : '',
     `STRUCTURE LIST:\n${reconocibles().map((l) => `${l.id}: ${l.estructura} (e.g. "${l.titulo}")`).join('\n')}`,
   ].join('\n');

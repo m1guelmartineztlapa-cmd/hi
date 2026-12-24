@@ -1,7 +1,7 @@
 // Arranque y navegación (rutas con #). Cada pantalla es una función que devuelve su HTML.
 import { h } from './util.js';
 import { icono } from './iconos.js';
-import { db, guardar, leerNube } from './store.js';
+import { db, guardar, leerNube, modoDemo } from './store.js';
 import * as onb from './pantallas/onboarding.js';
 import { inicio } from './pantallas/inicio.js';
 import { hablar } from './pantallas/hablar.js';
@@ -11,7 +11,6 @@ import { perfil } from './pantallas/perfil.js';
 import { repaso, salirDelRepaso } from './pantallas/repaso.js';
 import { progreso } from './pantallas/progreso.js';
 import { lecciones } from './pantallas/lecciones.js';
-import { leccion, salirDeLeccion, leccionActual } from './pantallas/leccion.js';
 import { palabras } from './pantallas/palabras.js';
 import { silencio, salirDelSilencio, silencioAMedias } from './pantallas/silencio.js';
 import * as practica from './practica.js';
@@ -20,7 +19,8 @@ import * as voz from './voz.js';
 import { mostrarCelebracion } from './celebracion.js';
 import * as actualizacion from './actualizar.js';
 import { copiaInterna } from './respaldo.js';
-import { aviso } from './util.js';
+import { aviso, hoyLocal } from './util.js';
+import { listas, hayNiveles } from './tuyas.js';
 import { alMostrar, moverPastilla, pantallaEncendida } from './movimiento.js';
 import './hojas.js'; // fase 3B: cerrar las hojas deslizando hacia abajo
 
@@ -28,7 +28,10 @@ import './hojas.js'; // fase 3B: cerrar las hojas deslizando hacia abajo
 export const alAbrir = (cargar, pinta) => (param) => {
   const caja = h('section', { class: 'pantalla' });
   cargar().then(
-    (m) => caja.isConnected && caja.replaceWith(pinta(m, param)),
+    (m) => {
+      const v = caja.isConnected && pinta(m, param);
+      if (v) caja.replaceWith(v); // sin vista: la pantalla te mandó a otra
+    },
     () => caja.replaceChildren(h('h1', { class: 'titulo-grande' }, 'No se pudo abrir'), h('p', { class: 'suave' }, 'Falta descargar esta pantalla. Revisa tu internet y vuelve a entrar.'), h('button', { type: 'button', class: 'btn btn-principal btn-ancho', onclick: () => ir('#/inicio') }, 'Volver al inicio'))
   );
   return caja;
@@ -36,6 +39,8 @@ export const alAbrir = (cargar, pinta) => (param) => {
 let salirDelExamen = () => {};
 let salirDeEscucha = () => {};
 let salirDelReto = () => {};
+let salirDeLeccion = () => {};
+let leccionActual = () => null;
 
 const RUTAS = {
   bienvenida: { pinta: onb.bienvenida },
@@ -56,7 +61,7 @@ const RUTAS = {
   repaso: { pinta: repaso, listo: true }, // fase 1.8
   progreso: { pinta: (sub) => progreso(sub), pestana: 'progreso', listo: true }, // fase 2A
   lecciones: { pinta: lecciones, pestana: 'lecciones', listo: true }, // fase 3A
-  leccion: { pinta: (p) => leccion(p), listo: true }, // fase 3A
+  leccion: { pinta: alAbrir(() => import('./pantallas/leccion.js'), (m, p) => (({ salirDeLeccion, leccionActual } = m), m.leccion(p))), listo: true }, // fase 3A; 9A: se carga al abrirla
   palabras: { pinta: palabras, pestana: 'progreso', listo: true }, // fase 3A: «Mis palabras»
 };
 
@@ -91,11 +96,11 @@ function pintar() {
   document.querySelector('.hoja-fondo')?.remove(); // una hoja abierta no sobrevive al cambio de pantalla
   // Fase 2A: el tiempo de práctica solo corre en charla, reto (con «Dila tú»), repaso y (3A) lecciones.
   if (PRACTICAS.includes(raiz.dataset.ruta) && !PRACTICAS.includes(nombre)) setTimeout(conNube, 4000, 'trasPractica');
+  if (/^(?:inicio|lecciones|resumen)$/.test(nombre)) setTimeout(conTaller, 5000);
   pantallaEncendida(PRACTICAS.includes(nombre)); // que el iPhone no se apague a media charla
   if (PRACTICAS.includes(nombre)) practica.empezar(nombre);
   else practica.parar();
   const vista = r.pinta(param);
-  if (!vista && nombre === 'leccion') practica.parar(); // la lección redirigió (bloqueada o no existe)
   if (!vista) return; // la pantalla redirigió
   // Fase 3B: como las pestañas de iOS, cambiar de pestaña es instantáneo (sin animación) y cada pestaña vuelve a
   // donde la dejaste; repintar la misma pantalla no te sube arriba. Lo demás (entrar a una charla, lección…) entra
@@ -192,6 +197,10 @@ setTimeout(copiaInterna, 4000);
 // Fase 8A: respaldo automático. nube.js solo se descarga si lo encendiste.
 function conNube(que) {
   if ((leerNube() || {}).activo) import('./nube.js').then((m) => m[que](PRACTICAS.includes(raiz.dataset.ruta))).catch(() => {});
+}
+// Fase 9A: la siguiente lección a tu medida se escribe mientras no practicas. Con dos listas, sin clave o sin internet, no se carga nada.
+function conTaller() {
+  if (hayNiveles() && !modoDemo() && navigator.onLine !== false && listas(hoyLocal()).length < 2 && !PRACTICAS.includes(raiz.dataset.ruta)) import('./taller.js').then((m) => m.preparar()).catch(() => {});
 }
 setTimeout(conNube, 3000, 'alAbrir');
 document.addEventListener('visibilitychange', () => document.hidden || conNube('alAbrir'));

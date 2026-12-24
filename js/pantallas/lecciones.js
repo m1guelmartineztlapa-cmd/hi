@@ -11,6 +11,9 @@ import { desbloquear } from '../voz.js';
 import { icono, macizo } from '../iconos.js';
 import { segmentos, grupo, fila } from '../componentes.js';
 import { comenta, fraseLecciones } from '../anfitriona.js';
+import { hoyLocal } from '../util.js';
+import { estadoHoy } from '../rutina.js';
+import { taller, listas, hayNiveles } from '../tuyas.js';
 
 const NOMBRE_PASO = ['Explicación', 'Decir en voz alta', 'Huecos', 'Mini charla'];
 
@@ -27,12 +30,27 @@ export function lecciones() {
   const a = apertura();
   const sig = a.recomendada;
   const curso = enCurso();
+  // Fase 9A: la hecha para ti: la de hoy, la que dejaste a medias o, si ya no quedan fijas, la que esté lista.
+  const mias = listas(hoyLocal());
+  const mia = mias.find((l) => curso && l.id === curso.id) || estadoHoy().tuya || (!sig && mias[0]);
+  const paso = mia && curso && curso.id === mia.id && curso.paso;
   const vista = h(
     'section',
     { class: 'pantalla pantalla-lecciones' },
     h('header', { class: 'cabecera' }, h('h1', { class: 'titulo-grande' }, 'Lecciones'), h('p', { class: 'suave', id: 'avance-ruta' }, `${r.hechas} de ${r.total} hechas · A1 → B2`)),
-    comenta(fraseLecciones(r.hechas, r.total), { id: 'zuri-lecciones' }),
-    sig
+    comenta(r.hechas < r.total || !hayNiveles() ? fraseLecciones(r.hechas, r.total) : 'Las de siempre ya son tuyas. Ahora las escribo para ti.', { id: 'zuri-lecciones' }),
+    mia
+      ? h(
+          'button',
+          { type: 'button', class: 'ficha leccion-actual', id: 'leccion-tuya', dataset: { id: mia.id }, onclick: () => (desbloquear(false), ir(`#/leccion/${mia.id}`)) },
+          h('span', { class: 'ficha-arriba' }, macizo('leccion'), h('small', {}, `Hecha para ti · ${leccion(mia.tema).nivel}`)),
+          h('strong', { class: 'titulo-leccion', lang: 'en' }, mia.titulo),
+          h('small', {}, `Para ${mia.metaEs}`),
+          h('p', { class: 'porque-leccion', id: 'porque-leccion' }, porqueSiguiente(leccion(mia.tema))),
+          segmentos((paso || 0) / 5, 5),
+          h('span', { class: 'btn btn-principal btn-chico' }, paso ? `Seguir (paso ${paso + 1} de 5)` : 'Empezar')
+        )
+      : sig
       ? h(
           'button',
           { type: 'button', class: 'ficha leccion-actual', id: 'leccion-actual', onclick: () => abrirVistaPrevia(sig.id) },
@@ -43,10 +61,13 @@ export function lecciones() {
           segmentos(curso && curso.id === sig.id ? curso.paso / 4 : 0, 4),
           h('span', { class: 'btn btn-principal btn-chico' }, curso && curso.id === sig.id ? `Seguir (paso ${curso.paso + 1} de 4)` : 'Empezar')
         )
-      : r.hechas === r.total
+      : r.hechas === r.total && !hayNiveles()
         ? h('div', { class: 'tarjeta', id: 'ruta-completa' }, h('h2', {}, '¡Terminaste la ruta A1-B2!'), h('p', { class: 'suave' }, 'Puedes repetir cualquier lección cuando quieras.'))
-        : h('div', { class: 'tarjeta', id: 'ruta-al-dia' }, h('h2', {}, 'Vas al día'), h('p', { class: 'suave' }, 'Ya hiciste todas las lecciones abiertas. Practícalas en silencio y se abrirán las siguientes.')),
-    grupo('', [fila({ id: 'ir-escucha', ico: 'comprension', tono: 'menta', titulo: 'Escucha', detalle: 'Un audio corto y tres preguntas', alTocar: () => ir('#/escucha') })]),
+        : h('div', { class: 'tarjeta', id: 'ruta-al-dia' }, h('h2', {}, 'Vas al día'), h('p', { class: 'suave' }, r.hechas === r.total ? 'Tu siguiente lección se está preparando. Mientras, practica en silencio.' : 'Ya hiciste todas las lecciones abiertas. Practícalas en silencio y se abrirán las siguientes.')),
+    grupo('', [
+      hayNiveles() && fila({ id: 'conversacion', ico: 'charla', tono: 'morado', titulo: taller().dice ? 'Quieres dominar' : '¿Qué conversación quieres dominar?', detalle: taller().dice || 'Elige y tus lecciones irán de eso', alTocar: () => import('./conversacion.js').then((m) => m.abrirConversacion()) }),
+      fila({ id: 'ir-escucha', ico: 'comprension', tono: 'menta', titulo: 'Escucha', detalle: 'Un audio corto y tres preguntas', alTocar: () => ir('#/escucha') }),
+    ]),
     NIVELES_LECCION.map((nivel) =>
       h(
         'details', // abierto solo el nivel en el que vas; los demás, a un toque

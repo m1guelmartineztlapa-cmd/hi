@@ -1,7 +1,7 @@
 // Fase 7C: ejercicios hechos para ti. Gemini los escribe sobre tu foco del día y tus errores recientes, el código los revisa
 // y una segunda petición los resuelve sin ver la respuesta: lo que no coincide se tira. Como mucho una tanda al día, en
 // segundo plano, y nunca durante una charla. Se carga al entrar en «En silencio», no al abrir la app.
-// También lleva la cuenta de las peticiones de fondo del día (lectura, fichas de palabras y esto): 3 entre todas.
+// También lleva la cuenta de las peticiones de fondo del día (lecciones, lectura, fichas de palabras y esto): 5 entre todas.
 import { db, guardar, modoDemo, norm } from './store.js';
 import { hoyLocal } from './util.js';
 import { sumarDias } from './frases.js';
@@ -19,8 +19,10 @@ import * as diag from './diag.js';
 
 /** ¿Está encendido? Solo si la muestra leída a mano llegó a 95 buenos de 100 (plan/capturas-hi/fase-7c/muestra-generador.json). */
 export const ACTIVO = true; // 98 de 102 el 2026-12-23. Medido sobre todo en A1 y A2; en B1, 8 ejercicios; en B2, ninguno: por eso ahí no se usa
-export const DE_FONDO = 3; // peticiones de fondo al día, entre todas
+export const DE_FONDO = 5; // peticiones de fondo al día, entre todas (fase 9A: antes 3)
 const MIAS = 2; // las que gasta una tanda
+export const DE_LECCIONES = 4; // las que pueden gastar las lecciones hechas para ti (taller.js)
+const PARA_OTROS = 1; // la lectura y las fichas
 export const HUECOS = 8;
 export const FRASES = 6;
 const MINIMO = 4; // con menos buenos, ese día no se usan
@@ -30,17 +32,20 @@ const GUARDA = 60;
 /** «quien» quiere hacer una petición de fondo: devuelve si puede y, si puede, la apunta. */
 export function pedirTurno(quien, hoy = hoyLocal(), activo = ACTIVO) {
   const a = db().ajustes;
-  if (!a.fondo || a.fondo.dia !== hoy) a.fondo = { dia: hoy, n: 0, mias: 0, ultimo: (a.fondo || {}).ultimo || null };
+  if (!a.fondo || a.fondo.dia !== hoy) a.fondo = { dia: hoy, n: 0, mias: 0, lecciones: 0, ultimo: (a.fondo || {}).ultimo || null };
   const f = a.fondo;
   if (f.n >= DE_FONDO) return false;
-  if (quien === 'generador') {
+  if (quien === 'taller') {
+    if ((f.lecciones || 0) >= DE_LECCIONES) return false;
+    f.lecciones = (f.lecciones || 0) + 1;
+  } else if (quien === 'generador') {
     if (f.mias >= MIAS) return false;
     f.mias++;
   } else {
     // Con el generador encendido queda una para los otros dos, por turnos: hoy uno y mañana el otro. Si al que le toca
     // lleva días sin usarla, no se le guarda el sitio.
     const u = f.ultimo;
-    if (activo && (f.n - f.mias >= DE_FONDO - MIAS || (u && u.quien === quien && diasEntre(u.dia, hoy) <= 1))) return false;
+    if (activo && (f.n - f.mias - (f.lecciones || 0) >= PARA_OTROS || (u && u.quien === quien && diasEntre(u.dia, hoy) <= 1))) return false;
     f.ultimo = { quien, dia: hoy };
   }
   f.n++;
@@ -87,11 +92,11 @@ export function encargo(hoy = hoyLocal()) {
   return { hoy, nivel, temas: [...new Set([f, ...otros])], errores: err, plan: [...plan('hueco', HUECOS, 0), ...plan('frase', FRASES, HUECOS)], palabras: barajar(pendientes, hoy).slice(0, 6) };
 }
 
-const STR = { type: 'string' };
-const NUM = { type: 'integer' };
-const SI = { type: 'boolean' };
-const lista = (props) => ({ type: 'array', items: { type: 'object', properties: props, required: Object.keys(props) } });
-const objeto = (props) => ({ type: 'object', properties: props, required: Object.keys(props) });
+export const STR = { type: 'string' };
+export const NUM = { type: 'integer' };
+export const SI = { type: 'boolean' };
+export const lista = (props) => ({ type: 'array', items: { type: 'object', properties: props, required: Object.keys(props) } });
+export const objeto = (props) => ({ type: 'object', properties: props, required: Object.keys(props) });
 const ESQUEMA_1 = objeto({
   huecos: lista({ n: NUM, frase: STR, buena: STR, mal1: STR, porque1: STR, mal2: STR, porque2: STR }),
   frases: lista({ n: NUM, es: STR, en: STR }),
@@ -100,7 +105,7 @@ const ESQUEMA_2 = objeto({
   huecos: lista({ n: NUM, a: SI, b: SI, c: SI, natural: SI }),
   frases: lista({ n: NUM, natural: SI, traducciones: { type: 'array', items: STR } }),
 });
-const cuerpo = (sistema, pedido, esquema, temperature, thinkingLevel) => ({
+export const cuerpo = (sistema, pedido, esquema, temperature, thinkingLevel) => ({
   system_instruction: { parts: [{ text: sistema }] },
   contents: [{ role: 'user', parts: [{ text: JSON.stringify(pedido) }] }],
   generationConfig: { responseMimeType: 'application/json', responseJsonSchema: esquema, temperature, thinkingConfig: { thinkingLevel } },
@@ -146,13 +151,13 @@ export function cuerpoCrear(enc) {
 }
 
 // ---------- Filtro 1: reglas ----------
-const plana = (t) => palabras(String(t).replace(/[’‘]/g, "'")).join(' ');
-const texto = (x) => String(x == null ? '' : x).replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
-const cuantas = (t) => t.split(/\s+/).filter(Boolean).length;
+export const plana = (t) => palabras(String(t).replace(/[’‘]/g, "'")).join(' ');
+export const texto = (x) => String(x == null ? '' : x).replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+export const cuantas = (t) => t.split(/\s+/).filter(Boolean).length;
 const PERSONAS = new Set('ana luis leo sofia carlos maria pedro juan laura diego marta elena mexico canada english spanish american i ok'.split(' '));
 let delaApp = null; // { frases: Set, palabras: Set }
 
-function loDeLaApp() {
+export function loDeLaApp() {
   if (delaApp) return delaApp;
   const frases = new Set();
   const van = new Set();
@@ -169,7 +174,7 @@ function loDeLaApp() {
 }
 
 /** ¿Es una palabra de tu nivel? Las 1.200 más usadas y sus formas, las de las lecciones, las tuyas, nombres y números. */
-function conocida(w, mias) {
+export function conocida(w, mias) {
   if (/^\d+$/.test(w) || PERSONAS.has(w) || mias.has(w) || loDeLaApp().palabras.has(w)) return true;
   const base = [w, w.replace(/s$/, ''), w.replace(/es$/, ''), w.replace(/ies$/, 'y'), w.replace(/ied$/, 'y'), w.replace(/ed$/, ''), w.replace(/d$/, ''), w.replace(/ing$/, ''), w.replace(/ing$/, 'e'), w.replace(/(.)\1(?:ed|ing|er|est)$/, '$1'), w.replace(/(?:er|est)$/, ''), w.replace(/(?:r|st)$/, ''), w.replace(/i(?:er|est)$/, 'y'), w.replace(/ly$/, '')];
   return base.some((b) => b.length > 1 && !!deLista(b));
@@ -221,8 +226,8 @@ export function tambienVale(t, buena, malo) {
   return !!mas && /er$/.test(b) && silabas(mas[1]) > 1 && !/er$/.test(mas[1]) && !CON_Y.test(mas[1]); // «more quiet», «more friendly»
 }
 /** «They make a reservation today»: para algo de hoy va «are making». */
-const presenteSuelto = (en) => /\b(?:today|tonight|tomorrow|right now|now)\b/i.test(en) && !AYUDA.test(en) && !palabras(en.toLowerCase()).some(pasado) && !/\b(?:want|need|like|love|hate|know|feel|think|let)s?\b/i.test(en);
-const parecida = (a, b) => {
+export const presenteSuelto = (en) => /\b(?:today|tonight|tomorrow|right now|now)\b/i.test(en) && !AYUDA.test(en) && !palabras(en.toLowerCase()).some(pasado) && !/\b(?:want|need|like|love|hate|know|feel|think|let)s?\b/i.test(en);
+export const parecida = (a, b) => {
   const A = new Set(a.split(' '));
   const B = new Set(b.split(' '));
   const c = [...A].filter((w) => B.has(w)).length;
@@ -231,7 +236,7 @@ const parecida = (a, b) => {
 
 /** Pasa por las reglas lo que contestó Gemini. Devuelve los que valen y por qué se cae cada uno de los demás. */
 /** A Gemini se le cuela alguna palabra en portugués («Depois de «didn't»…»). Lo que va entre «» es inglés y no cuenta. */
-const otroIdioma = (q) => /[ãõçêôâà]|(?:^|\s)(?:depois|você|com|em|um|uma|muito|quando|sem|isso|também|então|já|é|são|ele|ela|seu|sua)(?=[\s,.;:]|$)/i.test(q.replace(/«[^»]*»/g, '«»'));
+export const otroIdioma = (q) => /[ãõçêôâà]|(?:^|\s)(?:depois|você|com|em|um|uma|muito|quando|sem|isso|também|então|já|é|são|ele|ela|seu|sua)(?=[\s,.;:]|$)/i.test(q.replace(/«[^»]*»/g, '«»'));
 export function filtro1(r, enc) {
   const g = datos();
   const mias = new Set((db().vocabulario || []).flatMap((v) => (v && v.en ? norm(v.en).split(' ') : [])));
@@ -330,9 +335,9 @@ export function filtro2(cand, r) {
 const enCharla = () => /^#\/(?:charla|leccion|reto|repaso|examen|ubicacion|resumen)/.test((globalThis.location && location.hash) || '');
 let enMarcha = false;
 
-async function preguntar(body) {
+export async function preguntar(body, ocupado = enCharla) {
   const ctrl = new AbortController();
-  const mirar = () => enCharla() && ctrl.abort();
+  const mirar = () => ocupado() && ctrl.abort();
   globalThis.addEventListener && globalThis.addEventListener('hashchange', mirar);
   try {
     const { texto: t } = await pedir(body, { senal: ctrl.signal, limite: 60000, sinReintento: true }); // nadie está esperando

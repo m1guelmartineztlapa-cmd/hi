@@ -374,7 +374,7 @@ export const LECCIONES = [
     ],
     ['un viaje o una salida', 'Ask about a trip or outing the student had, prompting irregular past verbs (went, had, ate, saw, bought).', 'What was your last trip? Where did you go?', '¿Cuál fue tu último viaje? ¿A dónde fuiste?']),
 
-  L('a2-04', 'A2', "I didn't sleep well", "didn't + verbo (en presente)",
+  L('a2-04', 'A2', "I didn't sleep well", "didn't + verbo (en su forma base)",
     'Para negar en pasado se usa «didn\'t» con todas las personas, y el verbo vuelve a su forma normal: «I didn\'t sleep», «She didn\'t go».',
     'To say no in the past, use "didn\'t" with everyone, and the verb goes back to its normal form: "I didn\'t sleep", "she didn\'t go".',
     'No digas «I didn\'t went»: con «didn\'t» el verbo no va en pasado. Es «I didn\'t go».',

@@ -1,6 +1,6 @@
 // Service worker: guarda la interfaz para que abra rápido y sin conexión.
 // Nunca guarda ni intercepta las llamadas a Gemini ni a la voz de Edge (son de otro dominio).
-const VERSION = 'hi-v4-1-1';
+const VERSION = 'hi-v4-2-0';
 const ARCHIVOS = [
   // lista:inicio (node dev/preparar.mjs)
   './',
@@ -9,6 +9,7 @@ const ARCHIVOS = [
   'js/tema.js',
   'js/app.js',
   'css/escucha.css',
+  'css/taller.css',
   'js/actualizar.js',
   'js/alumno.js',
   'js/anfitriona.js',
@@ -28,6 +29,7 @@ const ARCHIVOS = [
   'js/ejercicios-a1.js',
   'js/ejercicios-a2.js',
   'js/ejercicios.js',
+  'js/errores-tipicos.js',
   'js/escucha.js',
   'js/eva.js',
   'js/examen-datos.js',
@@ -49,6 +51,7 @@ const ARCHIVOS = [
   'js/lecciones.js',
   'js/lecturas-a1a2.js',
   'js/lista-palabras.js',
+  'js/mapa-curso.js',
   'js/meta.js',
   'js/microfono.js',
   'js/movimiento.js',
@@ -58,10 +61,12 @@ const ARCHIVOS = [
   'js/palabras-motor.js',
   'js/palabras-ngsl.js',
   'js/pantallas/charla.js',
+  'js/pantallas/conversacion.js',
   'js/pantallas/escucha.js',
   'js/pantallas/examen.js',
   'js/pantallas/hablar.js',
   'js/pantallas/inicio.js',
+  'js/pantallas/leccion-tuya.js',
   'js/pantallas/leccion.js',
   'js/pantallas/lecciones.js',
   'js/pantallas/nube.js',
@@ -93,12 +98,15 @@ const ARCHIVOS = [
   'js/serio.js',
   'js/silencio-textos.js',
   'js/silencio.js',
+  'js/sobre-ti.js',
   'js/sonidos.js',
   'js/store.js',
+  'js/taller.js',
   'js/tts-edge.js',
   'js/tts-google.js',
   'js/tunivel.js',
   'js/tutoras.js',
+  'js/tuyas.js',
   'js/ui-pronunciacion.js',
   'js/util.js',
   'js/version.js',

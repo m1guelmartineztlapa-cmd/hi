@@ -32,6 +32,7 @@ const NOMBRE_PASO = ['Explicación', 'Dilo en voz alta', 'Completa la frase', 'M
 let x = null; // lección en curso en pantalla
 let ui = null;
 export const leccionActual = () => x;
+export const cuerpo = (...n) => ui.cuerpo.replaceChildren(...n);
 
 export function salirDeLeccion() {
   if (!x) return;
@@ -48,6 +49,7 @@ export function salirDeLeccion() {
 export function leccion(param = '') {
   salirDeLeccion();
   const [id, modo] = String(param).split('/');
+  if (/^t-/.test(id)) return alAbrir(() => import('./leccion-tuya.js').then((m) => m.estilos.then(() => m)), (m) => m.leccionTuya(id))(); // fase 9A: hecha para ti
   const l = datosLeccion(id);
   if (!l) return void ir('#/lecciones');
   if (modo === 'prueba') return alAbrir(() => import('./prueba.js'), (m) => m.prueba(id))(); // «Ya me lo sé»
@@ -58,17 +60,22 @@ export function leccion(param = '') {
   }
   const av = lec.empezar(id, modo === 'nueva');
   if (modo === 'nueva') history.replaceState(null, '', `#/leccion/${id}`);
-  x = { viva: true, l, av, inicio: Date.now(), t0: segundosContados(), sesion: null, n: peldano.actual(), tutora: tutoraId(), terminada: false, ocupado: false, get grabando() { return micro.estado() === 'grabando'; } };
+  return abrir(l, av, { pasos: [[NOMBRE_PASO[0], pasoExplicacion], [NOMBRE_PASO[1], pasoFrases], [NOMBRE_PASO[2], pasoHuecos], [NOMBRE_PASO[3], pasoCharla]], final });
+}
+
+/** Pinta una lección. extra: { pasos: [[nombre, función]], final } y, en las hechas para ti, { tuya, ejemplos, cabeza, mala } (leccion-tuya.js). */
+export function abrir(l, av, extra) {
+  x = { ...extra, viva: true, l, av, inicio: Date.now(), t0: segundosContados(), sesion: null, n: peldano.actual(), tutora: tutoraId(), terminada: false, ocupado: false, get grabando() { return micro.estado() === 'grabando'; } };
   ui = { cuerpo: h('div', { class: 'leccion-cuerpo' }) };
   ui.barra = h(
     'div',
-    { class: 'barra-pasos', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '4' },
-    lec.PASOS.map((_, i) => h('span', { class: 'seg-paso', dataset: { i: String(i) } }))
+    { class: 'barra-pasos', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': x.pasos.length, style: `grid-template-columns:repeat(${x.pasos.length},1fr)` },
+    x.pasos.map((_, i) => h('span', { class: 'seg-paso', dataset: { i: String(i) } }))
   );
   ui.titulo = h('strong', { id: 'titulo-paso' });
   const vista = h(
     'section',
-    { class: 'pantalla leccion', dataset: { id } },
+    { class: 'pantalla leccion', dataset: { id: l.id } },
     h('header', { class: 'barra-reto' }, h('button', { class: 'btn-redondo', id: 'salir-leccion', 'aria-label': 'Salir de la lección (se guarda tu avance)', onclick: () => ir('#/lecciones') }, icono('cerrar')), ui.titulo),
     ui.barra,
     ui.cuerpo
@@ -84,13 +91,14 @@ function marcarBarra() {
     s.classList.toggle('hecho', i < p);
     s.classList.toggle('actual', i === p);
   });
-  ui.titulo.textContent = `${p + 1}/4 · ${NOMBRE_PASO[p]}`;
+  ui.titulo.textContent = `${p + 1}/${x.pasos.length} · ${x.pasos[p][0]}`;
 }
 
 /** Los audios de este paso y del siguiente, listos antes de que toquen. */
 function prepararVoz() {
   const { l, av } = x;
   const huecos = l.huecos.slice(av.hueco, av.hueco + 6).map((hu) => lec.rellenar(hu.t, hu.opciones[0]));
+  if (x.tuya) return void voz.preparar([...l.frases.slice(av.frase).map((f) => ({ texto: f.en, factor: 0.85 })), ...huecos]);
   if (av.paso === 0) voz.preparar([...l.frases.slice(0, 2).map((f) => f.en), ...l.frases.slice(0, 3).map((f) => ({ texto: f.en, factor: 0.85 }))]);
   else if (av.paso === 1) voz.preparar([...l.frases.slice(av.frase, av.frase + 4).map((f) => ({ texto: f.en, factor: 0.85 })), ...l.frases.slice(av.frase, av.frase + 1).map((f) => f.en), ...(av.frase >= l.frases.length - 2 ? huecos.slice(0, 2) : [])]);
   else if (av.paso === 2) {
@@ -104,20 +112,20 @@ function prepararVoz() {
 
 function pintarPaso() {
   marcarBarra();
-  [pasoExplicacion, pasoFrases, pasoHuecos, pasoCharla][x.av.paso]();
+  x.pasos[x.av.paso][1]();
   window.scrollTo(0, 0);
 }
 
-function avanzarPaso() {
+export function avanzarPaso() {
   voz.callar();
   lec.guardarAvance({ paso: x.av.paso + 1 });
   guardarTiempo();
-  if (x.av.paso >= lec.PASOS.length) return final();
+  if (x.av.paso >= x.pasos.length) return x.final();
   pintarPaso();
 }
 
 // ---------- Tiempo y sesión (para la rutina) ----------
-function guardarTiempo(alTerminar = false) { // al terminar se guarda siempre, aunque el último tramo dure un momento
+export function guardarTiempo(alTerminar = false) { // al terminar se guarda siempre, aunque el último tramo dure un momento
   if (!x || x.terminada) return; // en la pantalla final ya no cuenta ni se toca lo guardado
   const segundos = Math.max(1, segundosContados() - x.t0); // solo lo practicado de verdad
   if (segundos < 5 && !x.sesion && !alTerminar) return;
@@ -127,7 +135,7 @@ function guardarTiempo(alTerminar = false) { // al terminar se guarda siempre, a
 }
 
 // ---------- Paso 1: explicación ----------
-function pasoExplicacion() {
+export function pasoExplicacion() {
   const l = x.l;
   prepararVoz();
   let enIngles = x.n >= 3; // peldaños 3-5: en inglés sencillo
@@ -144,7 +152,7 @@ function pasoExplicacion() {
     h(
       'div',
       { class: 'tarjeta tarjeta-explicacion' },
-      h('small', { class: 'suave' }, `${l.nivel} · Lección ${lec.indice(l.id) + 1} de ${LECCIONES.length}`),
+      h('small', { class: 'suave' }, x.cabeza || `${l.nivel} · Lección ${lec.indice(l.id) + 1} de ${LECCIONES.length}`),
       h('h1', { class: 'titulo-leccion' }, l.titulo),
       h('p', { class: 'estructura-leccion', id: 'estructura' }, l.estructura),
       texto,
@@ -153,7 +161,7 @@ function pasoExplicacion() {
       h(
         'ul',
         { class: 'ejemplos-leccion' },
-        l.frases.slice(0, 2).map((f) => h('li', {}, h('button', { type: 'button', class: 'btn-oir', 'aria-label': `Oír «${f.en}»`, onclick: () => voz.hablar(f.en) }, icono('sonido')), h('span', {}, h('strong', { lang: 'en' }, f.en), h('small', { class: 'suave' }, f.es))))
+        (x.ejemplos || l.frases.slice(0, 2)).map((f) => h('li', {}, h('button', { type: 'button', class: 'btn-oir', 'aria-label': `Oír «${f.en}»`, onclick: () => voz.hablar(f.en) }, icono('sonido')), h('span', {}, h('strong', { lang: 'en' }, f.en), f.es && h('small', { class: 'suave' }, f.es))))
       )
     ),
     h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'entendido', onclick: avanzarPaso }, 'Entendido')
@@ -164,10 +172,10 @@ function pasoExplicacion() {
 const escuchar = (boton, etiqueta, alTerminar) => micro.conBoton(boton, etiqueta, { alTerminar });
 
 // ---------- Paso 2: decir las frases ----------
-function pasoFrases() {
+export function pasoFrases() {
   const l = x.l;
-  const i = x.av.frase;
-  if (i >= l.frases.length) return avanzarPaso();
+  const { frase: i, paso } = x.av;
+  if (i >= l.frases.length) return x.tuya ? pasoHuecos() : avanzarPaso();
   prepararVoz();
   const f = l.frases[i];
   let intentos = 0;
@@ -175,10 +183,10 @@ function pasoFrases() {
   const mic = h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'decir-frase' }, icono('mic'), ' Dilo');
   let acertada = false;
   const siguienteFrase = (bien) => {
-    if (!x || x.av.paso !== 1 || x.av.frase !== i) return; // ya pasaste a otra: no se avanza dos veces
+    if (!x || x.av.paso !== paso || x.av.frase !== i) return; // ya pasaste a otra: no se avanza dos veces
     micro.cancelar();
     voz.callar();
-    lec.guardarAvance({ frase: i + 1, frasesBien: x.av.frasesBien + (bien ? 1 : 0) });
+    lec.guardarAvance({ frase: i + 1, frasesBien: x.av.frasesBien + (bien ? 1 : 0), dichas: (x.av.dichas || 0) + (intentos ? 1 : 0) });
     pasoFrases();
   };
   mic.addEventListener('click', () =>
@@ -219,13 +227,14 @@ function pasoFrases() {
     ),
     mic,
     resultado,
-    h('button', { type: 'button', class: 'btn', id: 'saltar-frase', onclick: () => siguienteFrase(acertada) }, 'Saltar')
+    h('button', { type: 'button', class: 'btn', id: 'saltar-frase', onclick: () => siguienteFrase(acertada) }, 'Saltar'),
+    x.mala ? x.mala('frases', i) : ''
   );
-  setTimeout(() => x && x.av.paso === 1 && x.av.frase === i && micro.estado() === 'libre' && voz.hablarDespacio(f.en, 0.85), 300);
+  setTimeout(() => x && x.av.paso === paso && x.av.frase === i && micro.estado() === 'libre' && voz.hablarDespacio(f.en, 0.85), 300);
 }
 
 // ---------- Paso 3: huecos con 3 opciones ----------
-function pasoHuecos() {
+export function pasoHuecos() {
   const l = x.l;
   const i = x.av.hueco;
   if (i >= l.huecos.length) return avanzarPaso();
@@ -250,7 +259,7 @@ function pasoHuecos() {
       if (b.dataset.opcion === buena) b.classList.add('correcta');
     }
     if (!bien) boton.classList.add('incorrecta');
-    if (!bien) ejercicio.porque = lec.porqueOpcion(l, i, op);
+    if (!bien) ejercicio.porque = hu.porques ? hu.porques[op] : lec.porqueOpcion(l, i, op);
     const fallados = [...x.av.huecosFallados];
     apuntar(l.id, 'escrito', bien);
     if (!bien) {
@@ -277,7 +286,8 @@ function pasoHuecos() {
     h('small', { class: 'suave', id: 'contador-huecos' }, `Frase ${i + 1} de ${l.huecos.length}`),
     h('div', { class: 'tarjeta tarjeta-hueco' }, h('small', { class: 'suave' }, 'Elige la palabra que falta'), frase, hu.pista && h('small', { class: 'suave' }, `(${hu.pista})`)),
     h('div', { class: 'opciones-hueco', id: 'opciones-hueco' }, botones),
-    pie
+    pie,
+    x.mala ? x.mala('huecos', i) : ''
   );
 }
 
@@ -307,7 +317,7 @@ function sesionCharla() {
 
 const misTurnos = () => x.av.turnos.filter((t) => t.quien === 'yo').length;
 
-function pasoCharla() {
+export function pasoCharla() {
   const l = x.l;
   x.ses = sesionCharla();
   ui.chat = h('div', { class: 'chat chat-leccion', id: 'chat-leccion', 'aria-live': 'polite' });
@@ -319,7 +329,7 @@ function pasoCharla() {
   ui.teclear = h('button', { type: 'button', class: 'btn btn-texto', id: 'teclear-leccion', onclick: () => ((ui.filaTexto.hidden = !ui.filaTexto.hidden), !ui.filaTexto.hidden && ui.texto.focus()) }, icono('teclado'), ' Escribir');
   ui.fin = h('div', { id: 'fin-charla' });
   ui.cuerpo.replaceChildren(
-    h('div', { class: 'tarjeta objetivo-charla' }, h('small', { class: 'suave' }, `Con ${tutora(x.tutora).NOMBRE} · ${lec.TURNOS_CHARLA} respuestas tuyas`), h('p', {}, 'Usa: ', h('strong', {}, l.estructura))),
+    h('div', { class: 'tarjeta objetivo-charla' }, h('small', { class: 'suave' }, `Con ${tutora(x.tutora).NOMBRE} · ${lec.TURNOS_CHARLA} respuestas tuyas`), x.tuya && h('p', { id: 'escena-charla' }, l.charla.tema), h('p', {}, 'Usa: ', h('strong', {}, l.estructura))),
     ui.chat,
     ui.estado,
     ui.fin,
@@ -500,7 +510,7 @@ function final() {
           h('p', { class: 'suave centrado', id: 'siguiente-desbloqueada' }, `Sigue: «${siguiente.titulo}». ${lec.porqueSiguiente(siguiente)}`),
           h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'empezar-siguiente', onclick: () => ir(`#/leccion/${siguiente.id}`) }, 'Empezar la siguiente'),
         ]
-      : [h('p', { class: 'suave centrado' }, lec.resumenRuta().hechas === lec.resumenRuta().total ? '¡Terminaste todas las lecciones A1-B2!' : 'Ya hiciste todas las lecciones abiertas. Las del nivel siguiente se abren al aprobar tu examen, en Progreso.')]),
+      : [h('p', { class: 'suave centrado' }, lec.resumenRuta().hechas === lec.resumenRuta().total ? 'Ya hiciste todas las de la app. Las siguientes se escriben para ti.' : 'Ya hiciste todas las lecciones abiertas. Las del nivel siguiente se abren al aprobar tu examen, en Progreso.')]),
     h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'volver-ruta', onclick: () => ir('#/lecciones') }, 'Volver a la ruta')
   );
   window.scrollTo(0, 0);
