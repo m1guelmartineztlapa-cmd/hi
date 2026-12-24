@@ -863,3 +863,9 @@ body { font-size: 17px; line-height: 1.38; }
 .charla.video.panel-bajado .chat { display: none; }
 .charla.video.panel-bajado .asa-panel { padding-bottom: 10px; }
 :is(#modo-video, #oir-primero)[aria-pressed='true'] { background: var(--principal); color: #fff; }
+
+/* Fase 8D: dónde pedir ayuda (ayuda.js) */
+.ayuda { display: flex; flex-direction: column; gap: 8px; align-self: stretch; text-align: left; padding: 14px; margin: 0; }
+.ayuda a { text-decoration: none; text-align: center; margin: 0; }
+.ayuda-mas { display: flex; flex-wrap: wrap; gap: 8px; }
+.ayuda-mas a { flex: 1 1 auto; }

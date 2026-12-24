@@ -13,6 +13,8 @@ import { segundosContados } from '../practica.js';
 import * as voz from '../voz.js';
 import * as diag from '../diag.js';
 import * as gemini from '../gemini.js';
+import { peligro } from '../serio.js';
+import { ponerAyuda } from '../ayuda.js';
 import * as peldano from '../peldano.js';
 import { idiomaDe } from '../idioma.js';
 import { revisar } from '../repeticion.js';
@@ -399,6 +401,8 @@ async function enviar(texto, hablado) {
   ui.mic.disabled = true;
   const turnoN = misTurnos() + 1;
   const burbuja = burbujaMia(texto);
+  const grave = peligro(texto);
+  if (grave) ponerAyuda(ui.chat, burbuja); // fase 8D, como en la charla
   mostrarEstado(`${tutora(yo.tutora).NOMBRE} está pensando…`);
   yo.ses.bloqueLeccion = lec.bloquePrompt(yo.l, turnoN);
   const ctrl = (yo.ctrl = new AbortController());
@@ -407,21 +411,26 @@ async function enviar(texto, hablado) {
     r = await gemini.turno(yo.ses, { texto, dicho: hablado }, { senal: ctrl.signal, onEspera: (t) => mostrarEstado(t) });
   } catch (e) {
     if (!yo.viva) return;
-    yo.ocupado = false;
-    ui.mic.disabled = false;
-    burbuja.classList.add('fallida');
-    burbuja.remove();
     diag.registrar('lección: falló el turno', { error: e });
-    mostrarEstado(e.message || 'No se pudo hablar con la tutora.', 'error', [
-      ['Reintentar', () => enviar(texto, hablado)],
-      ['Terminar sin la charla', () => avanzarPaso()],
-    ]);
-    return;
+    if (grave) r = gemini.respuestaDePeligro(texto);
+    else {
+      yo.ocupado = false;
+      ui.mic.disabled = false;
+      burbuja.classList.add('fallida');
+      burbuja.remove();
+      if (e.tipo === 'bloqueada') ponerAyuda(ui.chat);
+      mostrarEstado(e.message || 'No se pudo hablar con la tutora.', 'error', [
+        ['Reintentar', () => enviar(texto, hablado)],
+        ['Terminar sin la charla', () => avanzarPaso()],
+      ]);
+      return;
+    }
   }
   if (!yo.viva) return;
   ocultarEstado();
   yo.ocupado = false;
   ui.mic.disabled = false;
+  const marca = r.marca ? { serio: r.marca } : {};
   const c = r.correccion && !r.aclaracion ? r.correccion : null;
   const turnoYo = { quien: 'yo', texto };
   if (c) {
@@ -433,10 +442,11 @@ async function enviar(texto, hablado) {
   registrarVocabulario(r.vocabulario || []);
   const en = r.respuesta_en || '';
   const es = r.respuesta_es || '';
-  yo.ses.turnos.push({ quien: 'yo', texto }, { quien: 'eva', texto: en });
+  yo.ses.turnos.push({ quien: 'yo', texto, ...marca }, { quien: 'eva', texto: en, ...marca });
   lec.guardarAvance({ turnos: [...yo.av.turnos, turnoYo, { quien: 'eva', texto: en, es }] });
   const procesado = peldano.procesar(en, es, yo.n);
   burbujaTutora(procesado.texto || en, es);
+  if (r.marca === 'peligro') ponerAyuda(ui.chat).scrollIntoView({ block: 'nearest' });
   voz.callar();
   const decir = c ? `${peldano.partesCorreccion(yo.n, c).dilo.map((p) => p.t).join(' ')} ${procesado.texto || en}` : procesado.texto || en;
   voz.hablar(decir, { guardar: false }, idiomaDe);

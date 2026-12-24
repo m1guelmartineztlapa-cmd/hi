@@ -7,6 +7,8 @@ import { db, guardar, guardarSesion, actualizarSesion, registrarError, registrar
 import { segundosContados } from '../practica.js';
 import * as cerebro from '../silencio.js';
 import * as gemini from '../gemini.js';
+import { peligro } from '../serio.js';
+import { ponerAyuda } from '../ayuda.js';
 import { cargada, cargarLista } from '../lista-palabras.js';
 import * as voz from '../voz.js';
 import { crearFichas } from '../fichas.js';
@@ -522,6 +524,7 @@ function escribe(e) {
     campo.readOnly = true;
     corregir.disabled = true;
     corregir.textContent = 'Corrigiendo…';
+    if (peligro(campo.value)) ponerAyuda(x.cuerpo, campo); // fase 8D
     yo.ctrl = new AbortController();
     let r;
     try {
@@ -550,6 +553,7 @@ function corregido(r) {
   x.cuerpo.dataset.tipo = 'corregido';
   x.cuerpo.replaceChildren(
     ...[
+      x.cuerpo.querySelector('#ayuda'), // sigue a la vista si salió al escribir
       h('div', { class: 'tarjeta sil-tarjeta' }, h('p', { class: 'sil-etiqueta' }, 'Lo que vio tu tutora'), h('p', {}, r.comentario)),
       r.correcciones.length > 0 && h('div', { class: 'tarjeta sil-tarjeta', id: 'sil-correcciones' }, h('p', { class: 'sil-etiqueta' }, 'Para arreglar'), r.correcciones.map((c) => h('div', { class: 'sil-corr' }, h('p', { class: 'tachado', lang: 'en' }, c.dijiste), h('p', { class: 'bien', lang: 'en' }, c.mejor), h('p', { class: 'suave' }, c.por_que)))),
       r.version_natural && h('div', { class: 'tarjeta sil-tarjeta' }, h('p', { class: 'sil-etiqueta' }, 'Como lo escribiría un nativo'), h('p', { lang: 'en' }, r.version_natural)),

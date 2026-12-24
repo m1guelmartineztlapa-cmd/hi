@@ -24,7 +24,8 @@ import { asignarTiempos } from '../tts-edge.js';
 import * as reco from '../reconocimiento.js';
 import * as frases from '../frases.js';
 import { cambioPorSonido } from '../homofonos.js';
-import { BANCO as CALMA, BANCO_ES as CALMA_ES } from '../serio.js';
+import { BANCO as CALMA, BANCO_ES as CALMA_ES, peligro } from '../serio.js';
+import { ponerAyuda } from '../ayuda.js';
 import { ir } from '../app.js';
 import { icono } from '../iconos.js';
 import * as fluidez from '../fluidez.js';
@@ -659,9 +660,11 @@ async function enviar(entrada, burbuja) {
   if (!s || s.ocupado) return;
   const yo = s;
   // Fase 1.5: si la tutora pidió «Say it: …», tu respuesta se revisa en el teléfono (0 peticiones a Gemini).
-  if (yo.esperaRepetir && entrada.texto && !entrada.audio) return repetir(entrada, burbuja);
+  // Fase 8D: si en vez de repetir dices que piensas en hacerte daño, la frase da igual: eso va a la tutora.
+  const grave = peligro(entrada.texto);
+  if (yo.esperaRepetir && entrada.texto && !entrada.audio && !grave) return repetir(entrada, burbuja);
   if (yo.esperaRepetir) {
-    diag.registrar('repetición: llegó audio sin texto; no se puede revisar en el teléfono, sigue la charla');
+    diag.registrar(grave ? 'repetición: se deja, el mensaje es otra cosa' : 'repetición: llegó audio sin texto; no se puede revisar en el teléfono, sigue la charla');
     yo.esperaRepetir = null;
   }
   ocultarEstado();
@@ -673,6 +676,7 @@ async function enviar(entrada, burbuja) {
     guardarFoto(yo, burbuja);
     accionesDicho(burbuja, entrada);
   } else quitarAccionesDicho();
+  if (grave) ayudar(yo, burbuja); // antes de pedir nada: así sale aunque no haya internet
   ocupado(true);
   ponerEscribiendo();
   voz.callar();
@@ -680,7 +684,7 @@ async function enviar(entrada, burbuja) {
   const ctrl = (yo.ctrl = new AbortController());
   const medida = { tipo: entrada.audio ? 'voz' : entrada.dicho ? 'voz-reconocida' : 'texto', t0: entrada.tFin || performance.now(), segundosAudio: entrada.segundos };
   const resp = respuestaEnCurso(medida, { hablado, corregido: !!entrada.corregido });
-  yo.pendiente = entrada.texto ? { quien: 'yo', texto: entrada.texto, audio: !!entrada.dicho } : null; // si terminas mientras piensa, este turno también cuenta
+  yo.pendiente = entrada.texto ? { quien: 'yo', texto: entrada.texto, audio: !!entrada.dicho, ...(grave ? { serio: 'peligro' } : {}) } : null; // si terminas mientras piensa, este turno también cuenta
   try {
     let r = await gemini.turno(yo, entrada, { onEspera: mostrarEspera, senal: ctrl.signal, ...resp.opc });
     if (!yo.viva || yo.terminando) return;
@@ -700,10 +704,10 @@ async function enviar(entrada, burbuja) {
     // Fase 1.7: fluidez medida en el teléfono (palabras/min, pausas, muletillas) y «Escúchate». 0 peticiones extra.
     const flu = entrada.dicho && !entrada.corregido ? fluidez.medirTurno(texto, entrada.analisis) : null;
     pieHablado(burbuja, flu, entrada.audioResumen || entrada.audio);
-    yo.turnos.push({ quien: 'yo', texto, audio: !!(entrada.audio || entrada.dicho), nivel: r.nivel_turno, fluidez: flu });
+    yo.turnos.push({ quien: 'yo', texto, audio: !!(entrada.audio || entrada.dicho), nivel: r.nivel_turno, fluidez: flu, ...(r.marca ? { serio: r.marca } : {}) });
     if (entrada.audio || entrada.dicho) {
       yo.hablados++;
-      yo.audios = [...yo.audios, entrada.audio || entrada.audioResumen].filter(Boolean).slice(-3); // para la pronunciación en el resumen
+      if (r.marca !== 'peligro') yo.audios = [...yo.audios, entrada.audio || entrada.audioResumen].filter(Boolean).slice(-3); // para la pronunciación en el resumen
     }
     if (r.aclaracionLocal) burbuja.after(h('div', { class: 'aclaracion-local' }, `¿Quisiste decir «${r.aclaracionLocal.a}»? Puede que el teléfono oyera «${r.aclaracionLocal.de}»: no cuenta como error.`));
     if (r.correccion) {
@@ -742,7 +746,7 @@ async function enviar(entrada, burbuja) {
     const bucle = r.correccion ? resp.bucle : null;
     const dicha = resp.terminar(r, ensenanza); // fase 2B: lo que se dijo con la regla del peldaño aplicada
     const dicho = bucle ? bucle.vozTexto : [resp.reto, dicha, peldano.ensenanzaDe(yo.peldano, ensenanza)].filter(Boolean).join(' ');
-    yo.turnos.push({ quien: 'eva', texto: dicho, es: bucle ? '' : r.respuesta_es, sugerencias: r.sugerencias });
+    yo.turnos.push({ quien: 'eva', texto: dicho, es: bucle ? '' : r.respuesta_es, sugerencias: r.sugerencias, ...(r.marca ? { serio: r.marca } : {}) });
     yo.avisoIdioma = false; // la tutora ya notó el «Más español»
     if (bucle) {
       // La siguiente pregunta espera a que repitas bien (o a 2 intentos). Inspírame muestra la frase correcta.
@@ -760,6 +764,7 @@ async function enviar(entrada, burbuja) {
     // «Repetir» / «Corregir» bajan debajo de la respuesta de Eva: quedan bajo el último turno.
     if (hablado) accionesDicho(burbuja, { ...entrada, texto }, descartable);
     reaccionar(r, celebrar);
+    if (r.marca === 'peligro') ayudar(yo); // pasa a estar debajo de la respuesta: el botón de llamar queda a la vista
     // Fase 8C: la oferta de «Oír primero» espera a un turno normal: ni en un momento serio (ni después), ni con una corrección a medias.
     if (r.serio) yo.huboSerio = true;
     if (!yo.huboSerio && !r.correccion && !voz.estaMuda() && oirPrimero.tocaOfrecer()) {
@@ -771,6 +776,8 @@ async function enviar(entrada, burbuja) {
     if (!yo.viva || (e && e.tipo === 'cancelado')) return;
     medida.error = e && e.tipo;
     medidas.push(medida);
+    if (grave) return contestarSinTutora(yo, entrada, e);
+    if (e && e.tipo === 'bloqueada') ayudar(yo, burbuja); // Google suele cortar justo estos mensajes
     marcarNoEnviada(burbuja, true);
     fallo(e, () => enviar(entrada, burbuja));
   } finally {
@@ -780,6 +787,26 @@ async function enviar(entrada, burbuja) {
       quitarEscribiendo();
     }
   }
+}
+
+/** Fase 8D: enseña dónde pedir ayuda: debajo de tu mensaje mientras piensa y, al contestar, debajo de la respuesta. Desde ahí la charla sigue sin juegos ni ofertas. */
+function ayudar(yo, burbuja) {
+  yo.huboSerio = true;
+  ponerAyuda(ui.lista, burbuja);
+  bajar();
+}
+
+/** Un mensaje de peligro nunca se queda sin respuesta: si la tutora no puede, contesta la app. */
+function contestarSinTutora(yo, entrada, e) {
+  diag.registrar('charla: la tutora no pudo contestar a un mensaje de peligro; contesta la app', { error: e });
+  const r = gemini.respuestaDePeligro(entrada.texto);
+  const resp = respuestaEnCurso({ tipo: 'app', t0: performance.now() });
+  yo.pendiente = null;
+  yo.turnos.push({ quien: 'yo', texto: entrada.texto, audio: !!entrada.dicho, serio: 'peligro' }, { quien: 'eva', texto: r.respuesta_en, es: r.respuesta_es, serio: 'peligro' });
+  if (entrada.dicho) yo.hablados++;
+  resp.terminar(r);
+  pintarSugerencias([]);
+  ayudar(yo);
 }
 
 /**

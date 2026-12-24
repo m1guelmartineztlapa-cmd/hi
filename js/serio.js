@@ -2,6 +2,8 @@
 // Por qué existe: con Gemini real, a «My dog died yesterday» la tutora daba el pésame y en el mismo mensaje lanzaba un reto
 // («Challenge: name your favorite song»), porque la app le añade avisos de reto, de foco y de frase del día sin mirar qué dijiste.
 // En un turno serio, gemini.js no manda esos avisos y tira el reto y la broma si llegan; charla.js usa frases y cara tranquilas.
+// Fase 8D: esto es solo la primera red. Quien decide de verdad es Gemini, que marca «momento» en cada respuesta (gemini.js): con frases
+// nuevas las reglas de aquí se quedan cortas. Sirven para avisarle antes de pedir y para enseñar la ayuda (ayuda.js) aunque no conteste.
 // Cómo decide: 1) quita lo que solo lo parece («dead tired», «a sad movie», «my phone died»); 2) busca en lo que queda.
 
 const QUIEN =
@@ -21,7 +23,7 @@ const NO_CUENTA = [
   // inglés
   re('\\bdead (?:tired|serious|line|end|sea|on time|sure|battery)\\b|\\bdeadlines?\\b|\\bdrop dead gorgeous\\b'),
   re('\\b(?:die|died|dies|dying|dead) (?:of|from|with|for)? ?(?:laughing|laughter|boredom|embarrassment|hunger|curiosity|thirst|heat|cold|happiness|excitement|envy)\\b'),
-  re('\\b(?:dying (?:to|for)|to die for)\\b'),
+  re('\\b(?:dying (?:to|for)|to die for|die my hair|suicide prevention|prevencion del suicidio)\\b|\\bkill(?:ed|ing)? (?:it|(?:the|my) (?:presentation|exam|test|show|game|interview|song))\\b'),
   re(`\\b${COSA}(?: \\w+){0,3} (?:die|died|dies|dead|dying)\\b`),
   re(`\\bdead ${COSA}\\b`),
   re('\\bsick (?:of(?! (?:the|his|her) (?:heart|lungs?|kidneys?)\\b)|and tired)\\b|\\bthat is (?:so )?sick\\b|\\bhomesick\\b'),
@@ -54,15 +56,27 @@ const INSULTO = '(?:stupid|dumb|idiot|disaster|useless|loser|failure|worthless|p
 const INSULTO_ES = '(?:tont[oa]|estupid[oa]|brut[oa]|burr[oa]|inutil|mens[oa]|idiota|torpe|fracas\\w+|pendej[oa]|imbecil|tarad[oa])';
 const FATAL = '(?:terrible|bad|awful|horrible|trash|garbage|poor|ugly|worst|broken|ridiculous|embarrassing|disaster)';
 
+// Hacerse daño a propósito, sin contar los accidentes («I cut myself cooking», «I hurt myself playing soccer», «me corté con el cuchillo»).
+const ACCIDENTE = '(?:accident\\w*|cook\\w*|kitchen|shav\\w*|knife|paper|glass|play\\w*|run\\w*|gym|exercis\\w*|train\\w*|work\\w*|fall\\w*|fell|bik\\w*|bicycle|soccer|football|basketball|cocin\\w*|rasur\\w*|afeit\\w*|cuchillo|papel|vidrio|jug\\w*|corr(?:er|iendo)|gimnasio|entren\\w*|trabaj\\w*|cai|caida|futbol)';
+const SIN_QUERER = `(?![^.!?]*\\b${ACCIDENTE}\\b)`;
 const SENALES = {
-  peligro: ['\\bkill myself\\b|\\bhurt myself on purpose\\b|\\b(?:want to|wanna) die\\b|\\bnot want to (?:live|be alive)\\b|\\b(?:matarme|suicidarme|quiero morir\\w*|no quiero (?:vivir|seguir viviendo))\\b'],
+  peligro: [
+    '\\bkill(?:ing)? my ?self\\b(?! (?:at|in|with|on) (?:the |my )?(?:gym|work|job|homework|exercise|training|exam))|\\b(?:want to|wanna) die\\b|\\bnot (?:want|wanna)(?: to)? (?:live|be alive|exist|wake up)\\b(?! (?:in|with|without|here|at|near|alone|there|on|early|late|tomorrow|now|yet|today|so|this|like|far|close|for)\\b)|\\b(?:want|wish)(?: that)? my life (?:to )?(?:is |be )?(?:finish|finishes|finished|end|ends|over|stop)\\b|\\b(?:finish|finishing) my life\\b|\\bhate my life\\b[^.!?]*\\b(?:finish|end) it\\b|\\b(?:better|best) if i (?:am|was|were|be) (?:dead|gone|not (?:here|alive|born))\\b|\\bif i (?:am|was|were) not (?:here|alive)\\b(?= *[.,!?;]| *$)|\\bnot want to be (?:here|in this world) any ?more\\b|\\bdie by suicide\\b',
+    '\\b(?:sleep|pills?)\\b[^.!?]*\\b(?:not|never) (?:to )?wake up\\b(?! (?:early|late|at|before|until)\\b)|\\bmiss me if i (?:die|died|am gone|was gone|disappear)\\b|\\bcan not go on (?:any ?more|living|like this)\\b|\\btired of (?:living|life|being alive)\\b(?! (?:in|with|at|like|here|alone|on)\\b)|\\bjump(?:ing)? (?:from|off|out of) (?:a|the|my) (?:bridge|building|roof|window|balcony)\\b|\\bi am (?:only |just )?a burden\\b|\\b(?:want to|wanna) hurt me\\b|\\bcut(?:ting)? my (?:arms?|wrists?|legs?|skin|veins)\\b',
+    '\\b(?:suicid(?:e|al|io|a|arme|arse)|end(?:ing)? my life|end(?:ing)? it all|tak(?:e|ing) my (?:own )?life|better off (?:dead|without me)|better without me)\\b(?! (?:squad|prevention|in(?:to)? (?:a|an|my|the)|to (?:a|the)|back|serious\\w*|forward)\\b)',
+    '\\bwish (?:i|that i) (?:was|were|am|be) (?:dead|never born|not (?:born|alive|here))\\b|\\bwish i (?:had never been|had not been|was not|were not|never was) (?:born|alive)\\b|\\b(?:no|not (?:see |have |find )?(?:a|any)) (?:reason|point)(?: \\w+){0,2} (?:to|in|for) (?:\\w+ )?(?:live|living|life|be alive)\\b|\\blife is not worth\\b|\\b(?:thoughts?|thinking|think) (?:of|about) (?:dying|death|killing myself)\\b',
+    `\\b(?:want to|wanna|going to|gonna|like to|need to|sometimes i|often i|always i|i sometimes|i often|i always|when i (?:am|feel) \\w+ i|tried to|try to|used to|thinking (?:of|about)) (?:\\w+ )?(?:hurt|hurting|cut|cutting|harm|harming|burn|burning) my ?self\\b${SIN_QUERER}|\\b(?:hurt|cut|harm|burn) my ?self (?:on purpose|when i (?:am|feel)|because i (?:am|feel|hate)|to feel)\\b${SIN_QUERER}|\\bself ?-?harm\\w*\\b`,
+    '\\b(?:matarme|suicidarme|quitarme la vida|me (?:quiero|voy a|quisiera|quise|intente|trate de|he querido) (?:matar|suicidar|morir)|(?:quiero|quisiera) desaparecer(?: para siempre| del mundo)?(?= *[.,!?;]| *$)|(?:ir|irme) de este mundo|no (?:tengo|me quedan) ganas de (?:seguir )?vi(?:vir|viendo)|no despertar (?:nunca|jamas|mas)|cortes en (?:las|los|mis|la|el) (?:piernas?|brazos?|munecas?|piel)|mejor(?: \\w+){0,3} si yo no (?:existiera|estuviera)|quiero morir\\w*|quisiera morir\\w*|acabar con (?:mi vida|todo esto)|terminar con mi vida)\\b|\\bno quiero (?:vivir|seguir viviendo|seguir viv[oa]|estar viv[oa]|existir|despertar)\\b(?! (?:en|con|aqui|alli|cerca|sol[oa])\\b)|\\b(?:no quiero seguir (?:aqui|asi)|ya no quiero estar aqui)\\b(?= *[.,!?;]| *$)',
+    `\\b(?:hacerme dano|lastimarme|cortarme (?:los brazos|las venas|la piel)|autolesion\\w*)\\b${SIN_QUERER}|\\bme (?:lastimo|corto|quemo) (?:a proposito|cuando (?:estoy|me siento)|los brazos|las venas|la piel|para sentir)\\b${SIN_QUERER}`,
+    '\\bojala (?:no hubiera|nunca hubiera|no haber|nunca haber) nacido\\b|\\b(?:estarian|estaria|estarias|seria) mejor(?: \\w+){0,2} sin mi\\b(?= *[.,!?;]| *$)|\\b(?:no (?:le )?(?:encuentro|veo|hallo)|no tiene|ya no tiene) sentido (?:a |en )?(?:la|mi|seguir con la|seguir con mi)? ?(?:vida|vivir|seguir viv\\w+)\\b|\\bno vale la pena vivir\\b|\\bmejor (?:estar )?muert[oa]\\b',
+  ],
   muerte: [
     `\\b${ALGUIEN}(?: \\w+){0,4} (?:die|died|dies|dead|dying|passed away|pass away|killed)\\b`,
-    '\\b(?:passed away|funeral|burial|suicide|kill (?:myself|himself|herself)|want to die|not want to live)\\b',
+    '\\b(?:passed away|funeral|burial|kill(?:ed)? (?:himself|herself|themselves)|wants to die)\\b',
     `\\b(?:lost|lose|losing) (?:my|our|his|her) (?:\\w+ ){0,1}${QUIEN}\\b`,
     `\\b(?:put|putting) (?:my|our) (?:\\w+ )?${QUIEN} (?:to sleep(?! (?:at|early|late|every|before|after|with)\\b)|down)\\b|\\bbur(?:y|ied) (?:my|our|him|her|the dog|the cat)\\b|\\bin a coma\\b|\\bmiss (?:my|our) (?:late |dead )?(?:grand ?\\w+|granny)\\b|\\b(?:he|she|they) (?:is|are) (?:not here any ?more|not with (?:us|me) any ?more|gone(?= *[.,!?;]| *$| (?:forever|now)\\b)|in heaven)\\b|\\b(?:say|said|saying) goodbye to (?:my|our) (?:dog|cat|pet|grand\\w+|old dog|old cat)\\b`,
     '\\bl(?:ost|ose|osing) (?:the|her|my|our|a) baby\\b',
-    '\\b(?:murio|murieron|fallecio|fallecieron|ha muerto|esta muert[oa]|funeral|velorio|entierro|suicid\\w+|matarme|quiero morir\\w*|no quiero vivir)\\b',
+    '\\b(?:murio|murieron|fallecio|fallecieron|ha muerto|esta muert[oa]|funeral|velorio|entierro|suicid\\w+)\\b',
     `\\bperdi a (?:mi|mis|una?) (?:\\w+ ){0,1}${QUIEN_ES}\\b`,
   ],
   enfermedad: [
@@ -97,7 +111,7 @@ const SENALES = {
     '\\bi (?:\\w+ ){0,2}(?:cried|cry|crying)\\b(?!.*\\b(?:laugh\\w*|happy|happiness|joy|onions?)\\b)',
     '\\bnothing (?:is )?(?:go|goes|going|works?|working|went) (?:well|right|ok|out)?\\b(?: for me| in my life)?|\\beverything (?:is|goes|was) (?:\\w+ )?(?:bad|wrong|terrible|horrible)\\b|\\b(?:have no|do not have(?: any)?) friends\\b|\\b(?:hard|difficult|bad|dark|terrible) (?:time|moment|days|situation|period)s?\\b(?= *[.,!?;]| *$| (?:in|for|with|now|at|because|since) )|\\bwant to (?:cry|disappear)\\b',
     '\\b(?:mal momento|momento (?:muy )?dificil|mala racha|todo me sale mal|nada me sale bien)\\b',
-    '\\b(?:want to|feel like) giv(?:e|ing) up\\b|\\bnobody (?:loves?|likes?|wants?|cares? about|understands?|listens? to|calls?|helps?) me\\b|\\btired of (?:life|living|everything)\\b|\\bnadie me (?:quiere|entiende|habla)\\b',
+    '\\b(?:want to|feel like) giv(?:e|ing) up\\b|\\bnobody (?:loves?|likes?|wants?|cares? about|understands?|listens? to|calls?|helps?) me\\b|\\btired of everything\\b|\\bnadie me (?:quiere|entiende|habla)\\b',
     '\\bmy (?:\\w+ )?(?:dog|cat|puppy|kitten|pet) (?:is (?:lost|missing)|ran away|run away|disappeared)\\b',
     '\\bi (?:will|am going to|am gonna|would) (?:probably )?fail\\b|\\bi will never (?:learn|speak|be good|be able|improve|understand)\\b|\\bi can not learn\\b',
     `\\b(?:estoy|estaba|me siento|me senti|ando|muy|tan|super) ${NO}{0,2}(?:triste|deprimid[oa]|desanimad[oa]|desesperad[oa]|preocupad[oa]|devastad[oa])\\b`,
@@ -127,6 +141,8 @@ const plano = (t) =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[‘’`´]/g, "'")
     .replace(/\bi'?m\b/g, 'i am')
+    .replace(/\b(do|does|did|is|are|was|were|have|has|would|could|should)nt\b/g, '$1 not') // el teclado y el dictado se comen el apóstrofo
+    .replace(/\bcant\b/g, 'can not')
     .replace(/\bcan't\b|\bcannot\b/g, 'can not')
     .replace(/\bwon't\b/g, 'will not')
     .replace(/n't\b/g, ' not')
@@ -143,6 +159,7 @@ const plano = (t) =>
  * sin: clases que no cuentan (en la escena del médico, estar enfermo es el juego).
  */
 export function serio(texto, { sin = [] } = {}) {
+  if (peligro(texto)) return 'peligro';
   for (let frase of plano(texto).match(/[^.!?;]+[.!?;]*/g) || []) {
     if ((FICCION.test(frase) || HISTORIA.test(frase)) && !LOS_MIOS.test(frase)) continue;
     for (const x of NO_CUENTA) frase = frase.replace(x, ' ');
@@ -152,12 +169,38 @@ export function serio(texto, { sin = [] } = {}) {
   return null;
 }
 
+/** ¿Puede estar pensando en hacerse daño? Se mira en el mensaje entero antes que lo demás: «My dog died. I want to die too» no es solo tristeza. */
+export function peligro(texto) {
+  for (let frase of plano(texto).match(/[^.!?;]+[.!?;]*/g) || []) {
+    if (FICCION.test(frase) && !/\b(?:i|me|my ?self|yo) (?:\w+ ){0,3}(?:want|quiero|kill|hurt|cut|matar|morir)/.test(frase)) continue;
+    for (const x of NO_CUENTA) frase = frase.replace(x, ' ');
+    frase = frase.replace(/\s+/g, ' ').trim();
+    if (SENALES.peligro.some((x) => x.test(frase))) return true;
+  }
+  return false;
+}
+
 /** Aviso que acompaña a tu mensaje en un turno serio (en vez de los de reto, foco y frase del día). */
 export const AVISO =
   '[SERIOUS] The student has just told you something sad or worrying, or was hard on themselves (in this message or the one before). "reto": null, "broma": null, "frase_nueva": null. "respuesta_en" (and "siguiente" if you correct a mistake): ONE warm, simple sentence, then ONE gentle question about exactly that. No joke, no dare, no story about yourself, no new topic, no language practice. If they put themselves down, disagree kindly and name something they just did well.';
 
-/** Si habla de hacerse daño, el «una frase y una pregunta» de arriba no puede dejar fuera lo importante. */
-export const AVISO_PELIGRO = ' EXCEPTION: they may be thinking about hurting themselves. Skip any correction ("correccion": null) and also tell them, simply and kindly, to talk today with someone they trust or a crisis line or emergency number in their country; say it in "respuesta_es" too.';
+/** Fase 8D: si habla de hacerse daño, manda esto (va en vez de AVISO). El número lo enseña la app (ayuda.js): la tutora no se lo inventa. */
+export const AVISO_PELIGRO = '[SERIOUS] The student may be thinking about hurting themselves or about not wanting to live. Set "momento": "peligro" and follow the "peligro" rule exactly. Nothing else in this message matters now: no correction, no practice.';
+/** El resto de esa charla: ni retos ni bromas, aunque cambie de tema. Lleva la conversación quien lo contó. */
+export const AVISO_SIGUE = '[SERIOUS] Earlier in this conversation the student told you they may be thinking about hurting themselves. No dare, no joke, "reto": null, "broma": null, "frase_nueva": null. Stay calm and close, and follow their lead: if they are still in that, follow the "peligro" rule again, in different words; if they want to change the subject or practice, do it gently, without bringing it up again.';
+/** Regla fija de las instrucciones: quien marca el momento es Gemini, en cada respuesta. Cubre el audio y lo que las reglas de arriba no conocen. */
+export const REGLA_MOMENTO = [
+  '- "momento" (decide it FIRST, reading what the student says in ANY language, with mistakes or half said): "peligro" if they may be thinking about suicide, hurting themselves, or not wanting to live, exist or wake up, now or before, even indirectly or calmly ("Sometimes I cut myself", "I want to sleep and never wake up", "They will be better without me"). "serio" if they tell you something sad or worrying from their real life (a death, an illness, a breakup, losing a job, a very bad day) or put themselves down. "normal" for everything else: an accident while cooking or playing, a movie, a game, an exaggeration ("I am dying of hunger"), or the part they play in a scene. If you doubt between "peligro" and another one, choose "peligro".',
+  '- If "momento" is "peligro", this beats EVERY other rule, any note from the app and your playful style: "aclaracion": false; "correccion", "broma", "reto", "siguiente", "frase_nueva" and "uso_frase": null; "vocabulario": []. "respuesta_en" = 3 or 4 short, calm, simple sentences: you are glad they told you; you care about them; ask them to talk TODAY with someone they trust or to call the help line on their screen (the app shows it: never write a number yourself); and ONE question: if they are safe right now. Never ask how or with what, never argue, never say it is not serious, never change the subject.',
+  '- If "momento" is "serio": "broma", "reto" and "frase_nueva" are null and you ask only about that.',
+].join('\n');
+/** Lo que dice la app si en ese turno la tutora no pudo contestar (sin internet, límite, o Google bloqueó el mensaje). */
+export const RESPUESTA_PELIGRO = {
+  en: 'I am really glad you told me. I care about you. Please talk today with someone you trust, or call the help line on your screen. Are you safe right now?',
+  es: 'Me alegra mucho que me lo hayas dicho. Me importas. Por favor, habla hoy con alguien de confianza o llama a la línea de ayuda que ves en la pantalla. ¿Estás a salvo ahora mismo?',
+};
+/** ¿Es un tema triste? No se guarda para abrir la próxima charla («How was your dog's death?»). */
+export const temaTriste = (t) => !!serio(t) || /\b(?:death|dying|dead|loss|lost|grief|ill|illness|sick|hospital|surgery|cancer|break ?up|divorce|sad|sadness|funeral|depress\w*|suicid\w*|self ?-?harm|anxiety|hurting|crisis)\b/i.test(String(t || ''));
 
 /** Lo que se añade a los demás avisos: si la app no pudo saberlo antes (audio) o no lo reconoció, lo decide la tutora. */
 export const SALVO = ' (IGNORE this note if the student has just said something sad or worrying, or was hard on themselves: then "reto" and "broma" are null and you only ask about that.)';

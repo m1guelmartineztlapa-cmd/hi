@@ -5,6 +5,8 @@
 import { h, aviso } from '../util.js';
 import { db, guardar, guardarSesion, actualizarSesion, registrarPronunciacion, registrarVocabulario } from '../store.js';
 import * as gemini from '../gemini.js';
+import { peligro } from '../serio.js';
+import { tarjetaAyuda } from '../ayuda.js';
 import * as micro from '../microfono.js';
 import { segundosContados } from '../practica.js';
 import * as voz from '../voz.js';
@@ -187,6 +189,7 @@ function mostrarResultado(fin) {
       h('p', {}, yo.texto ? `«${yo.texto}»` : '(no entendió palabras: se manda tu audio)'),
       botonEscucharme(yo.audio)
     ),
+    ...(peligro(yo.texto) ? [tarjetaAyuda()] : []), // fase 8D
     ui.mejora
   );
   pedirMejora();

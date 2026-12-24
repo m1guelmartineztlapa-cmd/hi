@@ -13,7 +13,7 @@ import { esperar } from './util.js';
 import { EMOCIONES } from './eva.js';
 import { tutora } from './tutoras.js';
 import { bloquePrompt, recordarFoco } from './aprendizaje.js';
-import { serio, AVISO, AVISO_PELIGRO, SALVO } from './serio.js';
+import { serio, peligro, AVISO, AVISO_PELIGRO, AVISO_SIGUE, REGLA_MOMENTO, RESPUESTA_PELIGRO, temaTriste, SALVO } from './serio.js';
 import { reconocibles } from './alumno.js';
 import { leccion } from './lecciones-datos.js';
 import * as frases from './frases.js';
@@ -48,7 +48,7 @@ const AUDIO_EN_RESUMEN = false;
 export class ErrorGemini extends Error {
   constructor(tipo, mensaje) {
     super(mensaje);
-    this.tipo = tipo; // 'red' | 'tiempo' | 'saturado' | 'limite' | 'clave' | 'invalida' | 'cancelado'
+    this.tipo = tipo; // 'red' | 'tiempo' | 'saturado' | 'limite' | 'clave' | 'invalida' | 'bloqueada' | 'cancelado'
     this.name = `ErrorGemini(${tipo})`;
   }
 }
@@ -60,17 +60,21 @@ export const MENSAJES = {
   limite: 'Llegaste al límite gratis de Gemini por ahora. Espera un minuto y toca «Reintentar».',
   clave: 'La clave de Gemini no es válida o no tiene permiso. Revísala en Perfil › Clave de Gemini.',
   invalida: 'Gemini devolvió una respuesta que no se pudo leer. Toca «Reintentar».',
+  bloqueada: 'Google no dejó que la tutora contestara a ese mensaje. Prueba a decirlo de otra forma.',
   cancelado: 'Se canceló el turno.',
 };
 
 // ---------- Esquemas (JSON Schema) ----------
 const STR = { type: 'string' };
 const NIVEL = { type: 'string', enum: NIVELES };
+const MOMENTOS = ['normal', 'serio', 'peligro'];
 
 /** Turno ligero: solo lo que hace falta para seguir hablando. «respuesta_en» primero. */
 export const ESQUEMA_TURNO = {
   type: 'object',
   properties: {
+    // Fase 8D: lo primero que decide. La app obedece: en «serio» no hay reto ni broma; en «peligro» enseña dónde pedir ayuda.
+    momento: { type: 'string', enum: MOMENTOS },
     // Fase 1.4: true cuando el texto parece mal reconocido por el teléfono y Eva pregunta «Did you mean…?» (sin error).
     // Va ANTES de «respuesta_en» (unos pocos caracteres): así el modelo lo decide antes de escribir la respuesta
     // (con el campo después, ya había escrito «Small fix…»). La voz sigue empezando con la primera frase.
@@ -118,7 +122,7 @@ export const ESQUEMA_TURNO = {
     },
     nivel_turno: NIVEL,
   },
-  required: ['aclaracion', 'correccion', 'broma', 'reto', 'respuesta_en', 'respuesta_es', 'siguiente', 'emocion', 'transcripcion', 'frase_nueva', 'uso_frase', 'sugerencias', 'vocabulario', 'nivel_turno'],
+  required: ['momento', 'aclaracion', 'correccion', 'broma', 'reto', 'respuesta_en', 'respuesta_es', 'siguiente', 'emocion', 'transcripcion', 'frase_nueva', 'uso_frase', 'sugerencias', 'vocabulario', 'nivel_turno'],
 };
 
 /** Resumen: aquí va lo pesado (pronunciación y análisis de aprendizaje). */
@@ -203,6 +207,7 @@ export function promptSistema(sesion, { triste = false } = {}) {
     rol,
     aprendizaje,
     'OUTPUT RULES (JSON):',
+    REGLA_MOMENTO,
     '- "respuesta_en": 1 to 3 short sentences (fewer if the learner profile says so), in the language(s) your LANGUAGE RUNG says, that react to the student\'s IDEA, ending with ONE natural question. NEVER mention, repeat or correct the mistake in "respuesta_en": the app teaches the correction itself from "correccion".',
     '- "respuesta_es": the whole of "respuesta_en" in natural neutral Latin American Spanish (translate the English parts, keep the Spanish parts).',
     '- "siguiente": null when "correccion" is null. When "correccion" is not null: the question you will ask AFTER the student repeats the corrected sentence (copy "respuesta_en" here: a reaction to their idea + ONE question). NEVER put the corrected sentence or the correction in "siguiente" or "respuesta_en": the app already says it.',
@@ -227,7 +232,7 @@ export function promptSistema(sesion, { triste = false } = {}) {
     errores.length
       ? `Saved mistakes from past sessions: ${errores.map((e) => `"${e.dijiste}" -> "${e.mejor}" (${e.categoria})`).join('; ')}.`
       : 'This student has no saved mistakes yet.',
-    temasRecientes().length ? `Topics from recent sessions: ${temasRecientes().join('; ')}.` : 'This is the first conversation with this student.',
+    alegres().length ? `Topics from recent sessions: ${alegres().join('; ')}.` : 'This is the first conversation with this student.',
   ]
     .filter(Boolean)
     .join('\n');
@@ -239,7 +244,7 @@ function textoApertura(sesion) {
   // Fase 3A: la mini charla de la lección la abre la app con una pregunta escrita en la lección (0 peticiones).
   if (sesion.bloqueLeccion) return `[START OF LESSON PRACTICE] You (${NOMBRE}) already opened this practice by asking: "${sesion.inicioLeccion || ''}". Do not greet again.`;
   const esc = escenario(sesion.escenario);
-  const temas = temasRecientes(1);
+  const temas = alegres().slice(0, 1);
   return [
     `[START OF SESSION] You (${NOMBRE}) open the session now. "transcripcion" must be "", "correccion" null.`,
     'You ALREADY said "Hi!" out loud, so do not say hi/hello again.',
@@ -281,8 +286,13 @@ export function turnosSinReto(sesion) {
  * En el médico y la farmacia, estar enfermo es el papel que te toca.
  */
 export function momentoSerio(sesion, entrada) {
-  const antes = sesion.turnos.filter((t) => t.quien === 'yo' && !t.repeticion).at(-1);
-  return serioAqui(sesion)(entrada.texto) || (antes ? serioAqui(sesion)(antes.texto) : null);
+  const ahora = serioAqui(sesion)(entrada.texto);
+  if (ahora === 'peligro') return ahora;
+  const mios = sesion.turnos.filter((t) => t.quien === 'yo' && !t.repeticion);
+  // Fase 8D: `serio` es lo que marcó Gemini en aquel turno. Tras hablar de hacerse daño, el resto de la charla va sin juegos.
+  if (mios.some((t) => t.serio === 'peligro' || peligro(t.texto))) return 'sigue';
+  const antes = mios.at(-1);
+  return ahora || (antes ? antes.serio || serioAqui(sesion)(antes.texto) : null);
 }
 const serioAqui = (sesion) => (texto) => serio(texto, ['medico', 'farmacia'].includes(sesion.escenario) ? { sin: ['enfermedad'] } : {});
 
@@ -302,14 +312,14 @@ export function avisoFoco(sesion, entrada) {
   let n = 1;
   let previa = false; // el turno anterior cedió por una pregunta
   let triste = false; // el turno anterior era triste: el que sigue también va sin foco
-  const cede = (t) => {
-    const grave = !!serio(t);
+  const cede = (t, marca) => {
+    const grave = !!marca || !!serio(t);
     const si = grave || triste || (!previa && pregunta(t));
     previa = si && !grave && !triste;
     triste = grave;
     return si;
   };
-  for (const t of sesion.turnos) if (t.quien === 'yo' && !t.repeticion && (!cede(t.texto) || n % 3 === 0)) n++;
+  for (const t of sesion.turnos) if (t.quien === 'yo' && !t.repeticion && (!cede(t.texto, t.serio) || n % 3 === 0)) n++;
   return cede(entrada.texto) ? null : recordarFoco(n);
 }
 
@@ -324,7 +334,7 @@ export function cuerpoTurno(sesion, entrada, triste = momentoSerio(sesion, entra
       : [{ text: `The student typed: ${entrada.texto}` }];
   // Fase 2B: tocaste «Más español»: la tutora lo nota en este mismo turno (no gasta otra petición).
   const idioma = sesion.avisoIdioma ? [{ text: peldano.avisoMasEspanol(peldanoDe(sesion)) }] : [];
-  if (triste) partes.push(...idioma, { text: triste === 'peligro' ? AVISO + AVISO_PELIGRO : AVISO }); // fase 8B: ni reto, ni foco, ni frase del día
+  if (triste) partes.push(...idioma, { text: { peligro: AVISO_PELIGRO, sigue: AVISO_SIGUE }[triste] || AVISO }); // fase 8B: ni reto, ni foco, ni frase del día
   else {
     const ensenar = frases.instruccion(sesion, frases.turnosAlumno(sesion) + 1);
     if (ensenar) partes.push({ text: `[TEACHING] ${ensenar}${SALVO}` });
@@ -345,8 +355,15 @@ export function cuerpoApertura(sesion) {
   return cuerpo(promptSistema(sesion), [{ role: 'user', parts: [{ text: textoApertura(sesion) + (ensenar ? ` [TEACHING] ${ensenar}` : '') }] }], ESQUEMA_TURNO);
 }
 
+/** Fase 8D: temas para retomar la charla. Los tristes no: «How was your dog's death?» no es forma de saludar. */
+const alegres = () => temasRecientes(8).filter((t) => !temaTriste(t)).slice(0, 3);
+
+/** Fase 8D: lo que dijiste sobre hacerte daño (y su respuesta) no va al resumen: no es material de clase ni un tema para otro día. */
+export const resumible = (sesion) => sesion.turnos.filter((t) => t.serio !== 'peligro');
+
 export function cuerpoResumen(sesion) {
   const NOMBRE = tutora(sesion.tutora).NOMBRE;
+  sesion = { ...sesion, turnos: resumible(sesion) };
   const charla = sesion.turnos.map((t) => `${t.quien === 'yo' ? 'Student' : NOMBRE}: ${t.texto}`).join('\n');
   const corr = sesion.correcciones.map((c, i) => `${i + 1}. "${c.dijiste}" -> "${c.mejor}" (${c.categoria}; explained with: ${c.tipo_explicacion || '?'})`).join('\n') || 'none';
   const repetidas = sesion.turnos.filter((t) => t.quien === 'yo' && t.repeticion).map((t) => t.texto);
@@ -361,7 +378,7 @@ export function cuerpoResumen(sesion) {
     '"errores": the most important mistakes, max 4, "por_que" in Spanish.',
     '"palabras": new useful words from the session, max 6.',
     '"animo": one short motivating sentence in Spanish.',
-    '"temas": 1-3 very short English phrases naming personal topics the student talked about (e.g. "your sister\'s wedding").',
+    '"temas": 1-3 very short English phrases naming personal topics the student talked about (e.g. "your sister\'s wedding"). They open the next conversation, so never a sad or worrying one (a death, an illness, a breakup, a bad day): leave it out, even if the list is empty.',
     '"nivel_sesion": CEFR level A0-B2 the student SHOWED, judging only their own messages; strict and honest. "motivo": one line in Spanish explaining it.',
     '"pronunciacion": 0-3 words from the attached audio that were hard to understand or mispronounced, with a short tip in Spanish.',
     '"quickfix_bien": one boolean per numbered correction, in order: true if LATER in the conversation the student said that structure correctly.',
@@ -425,6 +442,7 @@ export function leerTurno(texto) {
     emocion: val('emocion'),
     transcripcion: val('transcripcion'),
     nivel_turno: val('nivel_turno'),
+    momento: val('momento'),
     aclaracion: /"aclaracion"\s*:\s*true/.test(texto),
     correccion: null,
     broma: val('broma') || null,
@@ -516,6 +534,7 @@ async function unaVez(body, { onTexto, senal, limite = LIMITE_MS } = {}) {
   }
   const m = modelo();
   let texto = '';
+  let bloqueo = null; // Google no quiso contestar: llega sin texto y con su motivo
   try {
     let resp;
     try {
@@ -558,6 +577,8 @@ async function unaVez(body, { onTexto, senal, limite = LIMITE_MS } = {}) {
         return;
       }
       if (j.error) throw new ErrorGemini('saturado', `${MENSAJES.saturado} (${j.error.message || 'error en el streaming'})`);
+      const motivo = (j.promptFeedback && j.promptFeedback.blockReason) || (j.candidates && j.candidates[0] && j.candidates[0].finishReason);
+      if (motivo && !['STOP', 'MAX_TOKENS', 'FINISH_REASON_UNSPECIFIED', 'BLOCK_REASON_UNSPECIFIED'].includes(motivo)) bloqueo = motivo;
       const partes = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
       for (const p of partes) if (p.text && !p.thought) texto += p.text;
       onTexto && onTexto(texto);
@@ -590,6 +611,10 @@ async function unaVez(body, { onTexto, senal, limite = LIMITE_MS } = {}) {
       diag.registrar(`gemini: streaming cortado (${tipo})`, { error: e, detalle: `${texto.length} caracteres recibidos` });
       if (extraerCampo(texto, 'respuesta_en')) return { texto, incompleto: tipo };
       throw new ErrorGemini(tipo, MENSAJES[tipo]);
+    }
+    if (bloqueo && !texto.trim()) {
+      diag.registrar(`gemini: Google bloqueó la respuesta (${bloqueo})`);
+      throw new ErrorGemini('bloqueada', MENSAJES.bloqueada);
     }
     return { texto };
   } finally {
@@ -664,11 +689,12 @@ export function cabecera(texto) {
     const x = extraerCampo(texto, c);
     return x && x.cerrado ? textoONulo(x.valor) : null;
   };
-  return { aclaracion, correccion, broma: campo('broma'), reto: campo('reto') };
+  return { momento: campo('momento') || 'normal', aclaracion, correccion, broma: campo('broma'), reto: campo('reto') };
 }
 
 export function normalizarTurno(r) {
   return {
+    momento: MOMENTOS.includes(r.momento) ? r.momento : 'normal',
     transcripcion: r.transcripcion || '',
     respuesta_en: r.respuesta_en || '',
     respuesta_es: r.respuesta_es || '',
@@ -687,6 +713,9 @@ export function normalizarTurno(r) {
   };
 }
 
+/** Lo que dice la app en un mensaje de peligro cuando la tutora no puede contestar (sin internet, sin clave, límite, bloqueo de Google o demo). */
+export const respuestaDePeligro = (texto) => ({ transcripcion: texto || '', respuesta_en: RESPUESTA_PELIGRO.en, respuesta_es: RESPUESTA_PELIGRO.es, momento: 'peligro', serio: 'peligro', marca: 'peligro', emocion: 'neutral', aclaracion: false, correccion: null, siguiente: null, broma: null, reto: null, vocabulario: [], sugerencias: [], nivel_turno: null, frase_nueva: null, uso_frase: null });
+
 /** Pide un turno (o la apertura) en streaming; onFrase recibe cada frase de Eva al llegar. */
 async function pedirTurno(body, opc = {}) {
   // Las reglas fijas llegan con el primer turno (no pesan al abrir la app). Si no se pudieran leer, decide Gemini solo.
@@ -699,10 +728,16 @@ async function pedirTurno(body, opc = {}) {
   });
   let emocionDada = false;
   // Fase 8B: en un turno serio no hay reto, ni broma, ni frase del día, aunque lleguen. Con audio se sabe al llegar lo que dijiste.
+  // Fase 8D: `marca` es lo que pasa en ESTE mensaje (lo que vio la app o lo que marcó Gemini) y `serio`, cómo se trata el turno.
   let triste = opc.triste || null;
+  let marca = opc.ahora || null;
   const calmar = (x) => {
-    if (!triste && opc.sinTexto) triste = opc.sinTexto(x.transcripcion) || (x.correccion && opc.sinTexto(x.correccion.dijiste)) || null;
-    return triste ? { ...x, broma: null, reto: null, serio: triste } : x;
+    if (!marca && opc.sinTexto) marca = opc.sinTexto(x.transcripcion) || (x.correccion && opc.sinTexto(x.correccion.dijiste)) || null;
+    if (x.momento === 'peligro') marca = 'peligro';
+    else if (x.momento === 'serio' && !marca) marca = 'serio';
+    if (marca === 'peligro' || !triste) triste = marca;
+    if (!triste) return x;
+    return { ...x, broma: null, reto: null, serio: triste, marca, ...(marca === 'peligro' ? { aclaracion: false, correccion: null, siguiente: null, vocabulario: [], uso_frase: null, sugerencias: [] } : {}) };
   };
   // Fase 1.5: la cabecera (corrección, broma, reto) se entrega en cuanto empieza «respuesta_en», antes de su 1.ª frase.
   let cabeceraDada = false;
@@ -734,7 +769,7 @@ async function pedirTurno(body, opc = {}) {
   if (!r.aclaracion && revisar) r.correccion = revisar(r.correccion, opc.alumno);
   r = calmar(r);
   if (triste) Object.assign(r, { emocion: 'neutral', frase_nueva: null }); // «ánimo» en Zuri es un guiño: aquí, cara tranquila
-  darCabecera({ aclaracion: r.aclaracion, correccion: r.correccion, broma: r.broma, reto: r.reto });
+  darCabecera({ momento: r.momento, aclaracion: r.aclaracion, correccion: r.correccion, broma: r.broma, reto: r.reto });
   fr.actualizar(texto, true); // por si quedó la última frase sin entregar
   r._medidas = {
     modelo: modelo(),
@@ -754,16 +789,19 @@ export async function abrirSesion(sesion, opc = {}) {
 }
 
 export async function turno(sesion, entrada, opc = {}) {
-  if (modoDemo()) return demoConFrases(await demo.turno(sesion, entrada), opc);
+  if (modoDemo()) return demoConFrases(peligro(entrada.texto) ? respuestaDePeligro(entrada.texto) : await demo.turno(sesion, entrada), opc);
   const triste = momentoSerio(sesion, entrada);
-  return pedirTurno(cuerpoTurno(sesion, entrada, triste), { ...opc, triste, sinTexto: entrada.audio ? serioAqui(sesion) : null, alumno: entrada.audio ? '' : entrada.texto });
+  return pedirTurno(cuerpoTurno(sesion, entrada, triste), { ...opc, triste, ahora: serioAqui(sesion)(entrada.texto), sinTexto: entrada.audio ? serioAqui(sesion) : null, alumno: entrada.audio ? '' : entrada.texto });
 }
 
 export async function resumir(sesion, opc = {}) {
   if (modoDemo()) return demo.resumen(sesion);
+  if (!resumible(sesion).some((t) => t.quien === 'yo')) throw new ErrorGemini('cancelado', MENSAJES.cancelado); // no queda nada que resumir: lo hace el teléfono
   const { texto } = await pedir(cuerpoResumen(sesion), opc);
   try {
-    return JSON.parse(texto);
+    const r = JSON.parse(texto);
+    for (const c of ['temas', 'temas_enganche']) if (Array.isArray(r[c])) r[c] = r[c].filter((t) => !temaTriste(t));
+    return r;
   } catch {
     throw new ErrorGemini('invalida', MENSAJES.invalida);
   }
