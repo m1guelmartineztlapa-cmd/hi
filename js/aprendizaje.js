@@ -160,6 +160,12 @@ function mejorExplicacion(a) {
 }
 
 /** Puntos legibles en español para «Lo que Eva sabe de ti». Cada uno se puede borrar. */
+/** Fase 8C: lo que entiendes de oído en tus últimos 5 audios de «Escucha». null si aún no hay ninguno. */
+function oido() {
+  const u = (db().escucha || []).slice(-5);
+  return u.length ? { n: u.length, pct: Math.round(u.reduce((s, x) => s + x.aciertos, 0) / u.length), v: u.at(-1).velocidad } : null;
+}
+
 export function puntos() {
   const a = db().aprendizaje || aprendizajeVacio();
   const ocultos = new Set(a.ocultos || []);
@@ -195,6 +201,8 @@ export function puntos() {
       clave: 'fluidez',
       texto: `Hablas a unas ${fl.ppm} palabras/min${fl.tendencia === 'sube' ? ' (vas más rápido ↗)' : fl.tendencia === 'baja' ? ' (más despacio que antes)' : ''}${fl.largas ? `; en ${fl.largas} de tus últimas ${fl.n} sesiones hubo pausas de 3 s o más, así que tu tutora te hace preguntas más concretas y te da un inicio de frase` : ''}.`,
     });
+  const o = oido();
+  if (o) p.push({ clave: 'escucha', texto: `De oído entiendes el ${o.pct} % (${o.n === 1 ? 'tu primer audio' : `tus últimos ${o.n} audios`}), a velocidad ${String(o.v).replace('.', ',')}.` });
   if (a.horario) p.push({ clave: 'horario', texto: `Sueles practicar en ${a.horario.franja}, unos ${a.horario.minutos} min.` });
   return p.filter((x) => !ocultos.has(x.clave));
 }
@@ -277,6 +285,8 @@ export function bloquePrompt({ conFoco = true } = {}) {
     const atora = fl.largas >= 2 || fl.ppm < 60;
     l.push(`- Fluency: about ${fl.ppm} words per minute${fl.largas ? `, long pauses (3 s+) in ${fl.largas} of the last ${fl.n} sessions` : ''}.${atora ? ' Ask short, concrete questions (yes/no or either/or first) and offer a sentence starter in "sugerencias" so they keep talking.' : ' Invite slightly longer answers (ask "why?" or for an example).'}`);
   }
+  const o = oido();
+  if (o && ver('escucha')) l.push(`- Listening: understands about ${o.pct}% of short recordings at ${o.v}x speed.${o.pct < 60 ? ' Use short sentences and repeat the key word.' : ''}`);
   if (a.vocab && a.vocab.pendiente.length && ver('vocab-pendiente')) l.push(`- Recycle these saved words they have not used yet: ${a.vocab.pendiente.slice(-6).join(', ')}.`);
   if (a.temas && a.temas.length && ver('temas')) l.push(`- Topics that engage them (they talk more): ${a.temas.map((t) => t.tema).join(', ')}.`);
   if (a.vocab && a.vocab.bien.length && ver('vocab-bien')) l.push(`- Words they already use well (no need to teach): ${a.vocab.bien.slice(-6).join(', ')}.`);

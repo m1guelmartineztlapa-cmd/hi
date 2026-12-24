@@ -31,6 +31,7 @@ import * as fluidez from '../fluidez.js';
 import { paraPracticar } from '../pronunciacion.js';
 import { pronunciacionDe, botonEscucharme } from '../ui-pronunciacion.js';
 import * as peldano from '../peldano.js';
+import * as oirPrimero from '../oir-primero.js';
 import { idiomaDe } from '../idioma.js';
 import { norm, modoDemo } from '../store.js';
 import { vibrar } from '../movimiento.js';
@@ -110,7 +111,7 @@ export function charla(param = '') {
       // Fase 1.6: como una videollamada de iPhone: cerrar a la izquierda, título al centro, sonido a la derecha.
       h('button', { class: 'btn-redondo', onclick: terminar, id: 'terminar', 'aria-label': 'Terminar la charla y ver el resumen' }, icono('cerrar')),
       h('div', { class: 'titulo-charla' }, h('strong', {}, esc.nombre), h('small', { class: 'objetivo' }, esc.objetivo)),
-      h('div', { class: 'barra-acciones' }, (ui.btnVideo = h('button', { class: 'btn-redondo', id: 'modo-video', onclick: () => modoVideo(!vista.classList.contains('video')), 'aria-label': 'Modo videollamada', 'aria-pressed': 'false' }, icono('video'))), h('button', { class: 'btn-redondo', id: 'no-oigo', onclick: panelNoOigo, 'aria-label': 'No oigo a la tutora' }, icono('sonido')))
+      h('div', { class: 'barra-acciones' }, (ui.btnVideo = h('button', { class: 'btn-redondo', id: 'modo-video', onclick: () => modoVideo(!vista.classList.contains('video')), 'aria-label': 'Modo videollamada', 'aria-pressed': 'false' }, icono('video'))), !voz.estaMuda() && (ui.btnOir = h('button', { class: 'btn-redondo', id: 'oir-primero', onclick: () => ponerOirPrimero(!oirPrimero.encendido()), 'aria-label': 'Oír primero: el texto sale después de la voz', 'aria-pressed': String(oirPrimero.encendido()) }, icono('comprension'))), h('button', { class: 'btn-redondo', id: 'no-oigo', onclick: panelNoOigo, 'aria-label': 'No oigo a la tutora' }, icono('sonido')))
     ),
     escenaCompacta(avatar),
     (ui.asa = h('button', { type: 'button', class: 'asa-panel', id: 'asa-panel', 'aria-expanded': 'true', onclick: () => panelVideo(vista.classList.contains('panel-bajado')) }, '')),
@@ -147,6 +148,14 @@ export function charla(param = '') {
   return vista;
 }
 
+/** Fase 8C: enciende o apaga «Oír primero» sin salir de la charla. Si había texto tapado y lo apagas, sale ya. */
+function ponerOirPrimero(si, avisar = true) {
+  oirPrimero.poner(si);
+  ui.btnOir.setAttribute('aria-pressed', String(si));
+  if (!si) document.getElementById('ver-texto')?.click();
+  if (avisar) aviso(si ? 'Oír primero: el texto sale cuando termina la voz.' : 'El texto vuelve a salir a la vez que la voz.');
+}
+
 // ---------- Fase 3C: modo videollamada ----------
 // La tutora grande arriba con lo que dice como subtítulo encima; la conversación pasa a un panel abajo que se baja
 // con el asa. Se recuerda en Ajustes. Cuando llega algo que hay que ver (una corrección, tu frase en colores, un
@@ -166,7 +175,7 @@ function prepararVideo(vista) {
   const actualizar = (ui.actualizarVideo = (cambios) => {
     if (!ui || ui.vista !== vista) return;
     const ultimas = lista.querySelectorAll('.eva-dice .texto');
-    const ult = ultimas.length ? ultimas[ultimas.length - 1] : null;
+    const ult = ultimas.length && !lista.querySelector('.tapada') ? ultimas[ultimas.length - 1] : null; // tapada: el subtítulo tampoco la cuenta
     // Cada párrafo de la burbuja (reacción, tu frase, el porqué, «Say it») va separado por un espacio.
     const t = !ult ? '' : (ult.children.length ? [...ult.childNodes].map((n) => n.textContent.trim()).filter(Boolean).join(' ') : ult.textContent).replace(/\s+/g, ' ').trim();
     if (ui.subtitulo.textContent !== t) ui.subtitulo.textContent = t;
@@ -323,14 +332,38 @@ function respuestaEnCurso(medida, ctx = {}) {
   // Fase 2B: la regla del peldaño se aplica en el teléfono a cada frase que llega (ver peldano.js).
   const filtro = new peldano.FiltroIdioma(yo ? yo.peldano : peldano.actual());
   const dichas = []; // frases de «respuesta_en» que sí se dijeron (para el historial y la medida)
-  const revelarTodo = () => segs.forEach(mostrarSeg);
-  const cola = new voz.Cola({
+  // Fase 8C: con «Oír primero», en la lista va una burbuja tapada; la de verdad espera fuera de la página.
+  const oir = oirPrimero.encendido() && !voz.estaMuda();
+  let tapa = null;
+  const alVerse = []; // lo que daría pistas del texto (la frase del día) sale con él
+  const destapar = () => {
+    if (!tapa) return;
+    tapa.replaceWith(burbuja);
+    tapa = null;
+    for (const f of alVerse.splice(0)) f();
+    bajar();
+  };
+  const revelarTodo = () => (segs.forEach(mostrarSeg), destapar());
+  const dicho = []; // [texto, idioma] de cada trozo, para «Otra vez»
+  let cerrada = false;
+  let repite = false;
+  const cerrar = () => ((cerrada = true), cola.cerrar());
+  const otraVez = () => {
+    repite = true; // callar para empezar de nuevo no es haber terminado
+    cola.callar();
+    repite = false;
+    cola = abrirCola();
+    for (const d of dicho) cola.agregar(...d);
+    if (cerrada) cola.cerrar();
+  };
+  const abrirCola = () => new voz.Cola({
     onInicio: (info) => {
       if (medida && medida.vozMs === undefined) medida.vozMs = Math.round(performance.now() - medida.t0);
       ui && ui.avatar.estado('hablando', info);
     },
     onNivel: (n) => ui && ui.avatar.nivelVoz(n),
     onFin: () => {
+      if (repite) return;
       revelarTodo();
       ui && s && !s.grabando && ui.avatar.estado('reposo');
     },
@@ -345,11 +378,12 @@ function respuestaEnCurso(medida, ctx = {}) {
     },
     onFraseFin: (i) => mostrarSeg(segs[i]),
   });
+  let cola = abrirCola();
   const asegurarBurbuja = () => {
     if (!burbuja) {
       quitarEscribiendo();
       ({ burbuja, escuchar } = burbujaEva());
-      ui.lista.append(burbuja);
+      ui.lista.append(oir ? (tapa = oirPrimero.tapada(tutora(yo.tutora).NOMBRE, revelarTodo, otraVez)) : burbuja);
     }
     return burbuja;
   };
@@ -365,8 +399,15 @@ function respuestaEnCurso(medida, ctx = {}) {
     caja.append(seg);
     segs.push(seg);
     // Si la voz tarda más de 0,9 s en arrancar, el texto sale ya: se lee mientras llega el sonido.
-    if (sincronizar && segs.length === 1) setTimeout(() => !cola.empezo && yo && yo.viva && revelarTodo(), 900);
-    cola.agregar(texto, opciones.idioma || idiomaDe(texto)); // fase 2B: cada trozo suena en su idioma
+    // Con «Oír primero», si la voz solo tarda se la espera; si ya falló, el texto sale.
+    const mirar = () => {
+      if (cola.empezo || !yo || !yo.viva) return;
+      if (tapa && cola.motor !== 'sistema' && !cola.avisada) return void setTimeout(mirar, 200);
+      revelarTodo();
+    };
+    if ((sincronizar || oir) && segs.length === 1) setTimeout(mirar, oir ? 800 : 900);
+    dicho.push([texto, opciones.idioma || idiomaDe(texto)]);
+    cola.agregar(...dicho.at(-1)); // fase 2B: cada trozo suena en su idioma
     bajar();
   };
   const onCabecera = (c) => {
@@ -423,6 +464,8 @@ function respuestaEnCurso(medida, ctx = {}) {
     get reto() {
       return reto;
     },
+    /** Fase 8C: ahora, o cuando se vea el texto si está tapado. */
+    cuandoSeVea: (f) => (tapa ? alVerse.push(f) : f()),
     /** Fase 2B: lo que dice la app por su cuenta (anuncio de peldaño, «Más español»), sin filtro. */
     decirApp(texto, idioma) {
       decir(texto, null, { idioma });
@@ -436,7 +479,7 @@ function respuestaEnCurso(medida, ctx = {}) {
       asegurarBurbuja();
       if (bucle) {
         completarBurbujaEva(burbuja, escuchar, { respuesta_en: bucle.vozTexto, respuesta_es: '', emocion: r.emocion }, cola);
-        cola.cerrar();
+        cerrar();
         return bucle.vozTexto;
       }
       if (!dichas.length) for (const f of voz.frases(r.respuesta_en)) onFrase(f); // llegó sin frases sueltas
@@ -454,7 +497,7 @@ function respuestaEnCurso(medida, ctx = {}) {
         respuesta_es: [r.respuesta_es, ensenanza && ensenanza.ensenanza_es].filter(Boolean).join(' '),
       };
       completarBurbujaEva(burbuja, escuchar, completa, cola);
-      cola.cerrar();
+      cerrar();
       return dicha;
     },
     deshacer() {
@@ -709,7 +752,7 @@ async function enviar(entrada, burbuja) {
     if (ensenanza) {
       const f = frases.agregar(ensenanza, yo);
       if (f) {
-        ui.lista.append(tarjetaFrase(f, 'nueva'));
+        resp.cuandoSeVea(() => ui && ui.lista.append(tarjetaFrase(f, 'nueva')));
         diag.registrar(`frase: nueva «${f.en}»`);
         bajar();
       }
@@ -717,6 +760,12 @@ async function enviar(entrada, burbuja) {
     // «Repetir» / «Corregir» bajan debajo de la respuesta de Eva: quedan bajo el último turno.
     if (hablado) accionesDicho(burbuja, { ...entrada, texto }, descartable);
     reaccionar(r, celebrar);
+    // Fase 8C: la oferta de «Oír primero» espera a un turno normal: ni en un momento serio (ni después), ni con una corrección a medias.
+    if (r.serio) yo.huboSerio = true;
+    if (!yo.huboSerio && !r.correccion && !voz.estaMuda() && oirPrimero.tocaOfrecer()) {
+      ui.lista.append(oirPrimero.oferta(yo.tutora === 'zuri', () => ponerOirPrimero(true, false)));
+      bajar();
+    }
   } catch (e) {
     resp.deshacer();
     if (!yo.viva || (e && e.tipo === 'cancelado')) return;
@@ -1480,6 +1529,7 @@ function pintarSugerencias(lista) {
 function alternarSugerencias() {
   const ultima = [...s.turnos].reverse().find((t) => t.quien === 'eva');
   if (!ultima || !ultima.sugerencias || !ultima.sugerencias.length) return aviso('Todavía no hay sugerencias.');
+  if (ui.lista.querySelector('.tapada')) return aviso('Las ideas salen con el texto.');
   ui.sugerencias.hidden = !ui.sugerencias.hidden;
   bajar();
 }

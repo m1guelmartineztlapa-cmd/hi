@@ -1,4 +1,4 @@
-// Fase 7B: las preguntas y las notas de la prueba de ubicación y del examen de nivel. No pinta nada.
+// Fase 7B (escucha: 8C): las preguntas y las notas de la prueba de ubicación y del examen de nivel. No pinta nada.
 // Se carga solo al abrir una de las dos (con el banco, examen-datos.js). Lo que se guarda está explicado en nivel.js.
 import { db, guardar } from './store.js';
 import { hoyLocal } from './util.js';
@@ -13,7 +13,12 @@ import { PREGUNTAS, LECTURAS_EXAMEN, HABLADAS } from './examen-datos.js';
 export const N_ESCRITO = 14;
 export const APRUEBA = 80;
 export const MINIMO_PARTE = 60;
-export const PESOS = { escrito: 0.5, lectura: 0.2, hablado: 0.3 };
+export const PESOS = { escrito: 0.4, lectura: 0.15, escucha: 0.2, hablado: 0.25 };
+/** Un examen empezado antes de que hubiera escucha termina con las reglas con las que empezó. */
+export const PESOS_SIN_ESCUCHA = { escrito: 0.5, lectura: 0.2, hablado: 0.3 };
+export const pesosDe = (curso) => (curso && !curso.escucha ? PESOS_SIN_ESCUCHA : PESOS);
+/** Cuántas veces puedes oír el audio del examen. */
+export const OIDAS = 2;
 const BLOQUE = 6;
 export const TOPE_UBICACION = 30;
 // ---------- El banco ----------
@@ -121,10 +126,13 @@ export function empezarExamen(hoy = hoyLocal()) {
   const lecturas = [...LECTURAS_EXAMEN, ...LECTURAS].filter((l) => l.nivel === e.nivel);
   const leidas = [...(((db().silencio || {}).leidas || []).map((x) => x.id)), ...p.lecturas];
   const lectura = lecturas.find((l) => !leidas.includes(l.id)) || lecturas.sort((a, b) => leidas.lastIndexOf(a.id) - leidas.lastIndexOf(b.id))[0];
+  // Cada nivel tiene 3 audios de examen, que no salen en la práctica: va el que nunca te tocó o el que hace más que no te toca.
+  const oido = [1, 2, 3].map((n) => `xe-${e.nivel.toLowerCase()}-${n}`).sort((a, b) => p.escuchas.lastIndexOf(a) - p.escuchas.lastIndexOf(b))[0];
   const usadas = p.habladas;
   const habladas = barajar(HABLADAS.filter((x) => x.nivel === e.nivel), semilla).sort((a, b) => usadas.lastIndexOf(a.id) - usadas.lastIndexOf(b.id)).slice(0, 3);
-  p.curso = { tipo: 'examen', nivel: e.nivel, inicio: hoy, preguntas: elegir(e.nivel, N_ESCRITO, { vistas: p.vistas, semilla }), resp: [], lectura: lectura.id, lresp: [], habladas: habladas.map((x) => x.id), dicho: [], pendiente: false };
+  p.curso = { tipo: 'examen', nivel: e.nivel, inicio: hoy, preguntas: elegir(e.nivel, N_ESCRITO, { vistas: p.vistas, semilla }), resp: [], lectura: lectura.id, lresp: [], escucha: oido, eresp: [], oidas: 0, habladas: habladas.map((x) => x.id), dicho: [], pendiente: false };
   p.lecturas = [...p.lecturas, lectura.id].slice(-40);
+  p.escuchas = [...p.escuchas, oido].slice(-40);
   p.habladas = [...p.habladas, ...p.curso.habladas].slice(-60);
   for (const q of p.curso.preguntas) p.vistas[q] = hoy;
   guardar();
@@ -133,12 +141,13 @@ export function empezarExamen(hoy = hoyLocal()) {
 export const lecturaPorId = (id) => [...LECTURAS_EXAMEN, ...LECTURAS].find((l) => l.id === id);
 export const habladaPorId = (id) => HABLADAS.find((x) => x.id === id);
 
-/** Notas de cada parte (0-100) y si aprueba. notas: las tres respuestas habladas, de 0 a 100 cada una. */
-export function calificar({ escrito, lectura, habladas }) {
+/** Notas de cada parte (0-100) y si aprueba. habladas: las tres respuestas, de 0 a 100 cada una. Sin escucha, los pesos de antes. */
+export function calificar({ escrito, lectura, escucha, habladas }) {
+  const pesos = escucha ? PESOS : PESOS_SIN_ESCUCHA;
   const media = (l) => (l.length ? Math.round((100 * l.reduce((a, b) => a + b, 0)) / l.length) : 0);
-  const p = { escrito: media(escrito.map(Number)), lectura: media(lectura.map(Number)), hablado: Math.round(habladas.reduce((a, b) => a + b, 0) / Math.max(1, habladas.length)) };
-  const total = Math.round(p.escrito * PESOS.escrito + p.lectura * PESOS.lectura + p.hablado * PESOS.hablado);
-  const flojas = Object.keys(PESOS).filter((k) => p[k] < MINIMO_PARTE);
+  const p = { escrito: media(escrito.map(Number)), lectura: media(lectura.map(Number)), ...(escucha && { escucha: media(escucha.map(Number)) }), hablado: Math.round(habladas.reduce((a, b) => a + b, 0) / Math.max(1, habladas.length)) };
+  const total = Math.round(Object.keys(pesos).reduce((n, k) => n + p[k] * Math.round(pesos[k] * 100), 0) / 100);
+  const flojas = Object.keys(pesos).filter((k) => p[k] < MINIMO_PARTE);
   return { ...p, total, flojas, aprobado: total >= APRUEBA && !flojas.length, motivo: flojas.length ? 'parte' : total >= APRUEBA ? '' : 'total' };
 }
 
@@ -150,7 +159,7 @@ export function cerrarExamen(hablado, hoy = hoyLocal()) {
   const p = pruebas();
   const c = p.curso;
   if (!c || c.tipo !== 'examen') return null;
-  const nota = calificar({ escrito: c.resp.map((r) => r.bien), lectura: c.lresp.map((r) => r.bien), habladas: hablado.map((x) => x.nota) });
+  const nota = calificar({ escrito: c.resp.map((r) => r.bien), lectura: c.lresp.map((r) => r.bien), escucha: c.escucha && c.eresp.map((r) => r.bien), habladas: hablado.map((x) => x.nota) });
   alaFicha(c, hoy);
   // De lo hablado se acepta lo mismo que en una charla: la frase tiene que ser tuya y verse la estructura en ella.
   const turnos = hablado.map((x) => ({ quien: 'yo', texto: x.texto, audio: true }));
@@ -161,7 +170,7 @@ export function cerrarExamen(hablado, hoy = hoyLocal()) {
   const fallos = [...new Set([...vistas.filter((e) => !e.bien).map((e) => e.id), ...falladas, ...prioridad(hoy).filter((x) => x.estado !== 'dominada' || !x.usada).map((x) => x.id)])].filter(delNivel).slice(0, 3);
   const r = { nivel: c.nivel, fecha: hoy, ...nota, fallos: nota.aprobado ? [] : fallos };
   p.examenes = [...p.examenes, r].slice(-30);
-  const detalle = { ...r, resp: c.resp, lectura_id: c.lectura, lresp: c.lresp, hablado_detalle: hablado };
+  const detalle = { ...r, resp: c.resp, lectura_id: c.lectura, lresp: c.lresp, escucha_id: c.escucha, eresp: c.eresp, hablado_detalle: hablado };
   p.curso = null;
   if (r.aprobado) {
     const ya = p.comprobado;

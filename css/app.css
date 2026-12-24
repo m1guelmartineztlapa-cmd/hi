@@ -862,4 +862,4 @@ body { font-size: 17px; line-height: 1.38; }
 .charla.video .chat { flex: 0 1 auto; max-height: 36dvh; }
 .charla.video.panel-bajado .chat { display: none; }
 .charla.video.panel-bajado .asa-panel { padding-bottom: 10px; }
-#modo-video[aria-pressed='true'] { background: var(--principal); color: #fff; }
+:is(#modo-video, #oir-primero)[aria-pressed='true'] { background: var(--principal); color: #fff; }

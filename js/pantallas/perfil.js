@@ -306,6 +306,7 @@ function temaConversacion() {
       'div',
       { class: 'tarjeta interruptores' },
       interruptor('traduccion', 'Mostrar siempre la traducción', 'Encendido, cada respuesta cuenta como un «Traducir» para subir de peldaño.', d.ajustes.traduccion !== false, (si) => (d.ajustes.traduccion = si)),
+      interruptor('oir-primero', 'Oír primero', 'El texto de tu tutora sale cuando termina de hablar, o antes si tocas «Ver texto».', !!d.ajustes.oirPrimero, (si) => (d.ajustes.oirPrimero = si)),
       interruptor('contestar-pronto', 'Contestar en cuanto termino', 'Le basta una pausa corta si tu frase está completa. Si te corta mientras piensas, apágalo.', d.ajustes.contestarPronto !== false, (si) => (d.ajustes.contestarPronto = si)),
       interruptor('entrada-voz', 'Respuesta rápida', 'El teléfono escribe lo que dices. Si lo apagas, tu tutora escucha el audio: tarda más.', d.ajustes.entradaVoz !== 'audio', (si) => (d.ajustes.entradaVoz = si ? 'telefono' : 'audio')),
       // Nota por sonido de Azure (opcional). Sin la clave en el Worker no hace nada y se usa el teléfono.

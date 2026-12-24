@@ -9,7 +9,7 @@ import { mapa } from '../alumno.js';
 import { ir } from '../app.js';
 import { desbloquear } from '../voz.js';
 import { icono, macizo } from '../iconos.js';
-import { segmentos } from '../componentes.js';
+import { segmentos, grupo, fila } from '../componentes.js';
 import { comenta, fraseLecciones } from '../anfitriona.js';
 
 const NOMBRE_PASO = ['Explicación', 'Decir en voz alta', 'Huecos', 'Mini charla'];
@@ -46,6 +46,7 @@ export function lecciones() {
       : r.hechas === r.total
         ? h('div', { class: 'tarjeta', id: 'ruta-completa' }, h('h2', {}, '¡Terminaste la ruta A1-B2!'), h('p', { class: 'suave' }, 'Puedes repetir cualquier lección cuando quieras.'))
         : h('div', { class: 'tarjeta', id: 'ruta-al-dia' }, h('h2', {}, 'Vas al día'), h('p', { class: 'suave' }, 'Ya hiciste todas las lecciones abiertas. Practícalas en silencio y se abrirán las siguientes.')),
+    grupo('', [fila({ id: 'ir-escucha', ico: 'comprension', tono: 'menta', titulo: 'Escucha', detalle: 'Un audio corto y tres preguntas', alTocar: () => ir('#/escucha') })]),
     NIVELES_LECCION.map((nivel) =>
       h(
         'details', // abierto solo el nivel en el que vas; los demás, a un toque

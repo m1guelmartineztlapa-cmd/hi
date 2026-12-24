@@ -144,7 +144,7 @@ a, .btn-texto { color: var(--principal); }
 .sugerencia, .estado-chat, .estado-chat[data-tipo='espera'] { background: rgb(var(--velo) / 0.08); border: 0; color: var(--tinta); }
 .estado-chat[data-tipo='error'] { background: var(--mal-f); color: var(--mal-t); }
 .panel-no-oigo { background: var(--relleno); color: var(--tinta); box-shadow: var(--filo), 0 16px 40px var(--sombra-flota); }
-#modo-video[aria-pressed='true'] { background: var(--boton); color: var(--boton-texto); }
+:is(#modo-video, #oir-primero)[aria-pressed='true'] { background: var(--boton); color: var(--boton-texto); }
 .pal-pron.bien, .insignia-estado.dominada { background: var(--bien-f); color: var(--bien-t); }
 .pal-pron.parecida { background: var(--casi-f); color: var(--casi-t); }
 .pal-pron.falta, .pal-pron.consejo-pal { background: var(--mal-f); color: var(--mal-t); }

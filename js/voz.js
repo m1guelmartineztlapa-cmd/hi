@@ -71,7 +71,7 @@ export function alUsarRespaldo(fn) {
 }
 
 registrarMotor('edge', {
-  sintetizar: (frase, idioma, guardar) => edge.sintetizar(frase, { velocidad: velocidad(), idioma, guardar }),
+  sintetizar: (frase, idioma, guardar, vel, voz) => edge.sintetizar(frase, { velocidad: vel, idioma, guardar, voz }),
   disponible: () => !!edge.urlWorker(),
   aviso: (e) => edge.avisoRespaldo(e),
   velocidadPropia: true, // la velocidad la pone Edge (suena más natural que acelerar el audio)
@@ -196,7 +196,7 @@ export function vozEspanol() {
   return es.find((v) => /^es[-_]MX/i.test(v.lang)) || es.find((v) => /^es[-_]US/i.test(v.lang)) || es.find((v) => /^es[-_]419/i.test(v.lang)) || es[0] || null;
 }
 
-function enunciado(texto, volumen = 1, idioma = 'en') {
+function enunciado(texto, volumen = 1, idioma = 'en', suya = null, vel = velocidad()) {
   const u = new SpeechSynthesisUtterance(texto);
   u.lang = 'en-US';
   if (idioma === 'es') {
@@ -206,18 +206,18 @@ function enunciado(texto, volumen = 1, idioma = 'en') {
       u.voice = ve;
       u.lang = ve.lang;
     }
-    u.rate = velocidad();
+    u.rate = vel;
     u.pitch = 1;
     u.volume = volumen;
     return u;
   }
-  const v = mejorVoz();
+  const v = (suya && suya.telefono) || mejorVoz();
   if (v) {
     u.voice = v;
     u.lang = v.lang;
   }
-  u.rate = velocidad();
-  u.pitch = 1;
+  u.rate = vel;
+  u.pitch = (suya && suya.tono) || 1;
   u.volume = volumen;
   return u;
 }
@@ -266,9 +266,11 @@ let colaActual = null;
  * onBloqueada: la primera frase no empezó en 1.5 s (iPhone bloqueado).
  * Fase 1.5: onFrase({indice, palabras, audio}) al empezar CADA frase (palabras = tiempos de Edge o null) y
  * onFraseFin(indice) al terminarla: la burbuja revela el texto al ritmo de la voz.
+ * Fase 8C («Escucha»): `velocidad` y `motor` solo para esta cola · `exacta`: onFrase espera a que la frase se oiga de verdad, y si
+ * una no puede sonar se para y avisa (onBloqueada) en vez de saltársela.
  */
 export class Cola {
-  constructor({ onInicio, onFin, onBloqueada, onNivel, onFrase, onFraseFin, guardar = false } = {}) {
+  constructor({ onInicio, onFin, onBloqueada, onNivel, onFrase, onFraseFin, guardar = false, velocidad = 0, motor = null, exacta = false } = {}) {
     if (colaActual) colaActual.callar();
     colaActual = this;
     this.pendientes = [];
@@ -280,16 +282,20 @@ export class Cola {
     this.cb = { onInicio, onFin, onBloqueada, onNivel, onFrase, onFraseFin };
     this.indice = 0;
     this.guardar = guardar; // frase conocida (repaso, lecciones, palabras): su audio se queda en el teléfono
-    this.motor = muda ? 'muda' : motorActivo();
+    this.motor = muda ? 'muda' : motor || motorActivo();
+    this.propia = velocidad;
+    this.exacta = exacta;
     this.audios = new Map(); // frase → promesa de {blob, curva} (se fabrican en paralelo mientras suena la anterior)
   }
 
-  /** Fase 2B: idioma 'es' → la frase suena en español (Edge con es-MX; voz del teléfono en español). */
-  agregar(frase, idioma = 'en') {
+  /**
+   * Fase 2B: idioma 'es' → la frase suena en español (Edge con es-MX; voz del teléfono en español).
+   * Fase 8C: voz = { edge, telefono, tono } → esa frase la dice otra persona, también en el respaldo.
+   */
+  agregar(frase, idioma = 'en', voz = null) {
     if (this.terminada || !frase) return;
-    if (idioma === 'es') (this.idiomas = this.idiomas || new Map()).set(frase, 'es');
     this.todas.push(frase);
-    this.pendientes.push(frase);
+    this.pendientes.push({ f: frase, idioma, voz, k: `${idioma}|${voz ? voz.edge : ''}|${frase}` });
     this._adelantar();
     if (!this.hablando) this._siguiente();
   }
@@ -297,7 +303,7 @@ export class Cola {
   /** Pide las tres frases que vienen, no el texto entero: con diez a la vez el servicio las devuelve todas tarde. */
   _adelantar() {
     if (this.motor === 'sistema' || this.motor === 'muda') return;
-    for (const f of this.pendientes.slice(0, 3)) this._fabricar(f);
+    for (const x of this.pendientes.slice(0, 3)) this._fabricar(x);
   }
 
   cerrar() {
@@ -311,8 +317,8 @@ export class Cola {
 
   _siguiente() {
     if (this.terminada) return;
-    const f = this.pendientes.shift();
-    if (!f) {
+    const x = this.pendientes.shift();
+    if (!x) {
       this.hablando = false;
       if (this.cerrada) this._fin();
       return;
@@ -322,7 +328,7 @@ export class Cola {
     if (this.motor === 'muda') return this._enSilencio(idx);
     if (this.motor !== 'sistema') {
       this.hablando = true;
-      return this._siguienteAudio(f, idx);
+      return this._siguienteAudio(x, idx);
     }
     if (!ss()) {
       diag.registrar('voz: este navegador no tiene speechSynthesis');
@@ -331,7 +337,7 @@ export class Cola {
       return this.cb.onFin && this.cb.onFin();
     }
     this.hablando = true;
-    this._sistema(f, idx);
+    this._sistema(x, idx);
   }
 
   _enSilencio(idx) {
@@ -354,11 +360,25 @@ export class Cola {
     } catch {}
   }
 
-  /** Dice una frase con la voz del sistema (speechSynthesis). */
-  _sistema(f, idx) {
+  _velocidad() {
+    return this.propia || velocidad();
+  }
+
+  /** No hay manera de que suene: se calla y se avisa. */
+  _bloqueo() {
+    const cb = this.cb.onBloqueada;
+    this.callar();
+    cb && cb();
+  }
+
+  /**
+   * Dice una frase con la voz del sistema (speechSynthesis).
+   * Fase 8C: el teléfono las dice en fila. Si una se atasca, callan todas las de detrás: se vacía la fila y se intenta otra vez.
+   */
+  _sistema(x, idx, vez = 0) {
     let u;
     try {
-      u = enunciado(f, 1, this._idioma(f));
+      u = enunciado(x.f, 1, x.idioma, x.voz, this._velocidad());
     } catch (e) {
       // Un fallo de la voz nunca debe tumbar el turno: se registra y se sigue sin voz.
       diag.registrar('voz: no se pudo preparar la frase', { error: e });
@@ -376,11 +396,32 @@ export class Cola {
       this._avisarFin(idx);
       this._siguiente();
     };
-    // Si iOS no avisa el final, se pasa a la siguiente frase tras el tiempo estimado.
-    const estimado = Math.max(1500, (f.split(/\s+/).length * 420) / velocidad());
-    const vigia = setTimeout(pasar, estimado + 3500);
+    // Cancelar y hablar en el mismo instante falla en el iPhone: se deja un respiro.
+    const quitar = (luego) => {
+      if (listo || this.terminada) return;
+      listo = true;
+      clearTimeout(vigia);
+      u.onstart = u.onend = u.onerror = null;
+      ss().cancel();
+      setTimeout(() => this.terminada || luego(), 150);
+    };
+    const saltar = () => (this._avisarFin(idx), this._siguiente());
+    const noArranca = () =>
+      quitar(() => {
+        diag.registrar(`voz: una frase no arrancó (intento ${vez + 1})`);
+        if (!vez && !this.floja) return this._sistema(x, idx, 1);
+        this.floja = true; // con las que quedan no se espera tanto
+        this.exacta ? this._bloqueo() : saltar();
+      });
+    // Si iOS no avisa el final, se pasa a la siguiente frase tras el tiempo estimado (si aún se oye, se le da más).
+    const estimado = Math.max(1500, (x.f.split(/\s+/).length * 420) / this._velocidad());
+    let mas = false;
+    const vence = () => (ss().speaking && !mas ? ((mas = true), (vigia = setTimeout(vence, estimado))) : quitar(saltar));
+    let vigia = this.empezo || this.exacta ? setTimeout(noArranca, this.floja ? 2000 : 4000) : 0; // la primera de la charla la vigila `espera`
     let espera = null;
     u.onstart = () => {
+      clearTimeout(vigia);
+      vigia = setTimeout(vence, estimado + 3500);
       diag.estado.vozOnstart = true;
       this._avisarFrase(idx, null);
       if (!this.empezo) {
@@ -394,16 +435,14 @@ export class Cola {
       if (err !== 'interrupted' && err !== 'canceled') diag.registrar('voz: onerror', { error: { name: 'SpeechSynthesisError', message: err } });
       pasar();
     };
-    if (!this.empezo) {
+    if (!this.empezo && !this.exacta) {
       // Si algo ya está sonando (el saludo), se le da más margen antes de declararla bloqueada.
       const margen = ss().speaking ? 4000 : 1500;
       espera = setTimeout(() => {
         if (this.empezo || this.terminada) return;
         diag.estado.vozOnstart = false;
         diag.registrar(`voz: no llegó onstart en ${margen / 1000} s`, { detalle: `voz=${u.voice ? u.voice.name : 'ninguna'}` });
-        const cb = this.cb.onBloqueada;
-        this.callar();
-        cb && cb();
+        this._bloqueo();
       }, margen);
     }
     prepararSesionAudio();
@@ -415,27 +454,22 @@ export class Cola {
     }
   }
 
-  _idioma(frase) {
-    return (this.idiomas && this.idiomas.get(frase)) || 'en';
-  }
-
-  _fabricar(frase) {
-    if (this.audios.has(frase)) return;
+  _fabricar(x) {
+    if (this.audios.has(x.k)) return;
     const m = motores[this.motor];
     const t0 = performance.now();
-    const idioma = this._idioma(frase);
     const p = Promise.resolve()
-      .then(() => m.sintetizar(frase, idioma, this.guardar))
+      .then(() => m.sintetizar(x.f, x.idioma, this.guardar, this._velocidad(), x.voz ? x.voz.edge : undefined))
       .then(async (blob) => ({ ...(await analizar(blob)), ms: Math.round(performance.now() - t0) }));
     p.catch(() => {});
-    this.audios.set(frase, p);
+    this.audios.set(x.k, p);
   }
 
   /** Dice una frase con el motor de audio elegido; si falla, esa frase va con la voz del sistema. */
-  async _siguienteAudio(f, idx) {
+  async _siguienteAudio(x, idx) {
     let pieza;
     try {
-      pieza = await this.audios.get(f);
+      pieza = await this.audios.get(x.k);
     } catch (e) {
       diag.registrar(`voz: el motor ${this.motor} falló, se usa la del sistema`, { error: e });
       if (!this.avisada) {
@@ -445,7 +479,7 @@ export class Cola {
           avisador && avisador(m && m.aviso ? m.aviso(e) : 'La voz elegida falló; la tutora usa la del teléfono.', e);
         } catch {}
       }
-      if (!this.terminada) ss() ? this._sistema(f, idx) : (this._avisarFrase(idx, null), this._avisarFin(idx), this._siguiente());
+      if (!this.terminada) ss() ? this._sistema(x, idx) : this.exacta ? this._bloqueo() : (this._avisarFrase(idx, null), this._avisarFin(idx), this._siguiente());
       return;
     }
     if (this.terminada) return;
@@ -481,14 +515,19 @@ export class Cola {
       raf = requestAnimationFrame(labios);
     };
     let avisada = false;
+    const avisar = () => {
+      if (avisada || listo) return;
+      avisada = true;
+      // Ya se sabe cuánto dura: si el iPhone no avisa del final, se sigue 3 s después y no 30.
+      if (pieza.curva) (clearTimeout(vigia), (vigia = setTimeout(pasar, (pieza.curva.length * 40) / (reproductor.playbackRate || 1) + 3000)));
+      this._avisarFrase(idx, pieza.blob.palabras, reproductor);
+    };
+    // «playing» puede llegar segundos antes que el sonido (medido: hasta 5 s la primera vez): `exacta` espera al reloj del audio.
+    const primera = Math.max(0.06, (((pieza.blob.palabras || [])[0] || {}).t || 0) / 1000 - 0.03);
+    const mirar = () => avisada || listo || (reproductor.currentTime >= primera ? avisar() : setTimeout(mirar, 20));
     reproductor.onplaying = () => {
       diag.estado.vozOnstart = true;
-      if (!avisada) {
-        avisada = true;
-        // Ya se sabe cuánto dura: si el iPhone no avisa del final, se sigue 3 s después y no 30.
-        if (pieza.curva) (clearTimeout(vigia), (vigia = setTimeout(pasar, (pieza.curva.length * 40) / (reproductor.playbackRate || 1) + 3000)));
-        this._avisarFrase(idx, pieza.blob.palabras, reproductor);
-      }
+      this.exacta ? mirar() : avisar();
       if (!this.empezo) {
         this.empezo = true;
         this.cb.onInicio && this.cb.onInicio({ sincronizada: !!pieza.curva });
@@ -496,11 +535,11 @@ export class Cola {
       }
       labios();
     };
-    reproductor.onended = pasar;
+    reproductor.onended = () => (this.exacta && avisar(), pasar());
     reproductor.onerror = pasar;
     prepararSesionAudio(); // por si el micrófono la dejó en «grabar y reproducir» (voz bajita en iPhone)
     reproductor.src = url;
-    reproductor.playbackRate = motores[this.motor] && motores[this.motor].velocidadPropia ? 1 : velocidad();
+    reproductor.playbackRate = motores[this.motor] && motores[this.motor].velocidadPropia ? 1 : this._velocidad();
     try {
       await reproductor.play();
     } catch (e) {
@@ -518,13 +557,9 @@ export class Cola {
             avisador && avisador('Este navegador no pudo reproducir la voz elegida. La tutora usa por ahora la voz del teléfono.', e);
           } catch {}
         }
-        return this._sistema(f, idx);
+        return this._sistema(x, idx);
       }
-      if (!this.empezo) {
-        const cb = this.cb.onBloqueada;
-        this.callar();
-        cb && cb();
-      } else this._siguiente();
+      !this.empezo || this.exacta ? this._bloqueo() : this._siguiente();
     }
   }
 
@@ -577,6 +612,9 @@ export function preparar(textos, { factor = 0, idiomaDe = null } = {}) {
   }
   if (lista.length) edge.preparar(lista, analizar);
 }
+
+/** Fase 8C: lo mismo para frases con su voz, su velocidad y su caja: [{ texto, voz, velocidad, caja }]. */
+export const prepararFrases = (lista) => muda || motorActivo() === 'sistema' || edge.preparar(lista, analizar);
 
 /** Dice un texto entero (dividido en frases). Fase 2B: con idiomaDe, cada frase va con su idioma. */
 export function hablar(texto, cb = {}, idiomaDe = null) {

@@ -1,6 +1,6 @@
 // Preguntas de las pruebas («Ya me lo sé», ubicación y examen): una a una y sin decirte si acertaste hasta el final.
 // Una pregunta es { id, tema, tipo: 'hueco', t, opciones: [buena, mala, mala], pista? } o { id, tema, tipo: 'frase', es, en: [respuestas] },
-// o { id, tipo: 'opcion', q, opciones: [buena, mala, mala], arriba: () => nodo } para las de una lectura.
+// o { id, tipo: 'opcion', q, opciones: [buena, mala, mala], arriba: () => nodo, etiqueta? } para las de una lectura o un audio.
 import { h } from './util.js';
 import { barajar } from './lecciones.js';
 import { comparar } from './silencio.js';
@@ -58,7 +58,7 @@ function elegir(p, poner) {
     } }, op)
   );
   const opciones = h('div', { class: `opciones-hueco${p.tipo === 'opcion' ? ' pr-largas' : ''}`, role: 'group', 'aria-label': 'Opciones' }, botones);
-  if (p.tipo === 'opcion') return [p.arriba(), h('div', { class: 'tarjeta sil-tarjeta' }, h('p', { class: 'sil-etiqueta' }, 'Según el texto'), h('p', { class: 'frase-hueco', lang: 'en' }, p.q)), opciones];
+  if (p.tipo === 'opcion') return [p.arriba(), h('div', { class: 'tarjeta sil-tarjeta' }, h('p', { class: 'sil-etiqueta' }, p.etiqueta || 'Según el texto'), h('p', { class: 'frase-hueco', lang: 'en' }, p.q)), opciones];
   return [
     h('div', { class: 'tarjeta tarjeta-hueco' }, h('p', { class: 'sil-etiqueta' }, 'Elige lo que falta'), h('p', { class: 'frase-hueco', lang: 'en' }, a, h('span', { class: 'hueco', 'aria-label': 'hueco' }, '____'), b || ''), p.pista && h('small', { class: 'suave' }, `(${p.pista})`)),
     opciones,

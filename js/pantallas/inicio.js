@@ -45,11 +45,11 @@ function avisoFino({ id, titulo, detalle, boton, alTocar, alPosponer, despues = 
 function avisoNivel() {
   const e = estadoExamen();
   const examen = { titulo: `Examen de ${e.nivel}`, alTocar: () => ir('#/examen') };
-  if (e.estado === 'hablado') return avisoFino({ ...examen, id: 'aviso-examen', detalle: `Te falta hablar. Hasta el ${fechaLarga(e.vence)}.`, boton: 'Terminar' });
+  if (e.estado === 'hablado') return avisoFino({ ...examen, id: 'aviso-examen', detalle: `Te falta ${e.falta}. Hasta el ${fechaLarga(e.vence)}.`, boton: 'Terminar' });
   if (e.estado === 'amedias') return avisoFino({ ...examen, id: 'aviso-examen', detalle: 'Lo tienes a medias.', boton: 'Seguir' });
   if (tocaSemana()) return avisoFino({ id: 'aviso-semana', titulo: 'Tu semana', detalle: 'Qué avanzó y qué sigue.', boton: 'Ver', alTocar: () => ir('#/semana') });
   if (ofrecerUbicacion()) return avisoFino({ id: 'aviso-ubicacion', titulo: `${db().perfil.nivel || 'A1'}, sin comprobar`, detalle: pruebas().aMedias ? 'Tienes la prueba a medias.' : '10 minutos para saber tu nivel.', boton: pruebas().aMedias ? 'Seguir' : 'Empezar', alTocar: () => ir('#/ubicacion'), alPosponer: posponerUbicacion });
-  if (e.estado === 'abierto' && !(pruebas().pospuesta > hoyLocal())) return avisoFino({ ...examen, id: 'aviso-examen', detalle: 'Ya está abierto: unos 12 minutos.', boton: 'Empezar', alPosponer: posponerUbicacion });
+  if (e.estado === 'abierto' && !(pruebas().pospuesta > hoyLocal())) return avisoFino({ ...examen, id: 'aviso-examen', detalle: 'Ya está abierto: unos 14 minutos.', boton: 'Empezar', alPosponer: posponerUbicacion });
   return null;
 }
 
@@ -173,7 +173,7 @@ function tarjetaApodo() {
   return tarjeta;
 }
 
-const CORTO = { repaso: 'Repaso', leccion: 'Lección', practica: 'En silencio', charla: 'Charla', reto: 'Reto' };
+const CORTO = { repaso: 'Repaso', leccion: 'Lección', practica: 'En silencio', escucha: 'Escucha', charla: 'Charla', reto: 'Reto' };
 
 /** «Tu práctica de hoy»: los pasos del día en tarjetas de color; cada una se llena sola al cumplirla. La última es la racha. */
 function tarjetaRutina() {
@@ -185,8 +185,9 @@ function tarjetaRutina() {
     reto: 'Un minuto sin parar',
     leccion: e.leccion.titulo, // fase 3A; 7B: la del foco de hoy
     practica: `Practica: ${e.foco.nombre}`,
+    escucha: 'Un audio y tres preguntas',
   };
-  const ACCION = { repaso: () => ir('#/repaso'), charla: () => (desbloquear(true), ir(`#/charla/${e.charla}`)), reto: () => (desbloquear(false), ir('#/reto')), leccion: () => (desbloquear(false), ir(`#/leccion/${e.leccion.id}`)), practica: () => ir(`#/silencio/${e.foco.id}`) };
+  const ACCION = { repaso: () => ir('#/repaso'), charla: () => (desbloquear(true), ir(`#/charla/${e.charla}`)), reto: () => (desbloquear(false), ir('#/reto')), leccion: () => (desbloquear(false), ir(`#/leccion/${e.leccion.id}`)), practica: () => ir(`#/silencio/${e.foco.id}`), escucha: () => ir('#/escucha') };
   const siguiente = e.pasos.find((p) => !p.hecho);
   return h(
     'div',
@@ -203,7 +204,7 @@ function tarjetaRutina() {
           h(
             'button',
             { type: 'button', class: 'ficha paso-boton', onclick: ACCION[p.id], 'aria-label': `${p.titulo}, ${p.minutos} minutos${p.hecho ? ', hecho' : ''}` },
-            h('span', { class: 'ficha-arriba' }, macizo(p.id === 'practica' ? 'silencio' : p.id), p.hecho && h('span', { class: 'ficha-hecho' }, icono('hecho'))),
+            h('span', { class: 'ficha-arriba' }, macizo({ practica: 'silencio', escucha: 'comprension' }[p.id] || p.id), p.hecho && h('span', { class: 'ficha-hecho' }, icono('hecho'))),
             h('span', { class: 'paso-texto' }, h('strong', {}, CORTO[p.id]), h('small', {}, DETALLE[p.id])),
             segmentos(p.hecho ? 1 : p.hechos / p.minutos, 5),
             h('span', { class: 'paso-min' }, p.minutos ? `${Math.min(p.hechos, p.minutos)}/${p.minutos} min` : 'Libre')

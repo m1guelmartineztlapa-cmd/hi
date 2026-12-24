@@ -99,13 +99,13 @@ function tarjetaExamen() {
   const faltan = [Math.max(0, e.hacenDom - e.dominadas), Math.max(0, e.hacenUsa - e.usadas)];
   const TEXTO = {
     cerrado: `El examen de ${e.nivel} se abre cuando ${[faltan[0] && `domines ${faltan[0]} más`, faltan[1] && `uses ${faltan[1]} más al hablar`].filter(Boolean).join(' y ')}.`,
-    abierto: `El examen de ${e.nivel} está abierto. Son unos 12 minutos.`,
+    abierto: `El examen de ${e.nivel} está abierto. Son unos 14 minutos.`,
     amedias: `Tienes el examen de ${e.nivel} a medias.`,
-    hablado: `Te falta la parte hablada del examen de ${e.nivel}. Tienes hasta el ${fechaLarga(e.vence || '')}.`,
+    hablado: `Te falta ${e.falta} en el examen de ${e.nivel}. Tienes hasta el ${fechaLarga(e.vence || '')}.`,
     espera: `El examen de ${e.nivel} se abre otra vez el ${fechaLarga(e.desde || '')}.`,
     aprobado: 'Aprobaste el examen de B2: la meta de la app.',
   };
-  const BOTON = { abierto: `Hacer el examen de ${e.nivel}`, amedias: 'Seguir el examen', hablado: 'Hacer la parte hablada' };
+  const BOTON = { abierto: `Hacer el examen de ${e.nivel}`, amedias: 'Seguir el examen', hablado: 'Terminar el examen' };
   const sinUbicar = !pruebas().ubicacion && !comprobado();
   return h(
     'div',

@@ -24,8 +24,9 @@ function ultimaFluidez(sesiones) {
  * @param nPendientes repasos que tocan hoy (al empezar el día)
  * @param conFoco qué toca con el foco del día: 'leccion' (o true), 'practica' (en silencio, si la lección ya está hecha)
  *   o false. Ocupa ≈ 30 % de la meta, de 2 a 6 min (25 % si además hay repaso). Fase 7B: ya no compite con el repaso.
+ * @param conEscucha fase 8C: 3 minutos de la charla son para «Escucha». Con la meta de 5, ese día la escucha ocupa su sitio.
  */
-export function reparto(meta, nPendientes, fluidez, conFoco = false) {
+export function reparto(meta, nPendientes, fluidez, conFoco = false, conEscucha = false) {
   let repaso = nPendientes ? Math.min(5, Math.max(2, Math.ceil(nPendientes * 0.6))) : 0;
   let clase = conFoco ? Math.min(6, Math.max(2, Math.round(meta * (nPendientes ? 0.25 : 0.3)))) : 0;
   const floja = fluidez && (fluidez.ppm < 60 || fluidez.pausaMax >= 3);
@@ -38,12 +39,28 @@ export function reparto(meta, nPendientes, fluidez, conFoco = false) {
     else reto--;
     charla = meta - repaso - clase - reto;
   }
+  const oye = conEscucha ? Math.min(3, charla) : 0;
+  charla -= oye;
   return [
     (repaso || !clase) && { id: 'repaso', titulo: 'Errores y palabras', minutos: repaso },
     clase && (conFoco === 'practica' ? { id: 'practica', titulo: 'Practica el foco de hoy', minutos: clase } : { id: 'leccion', titulo: 'Lección del día', minutos: clase }),
-    { id: 'charla', titulo: 'Charla', minutos: charla },
+    oye && { id: 'escucha', titulo: 'Escucha', minutos: oye },
+    (charla || !oye) && { id: 'charla', titulo: 'Charla', minutos: charla },
     { id: 'reto', titulo: 'Pronunciación y fluidez', minutos: reto },
   ].filter(Boolean);
+}
+
+// Fase 8C: «Escucha» (escucha.js, que se carga al abrirla).
+export const N_AUDIOS = 24;
+export const VUELVE_DIAS = 60; // un audio ya oído no vuelve antes
+export const ultimaVez = () => new Map((db().escucha || []).map((x) => [x.id, x.fecha]));
+/** ¿Toca hoy? Un día sí y otro no (cada 3 con metas de menos de 15 min), y solo si queda algún audio que ponerte. */
+function tocaEscucha(meta, hoy, propuesta) {
+  if (propuesta === hoy) return true; // cambiaste la meta a media rutina
+  const hace = (f) => Math.round((new Date(`${hoy}T12:00`) - new Date(`${f}T12:00`)) / 864e5);
+  const f = [...ultimaVez().values()].sort();
+  const ult = [propuesta || '', f.at(-1) || ''].sort()[1];
+  return (!ult || hace(ult) >= (meta < 15 ? 3 : 2)) && (f.length < N_AUDIOS || hace(f[0]) > VUELVE_DIAS);
 }
 
 /** Fase 2A: cambia la meta (5-60). Afecta a hoy: el anillo, la rutina y diario[hoy].meta. */
@@ -60,7 +77,7 @@ export function cambiarMeta(min) {
 }
 
 /** A qué paso cuenta una sesión guardada. */
-export const pasoDe = (s) => (s.tipo === 'repaso' ? 'repaso' : s.tipo === 'reto' ? 'reto' : s.tipo === 'leccion' ? 'leccion' : 'charla');
+export const pasoDe = (s) => (['repaso', 'reto', 'leccion', 'escucha'].includes(s.tipo) ? s.tipo : 'charla');
 
 /** Propone la charla de hoy: libre, o cada 2 días una situación que no hiciste en las últimas 5 sesiones. */
 export function charlaPropuesta(sesiones, hoy = hoyLocal()) {
@@ -82,18 +99,20 @@ export function estadoHoy(hoy = hoyLocal()) {
   const quedan = cuantosPendientes(hoy);
   const f = foco(hoy);
   if (!r.hoy || r.hoy.fecha !== hoy || r.hoy.meta !== meta) {
-    r.hoy = { fecha: hoy, meta, pasos: reparto(meta, quedan, ultimaFluidez(d.sesiones), hecha(f.id) ? 'practica' : 'leccion'), pendientesInicio: quedan };
+    const oye = tocaEscucha(meta, hoy, r.escucha);
+    if (oye) r.escucha = hoy;
+    r.hoy = { fecha: hoy, meta, pasos: reparto(meta, quedan, ultimaFluidez(d.sesiones), hecha(f.id) ? 'practica' : 'leccion', oye), pendientesInicio: quedan };
     guardar();
   }
-  const seg = { repaso: 0, charla: 0, reto: 0, leccion: 0, practica: 0 };
+  const seg = { repaso: 0, charla: 0, reto: 0, leccion: 0, practica: 0, escucha: 0 };
   let rondaCompleta = false; // terminaste una ronda entera de repaso hoy
   let leccionCompleta = false; // fase 3A: terminaste una lección hoy
-  const conPasoLeccion = r.hoy.pasos.some((p) => p.id === 'leccion');
-  const conPractica = r.hoy.pasos.some((p) => p.id === 'practica');
+  let audioCompleto = false;
+  const hay = (id) => r.hoy.pasos.some((p) => p.id === id);
   let callados = 0; // segundos de práctica sin hablar: se reparten por los pasos que falten, en orden
   for (const s of d.sesiones) {
     if (s.fecha !== hoy) continue;
-    if (s.tipo === 'silencio' && conPractica && s.silencio && s.silencio.tema === f.id) {
+    if (s.tipo === 'silencio' && hay('practica') && s.silencio && s.silencio.tema === f.id) {
       seg.practica += s.segundos || 0; // practicaste justo el foco de hoy
       continue;
     }
@@ -102,12 +121,13 @@ export function estadoHoy(hoy = hoyLocal()) {
       continue;
     }
     let paso = pasoDe(s);
-    if (paso === 'leccion' && !conPasoLeccion) paso = 'charla'; // sin paso de lección hoy, la lección cuenta como charla
+    if (!hay(paso) && paso !== 'repaso') paso = hay('charla') ? 'charla' : 'escucha'; // sin paso de lección o de escucha hoy, cuenta como charla
     seg[paso] += s.segundos || 0;
     if (s.repaso && s.repaso.completo) rondaCompleta = true;
     if (s.leccion && s.leccion.completa) leccionCompleta = true;
+    if (s.escucha) audioCompleto = true;
   }
-  const total = Math.floor((seg.repaso + seg.charla + seg.reto + seg.leccion + seg.practica + callados) / 60);
+  const total = Math.floor((Object.values(seg).reduce((a, b) => a + b) + callados) / 60);
   for (const p of r.hoy.pasos) {
     const van = Math.min(callados, Math.max(0, p.minutos * 60 - seg[p.id]));
     seg[p.id] += van;
@@ -115,7 +135,7 @@ export function estadoHoy(hoy = hoyLocal()) {
   }
   const pasos = r.hoy.pasos.map((p) => {
     const hechos = Math.floor(seg[p.id] / 60);
-    const hecho = p.minutos === 0 || seg[p.id] >= p.minutos * 60 * 0.8 || (p.id === 'repaso' && (rondaCompleta || (seg.repaso > 0 && quedan === 0))) || (p.id === 'leccion' && leccionCompleta);
+    const hecho = p.minutos === 0 || seg[p.id] >= p.minutos * 60 * 0.8 || (p.id === 'repaso' && (rondaCompleta || (seg.repaso > 0 && quedan === 0))) || (p.id === 'leccion' && leccionCompleta) || (p.id === 'escucha' && audioCompleto);
     return { ...p, hechos, hecho };
   });
   const completa = pasos.every((p) => p.hecho);

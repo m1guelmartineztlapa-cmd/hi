@@ -57,10 +57,12 @@ export const reiniciar = () => (caido = null);
 // ---------- El cajón de voces ----------
 // Todo lo que la app ya sabe que vas a oír (frases del repaso, lecciones, palabras, «So close!»…) se guarda en el teléfono:
 // la segunda vez suena al instante y sin internet. Lo que la tutora improvisa en una charla no se guarda.
-const CAJON = 'hi-voz-fija'; // sw.js no lo borra al actualizar
-const MAX_CAJON = 600; // ≈ 10 MB; al pasarse salen las más viejas
+// Los audios de «Escucha» van en otra caja, para que un audio largo no eche las frases de tus lecciones.
+const CAJON = 'hi-voz-fija'; // sw.js no borra ninguna de las dos al actualizar
+export const CAJA_ESCUCHA = 'hi-voz-escucha';
+const TOPE = { [CAJON]: 600, [CAJA_ESCUCHA]: 400 }; // ≈ 10 MB cada una; al pasarse salen las más viejas
 const fijas = new Set();
-const cajon = () => (typeof caches === 'undefined' ? Promise.resolve(null) : caches.open(CAJON).catch(() => null));
+const cajon = (cual) => (typeof caches === 'undefined' ? Promise.resolve(null) : caches.open(cual).catch(() => null));
 const direccion = (k) => `https://voz.local/${encodeURIComponent(k)}`;
 const aBlob = (j) => {
   const bin = atob(j.audio || '');
@@ -70,9 +72,9 @@ const aBlob = (j) => {
   b.palabras = Array.isArray(j.palabras) ? j.palabras : null;
   return b;
 };
-async function sacar(k) {
+async function sacar(k, cual) {
   try {
-    const c = await cajon();
+    const c = await cajon(cual);
     const g = c && (await c.match(direccion(k)));
     const b = g && aBlob(await g.json());
     return b && b.size ? b : null;
@@ -80,23 +82,30 @@ async function sacar(k) {
     return null;
   }
 }
-let guardadas = 0;
-async function meter(k, j) {
+const metidas = {};
+async function meter(k, j, cual) {
   try {
-    const c = await cajon();
+    const c = await cajon(cual);
     if (!c) return;
     await c.put(direccion(k), new Response(JSON.stringify(j)));
-    if (guardadas++ % 25) return;
+    if ((metidas[cual] = (metidas[cual] || 0) + 1) % 25 !== 1) return;
     const todas = await c.keys(); // en el orden en que entraron
-    for (const viejo of todas.slice(0, Math.max(0, todas.length - MAX_CAJON))) await c.delete(viejo);
+    for (const viejo of todas.slice(0, Math.max(0, todas.length - TOPE[cual]))) await c.delete(viejo);
   } catch {}
 }
 /** «Borrar todo» en Perfil: los audios también son tuyos. */
-export const vaciarCajon = () => (typeof caches === 'undefined' ? null : caches.delete(CAJON).catch(() => {}));
+export const vaciarCajon = () => (typeof caches === 'undefined' ? null : Promise.all(Object.keys(TOPE).map((x) => caches.delete(x))).catch(() => {}));
+/** Fase 8C: ¿están ya en el teléfono todas estas frases ({ texto, voz, velocidad })? */
+export async function enElTelefono(lista) {
+  const c = await cajon(CAJA_ESCUCHA);
+  if (!c) return false;
+  for (const x of lista) if (!(await c.match(direccion(clave(x.texto, x.voz, x.velocidad))))) return false;
+  return true;
+}
 
 /** Baja (de una en una y sin prisa) las frases fijas que falten. `seguir()` false = parar. */
 export async function precargar(lista, { velocidad = 1, idioma = 'en', maximo = 10, seguir = () => true } = {}) {
-  const c = await cajon();
+  const c = await cajon(CAJON);
   for (const f of lista) fijas.add(f);
   if (!c) return 0;
   let n = 0;
@@ -116,12 +125,12 @@ export async function precargar(lista, { velocidad = 1, idioma = 'en', maximo = 
 // ---------- Por adelantado ----------
 let fila = [];
 let carriles = 0;
-/** Prepara en segundo plano lo que quizá toques: [{texto, velocidad, idioma}]. Lo último pedido va primero; dos a la vez. `alLlegar(audio)` lo deja listo para sonar. */
+/** Prepara en segundo plano lo que quizá toques: [{texto, velocidad, idioma, voz?, caja?}]. Lo último pedido va primero; dos a la vez. `alLlegar(audio)` lo deja listo para sonar. */
 let alLlegar = null;
 export function preparar(lista, listo) {
   alLlegar = listo;
   if (!sePuedePreparar()) return;
-  const nuevas = lista.map((x) => ({ ...x, k: clave(x.texto, vozPara(vozElegida(), x.idioma), x.velocidad, x.idioma) })).filter((x) => !recientes.has(x.k) && !enCurso.has(x.k));
+  const nuevas = lista.map((x) => ({ ...x, k: clave(x.texto, vozPara(x.voz || vozElegida(), x.idioma), x.velocidad, x.idioma) })).filter((x) => !recientes.has(x.k) && !enCurso.has(x.k));
   const suyas = new Set(nuevas.map((x) => x.k));
   fila = [...nuevas, ...fila.filter((x) => !suyas.has(x.k))].slice(0, 40);
   // Un número fijo de arranques, nunca «mientras quede fila»: un carril que sale sin trabajar dejaría la app congelada.
@@ -133,7 +142,7 @@ async function carril() {
   while (fila.length && sePuedePreparar()) {
     const x = fila.shift();
     try {
-      const b = await sintetizar(x.texto, { velocidad: x.velocidad, idioma: x.idioma, fondo: true, guardar: true });
+      const b = await sintetizar(x.texto, { velocidad: x.velocidad, idioma: x.idioma, voz: x.voz, fondo: true, guardar: x.caja || true });
       if (alLlegar) await alLlegar(b);
     } catch {
       fila = []; // sin red o servicio caído: no se insiste; al tocar se pide como siempre
@@ -230,7 +239,7 @@ const enCurso = new Map(); // clave → {promesa, fondo}: tocar una frase que ya
 /**
  * Convierte una frase en MP3 con la voz elegida. Lanza ErrorTts si no se puede.
  * `fondo`: se prepara por adelantado. Si falla no pone el motor a descansar, porque la siguiente frase de verdad saldría con la voz del teléfono.
- * `guardar`: queda en el cajón del teléfono para la próxima vez.
+ * `guardar`: queda en el cajón del teléfono para la próxima vez (true, o el nombre de la caja).
  */
 export function sintetizar(texto, { voz = vozElegida(), velocidad = 1, forzar = false, idioma = 'en', fondo = false, guardar = false } = {}) {
   idioma = idioma === 'es' ? 'es' : 'en';
@@ -242,8 +251,9 @@ export function sintetizar(texto, { voz = vozElegida(), velocidad = 1, forzar = 
   if (ya && (fondo || !ya.fondo)) return ya.promesa;
   const promesa = (async () => {
     const enCaja = guardar || fijas.has(frase);
+    const cual = TOPE[guardar] ? guardar : CAJON;
     if (!ya && enCaja) {
-      const g = await sacar(k);
+      const g = await sacar(k, cual);
       if (g) return recordar(k, g);
     }
     if (!urlWorker()) throw error('sin-url');
@@ -252,7 +262,7 @@ export function sintetizar(texto, { voz = vozElegida(), velocidad = 1, forzar = 
     try {
       const { blob, j } = await conseguir(cuerpo, fondo, ya && ya.promesa.then((b) => ({ blob: b })));
       if (!fondo) caido = null;
-      if (enCaja && j) meter(k, j);
+      if (enCaja && j) meter(k, j, cual);
       return recordar(k, blob);
     } catch (e) {
       // El tope diario y el origen no se arreglan esperando: esos sí valen aunque los descubra una frase preparada por adelantado.

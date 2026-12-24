@@ -71,6 +71,7 @@ button.ficha:active { transform: scale(0.96); opacity: 0.85; }
 .paso-rutina[data-paso='repaso'] { --tono: var(--t-rojo); }
 .paso-rutina:is([data-paso='leccion'], [data-paso='practica']) { --tono: var(--t-azul); }
 .paso-rutina[data-paso='charla'] { --tono: var(--t-morado); }
+.paso-rutina[data-paso='escucha'] { --tono: var(--t-menta); }
 .paso-rutina[data-paso='reto'] { --tono: var(--t-verde); }
 .paso-racha { --tono: var(--t-naranja); }
 .pasos-rutina .ficha { min-height: 168px; padding: 16px; background: var(--apagada); border-radius: 24px; box-shadow: var(--filo); grid-template-columns: none; }
@@ -234,3 +235,6 @@ button.repaso:active { transform: scale(0.98); }
 .guia-pasos h3::before { content: counter(paso) '. '; }
 .guia-pasos .btn { margin-top: 8px; }
 .guia-direccion { margin: 6px 0 0; font-size: 0.85rem; word-break: break-all; -webkit-user-select: all; user-select: all; }
+.tapada p { margin: 0 0 8px; color: var(--sub-fuerte); }
+#oferta-oir span { flex-basis: 100%; }
+

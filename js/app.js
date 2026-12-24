@@ -8,7 +8,6 @@ import { hablar } from './pantallas/hablar.js';
 import { charla, salirDeCharla, charlaOcupada } from './pantallas/charla.js';
 import { resumen } from './pantallas/resumen.js';
 import { perfil } from './pantallas/perfil.js';
-import { reto, salirDelReto } from './pantallas/reto.js';
 import { repaso, salirDelRepaso } from './pantallas/repaso.js';
 import { progreso } from './pantallas/progreso.js';
 import { lecciones } from './pantallas/lecciones.js';
@@ -35,6 +34,8 @@ export const alAbrir = (cargar, pinta) => (param) => {
   return caja;
 };
 let salirDelExamen = () => {};
+let salirDeEscucha = () => {};
+let salirDelReto = () => {};
 
 const RUTAS = {
   bienvenida: { pinta: onb.bienvenida },
@@ -49,8 +50,9 @@ const RUTAS = {
   examen: { pinta: alAbrir(() => import('./pantallas/examen.js'), (m) => ((salirDelExamen = m.salirDelExamen), m.examen())), listo: true },
   semana: { pinta: alAbrir(() => import('./pantallas/semana.js'), (m) => m.semana()), pestana: 'progreso', listo: true }, // fase 7B: los lunes
   silencio: { pinta: (tema) => silencio(tema), listo: true }, // práctica sin hablar
+  escucha: { pinta: alAbrir(() => import('./pantallas/escucha.js').then((m) => m.estilos.then(() => m)), (m) => ((salirDeEscucha = m.salirDeEscucha), m.escucha())), listo: true }, // fase 8C
   perfil: { pinta: (sub) => perfil(sub), pestana: 'perfil', listo: true },
-  reto: { pinta: reto, listo: true }, // fase 1.7
+  reto: { pinta: alAbrir(() => import('./pantallas/reto.js'), (m) => ((salirDelReto = m.salirDelReto), m.reto())), listo: true }, // fase 1.7; 8C: se carga al abrirlo
   repaso: { pinta: repaso, listo: true }, // fase 1.8
   progreso: { pinta: (sub) => progreso(sub), pestana: 'progreso', listo: true }, // fase 2A
   lecciones: { pinta: lecciones, pestana: 'lecciones', listo: true }, // fase 3A
@@ -84,6 +86,7 @@ function pintar() {
   if (nombre !== 'leccion') salirDeLeccion();
   if (nombre !== 'silencio') salirDelSilencio();
   if (nombre !== 'examen') salirDelExamen();
+  if (nombre !== 'escucha') salirDeEscucha();
   if (nombre !== 'silencio' && nombre !== 'charla') voz.enmudecer(false); // fuera de la práctica callada, la voz vuelve
   document.querySelector('.hoja-fondo')?.remove(); // una hoja abierta no sobrevive al cambio de pantalla
   // Fase 2A: el tiempo de práctica solo corre en charla, reto (con «Dila tú»), repaso y (3A) lecciones.
@@ -157,7 +160,7 @@ pestanas.append(
   ].map(([id, txt]) => h('a', { href: `#/${id}`, dataset: { pestana: id } }, icono(id, 'pestana-icono'), h('span', {}, txt)))
 );
 
-const PRACTICAS = ['charla', 'reto', 'repaso', 'leccion', 'silencio', 'ubicacion', 'examen'];
+const PRACTICAS = ['charla', 'reto', 'repaso', 'leccion', 'silencio', 'escucha', 'ubicacion', 'examen'];
 practica.registrarOcupado(() => charlaOcupada() || micro.estado() !== 'libre' || !!(leccionActual() && leccionActual().ocupado));
 practica.registrarAMedias(silencioAMedias);
 practica.registrarCelebracion(() => {

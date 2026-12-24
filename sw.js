@@ -1,6 +1,6 @@
 // Service worker: guarda la interfaz para que abra rápido y sin conexión.
 // Nunca guarda ni intercepta las llamadas a Gemini ni a la voz de Edge (son de otro dominio).
-const VERSION = 'hi-v4-0-0';
+const VERSION = 'hi-v4-1-0';
 const ARCHIVOS = [
   // lista:inicio (node dev/preparar.mjs)
   './',
@@ -8,10 +8,12 @@ const ARCHIVOS = [
   'manifest.webmanifest',
   'js/tema.js',
   'js/app.js',
+  'css/escucha.css',
   'js/actualizar.js',
   'js/alumno.js',
   'js/anfitriona.js',
   'js/aprendizaje.js',
+  'js/audios.js',
   'js/avatar-capas.js',
   'js/avatar.js',
   'js/avatar3d.js',
@@ -25,6 +27,7 @@ const ARCHIVOS = [
   'js/ejercicios-a1.js',
   'js/ejercicios-a2.js',
   'js/ejercicios.js',
+  'js/escucha.js',
   'js/eva.js',
   'js/examen-datos.js',
   'js/explicar.js',
@@ -50,9 +53,11 @@ const ARCHIVOS = [
   'js/movimiento.js',
   'js/nivel.js',
   'js/nube.js',
+  'js/oir-primero.js',
   'js/palabras-motor.js',
   'js/palabras-ngsl.js',
   'js/pantallas/charla.js',
+  'js/pantallas/escucha.js',
   'js/pantallas/examen.js',
   'js/pantallas/hablar.js',
   'js/pantallas/inicio.js',
@@ -134,7 +139,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION && k !== 'hi-voz-fija').map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION && !k.startsWith('hi-voz')).map((k) => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
 
