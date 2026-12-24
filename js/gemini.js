@@ -41,6 +41,8 @@ const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 export const LIMITE_MS = 20000; // límite de espera de cada petición
 const ESPERA_429 = 10; // segundos, si Google no indica otra
 const ESPERA_MAX_AUTO = 15; // más que esto: no se reintenta solo, se muestra «Reintentar»
+const ESPERA_SATURADO = 1500; // ms antes del único reintento cuando Google está saturado (fase 8E)
+const MIN_REINTENTO = 3000; // ms: con menos tiempo que esto por delante, el segundo intento no llegaría a contestar
 // Pronunciación con audio en el resumen: APAGADA. Con audio el resumen pasó de 20 s (2 de 2 pruebas reales);
 // queda para la fase 2. El resumen va solo con texto y nunca se queda colgado.
 const AUDIO_EN_RESUMEN = false;
@@ -503,6 +505,9 @@ function segundosDeEspera(json) {
   return ESPERA_429;
 }
 
+/** Google no dio abasto. `repetible`: no llegó nada de la respuesta, así que pedirla otra vez no repite nada. */
+const saturado = (detalle, repetible) => Object.assign(new ErrorGemini('saturado', `${MENSAJES.saturado} (${detalle})`), { repetible });
+
 /**
  * Una petición en streaming con límite de 20 s.
  * onTexto(textoAcumulado) se llama con cada trozo. Devuelve el texto completo
@@ -562,7 +567,7 @@ async function unaVez(body, { onTexto, senal, limite = LIMITE_MS } = {}) {
         throw e;
       }
       if (resp.status === 401 || resp.status === 403 || /api key not valid|API_KEY_INVALID/i.test(msg)) throw new ErrorGemini('clave', MENSAJES.clave);
-      if (resp.status >= 500) throw new ErrorGemini('saturado', `${MENSAJES.saturado} (error ${resp.status})`);
+      if (resp.status >= 500) throw saturado(`error ${resp.status}`, true);
       throw new ErrorGemini('invalida', `${MENSAJES.invalida} (${msg.slice(0, 120)})`);
     }
     // Lectura del streaming (SSE): líneas «data: {...}».
@@ -576,7 +581,8 @@ async function unaVez(body, { onTexto, senal, limite = LIMITE_MS } = {}) {
       } catch {
         return;
       }
-      if (j.error) throw new ErrorGemini('saturado', `${MENSAJES.saturado} (${j.error.message || 'error en el streaming'})`);
+      // Si ya llegó texto, puede que la tutora haya empezado a hablar: repetirlo la haría decir dos cosas.
+      if (j.error) throw saturado(j.error.message || 'error en el streaming', !texto && !(j.error.code < 500));
       const motivo = (j.promptFeedback && j.promptFeedback.blockReason) || (j.candidates && j.candidates[0] && j.candidates[0].finishReason);
       if (motivo && !['STOP', 'MAX_TOKENS', 'FINISH_REASON_UNSPECIFIED', 'BLOCK_REASON_UNSPECIFIED'].includes(motivo)) bloqueo = motivo;
       const partes = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
@@ -623,15 +629,36 @@ async function unaVez(body, { onTexto, senal, limite = LIMITE_MS } = {}) {
   }
 }
 
+/** Espera `ms`, o menos si te vas de la pantalla. */
+const pausa = (ms, senal) =>
+  new Promise((listo) => {
+    const fin = () => (clearTimeout(reloj), senal && senal.removeEventListener('abort', fin), listo());
+    const reloj = setTimeout(fin, ms);
+    if (senal) senal.aborted ? fin() : senal.addEventListener('abort', fin);
+  });
+
 /**
- * Hace la petición. Con 429 espera lo que indique Google (o 20 s) y reintenta UNA vez.
- * Cualquier otro fallo se devuelve enseguida con su causa (la pantalla ofrece «Reintentar»).
+ * Hace la petición y, como mucho, la repite UNA vez:
+ * - Con 429 espera lo que indique Google (o 10 s) y lo dice en pantalla.
+ * - Fase 8E: con Google saturado (5xx) espera 1,5 s callada: se sigue viendo «está escribiendo». Las dos veces juntas caben en el
+ *   límite de una. Falló 12 de 60 veces la noche del 23-dic-2026, y cada una pedía tocar «Reintentar».
+ * Cualquier otro fallo, y el segundo, se devuelven enseguida con su causa (la pantalla ofrece «Reintentar»).
  */
-export async function pedir(body, { onEspera, onTexto, senal, limite, sinReintento } = {}) {
+export async function pedir(body, { onEspera, onTexto, senal, limite = LIMITE_MS, sinReintento } = {}) {
+  const t0 = performance.now();
   try {
     return await unaVez(body, { onTexto, senal, limite });
   } catch (e) {
-    if (!(e instanceof ErrorGemini) || e.tipo !== 'limite' || sinReintento) throw e;
+    if (!(e instanceof ErrorGemini) || sinReintento) throw e;
+    if (e.repetible) {
+      const queda = limite - (performance.now() - t0) - ESPERA_SATURADO;
+      if (queda < MIN_REINTENTO) throw e;
+      await pausa(ESPERA_SATURADO, senal);
+      if (senal && senal.aborted) throw new ErrorGemini('cancelado', MENSAJES.cancelado);
+      diag.registrar('gemini: saturado, segundo y último intento');
+      return unaVez(body, { onTexto, senal, limite: queda });
+    }
+    if (e.tipo !== 'limite') throw e;
     const s = e.espera || ESPERA_429;
     // Si Google pide esperar mucho, no se deja a nadie mirando una cuenta atrás: error con «Reintentar».
     if (s > ESPERA_MAX_AUTO) throw e;
@@ -919,7 +946,7 @@ export function normalizarLectura(r, nivel) {
 export async function lectura(encargo, opc = {}) {
   if (modoDemo() || navigator.onLine === false) return null;
   try {
-    const { texto } = await pedir(cuerpoLectura(encargo), opc);
+    const { texto } = await pedir(cuerpoLectura(encargo), { ...opc, sinReintento: true }); // de fondo: si falla, sale una de la app
     return normalizarLectura(JSON.parse(texto), encargo.nivel);
   } catch (e) {
     diag.registrar('lectura: se usa una de la app', { error: e });
@@ -1003,7 +1030,7 @@ export async function fichasPalabras(lista, opc = {}) {
   if (modoDemo() || navigator.onLine === false || !lista.length) return null;
   const pedidas = lista.slice(0, MAX_FICHAS);
   try {
-    const { texto } = await pedir(cuerpoFichas(pedidas), opc);
+    const { texto } = await pedir(cuerpoFichas(pedidas), { ...opc, sinReintento: true }); // de fondo: una al día como mucho
     return normalizarFichas(JSON.parse(texto), pedidas);
   } catch (e) {
     diag.registrar('fichas de palabras: no salieron', { error: e });

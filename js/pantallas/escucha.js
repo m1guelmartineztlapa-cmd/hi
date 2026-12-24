@@ -186,6 +186,22 @@ const palabras = (glosario) =>
 const NUMEROS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
 /** «15 minutes» y «6:30» también valen. */
 const conLetras = (t) => t.replace(/:30\b/g, ' thirty').replace(/\d+/g, (n) => NUMEROS[n] || n);
+const deCorrido = (l) => l.map((t, i) => `${i ? (i === l.length - 1 ? ' y ' : ', ') : ''}«${t}»`).join('');
+/**
+ * Fase 8E: la frase con lo que se te escapó subrayado. Si una palabra sale dos veces y solo perdiste una, no se subraya ninguna
+ * (no se sabe cuál fue): la nota de abajo la nombra igual.
+ */
+function conEscapadas(frase, faltan) {
+  const limpia = (t) => t.replace(/^[^\w]+|[^\w]+$/g, '').toLowerCase();
+  const veces = (l, t) => l.filter((x) => limpia(x) === t).length;
+  const trozos = frase.split(/(\s+)/);
+  return trozos.map((t) => {
+    const w = limpia(t);
+    if (!w || !veces(faltan, w) || veces(faltan, w) !== veces(trozos, w)) return t;
+    const [, antes, palabra, despues] = /^([^\w]*)(.*?)([^\w]*)$/.exec(t);
+    return [antes, h('mark', { class: 'esc-escapada' }, palabra), despues];
+  }).flat().filter(Boolean);
+}
 function dictado(i) {
   if (i >= x.a.dictado.length) return final();
   const f = x.a.frases[x.a.dictado[i]];
@@ -203,11 +219,12 @@ function dictado(i) {
     campo.disabled = true;
     campo.blur();
     const r = comparar(conLetras(t), f.t);
-    x.dictado.push({ bien: r.bien, faltan: r.bien ? [] : noCaptadas(conLetras(t), f.t) });
+    const faltan = r.bien ? [] : noCaptadas(conLetras(t), f.t);
+    x.dictado.push({ bien: r.bien, faltan });
     cerebro.apuntarDictado(x.a.id, x.dictado);
     const dedazo = r.bien && r.dedazos[0] && r.dedazos[0][0] && r.dedazos[0];
     abajo.className = `sil-pie ${r.bien ? 'bien' : 'mal'}`;
-    abajo.replaceChildren(h('div', { class: 'sil-panel', 'aria-hidden': 'true' }), h('p', { class: 'sil-veredicto', id: 'sil-veredicto', role: 'status', dataset: { bien: String(r.bien) } }, r.bien ? 'Eso es' : 'Era esto'), h('p', { class: 'sil-completa', lang: 'en' }, f.t), dedazo ? h('p', { class: 'sil-nota' }, `Se escribe «${dedazo[1]}», no «${dedazo[0]}».`) : '', boton('esc-siguiente', 'Siguiente', () => (voz.callar(), dictado(i + 1))));
+    abajo.replaceChildren(h('div', { class: 'sil-panel', 'aria-hidden': 'true' }), h('p', { class: 'sil-veredicto', id: 'sil-veredicto', role: 'status', dataset: { bien: String(r.bien) } }, r.bien ? 'Eso es' : 'Era esto'), h('p', { class: 'sil-completa', lang: 'en' }, conEscapadas(f.t, faltan)), faltan.length ? h('p', { class: 'sil-nota', id: 'esc-escapo' }, `${faltan.length === 1 ? 'Se te escapó' : 'Se te escaparon'} ${deCorrido(faltan)}.`) : '', dedazo ? h('p', { class: 'sil-nota' }, `Se escribe «${dedazo[1]}», no «${dedazo[0]}».`) : '', boton('esc-siguiente', 'Siguiente', () => (voz.callar(), dictado(i + 1))));
     abajo.scrollIntoView({ block: 'end' });
   };
   pintar('dictado', h('p', { class: 'pr-cuenta', id: 'pr-cuenta' }, `Dictado · ${i + 1} de ${x.a.dictado.length}`),
