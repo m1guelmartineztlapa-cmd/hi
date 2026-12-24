@@ -159,13 +159,13 @@ function mejorExplicacion(a) {
   return { tipo: xs[0][0], ...xs[0][1] };
 }
 
-/** Puntos legibles en español para «Lo que Eva sabe de ti». Cada uno se puede borrar. */
 /** Fase 8C: lo que entiendes de oído en tus últimos 5 audios de «Escucha». null si aún no hay ninguno. */
 function oido() {
   const u = (db().escucha || []).slice(-5);
   return u.length ? { n: u.length, pct: Math.round(u.reduce((s, x) => s + x.aciertos, 0) / u.length), v: u.at(-1).velocidad } : null;
 }
 
+/** Puntos legibles en español para «Lo que Eva sabe de ti». Cada uno se puede borrar. */
 export function puntos() {
   const a = db().aprendizaje || aprendizajeVacio();
   const ocultos = new Set(a.ocultos || []);
