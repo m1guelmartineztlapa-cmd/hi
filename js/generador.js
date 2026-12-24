@@ -45,7 +45,8 @@ export function pedirTurno(quien, hoy = hoyLocal(), activo = ACTIVO) {
     // Con el generador encendido queda una para los otros dos, por turnos: hoy uno y mañana el otro. Si al que le toca
     // lleva días sin usarla, no se le guarda el sitio.
     const u = f.ultimo;
-    if (activo && (f.n - f.mias - (f.lecciones || 0) >= PARA_OTROS || (u && u.quien === quien && diasEntre(u.dia, hoy) <= 1))) return false;
+    const van = f.n - f.mias - (f.lecciones || 0);
+    if (van >= (activo ? PARA_OTROS : 3) || (activo && u && u.quien === quien && diasEntre(u.dia, hoy) <= 1)) return false;
     f.ultimo = { quien, dia: hoy };
   }
   f.n++;

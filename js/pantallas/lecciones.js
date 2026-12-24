@@ -30,9 +30,10 @@ export function lecciones() {
   const a = apertura();
   const sig = a.recomendada;
   const curso = enCurso();
-  // Fase 9A: la hecha para ti: la de hoy, la que dejaste a medias o, si ya no quedan fijas, la que esté lista.
+  // Fase 9A: la hecha para ti: la que dejaste a medias, la de hoy o, si la del foco ya está hecha, la que esté lista.
   const mias = listas(hoyLocal());
-  const mia = mias.find((l) => curso && l.id === curso.id) || estadoHoy().tuya || (!sig && mias[0]);
+  const dia = estadoHoy();
+  const mia = mias.find((l) => curso && l.id === curso.id) || dia.tuya || (!(sig && sig.id === dia.foco.id) && mias[0]);
   const paso = mia && curso && curso.id === mia.id && curso.paso;
   const vista = h(
     'section',

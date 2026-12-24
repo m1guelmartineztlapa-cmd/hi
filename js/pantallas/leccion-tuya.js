@@ -89,7 +89,7 @@ function entiende() {
   const { l, a, v } = y;
   const caja = h('div', { class: 'pr-caja' });
   const resp = () => avance().resp || [];
-  const arriba = () => (avance().leida ? dialogo() : reproductor(a, v, { texto: 'Puedes oírlo otra vez.', alFallar: (m) => aviso(m) }));
+  const arriba = () => (avance().leida ? h('details', { class: 'tarjeta' }, h('summary', {}, 'Ver el diálogo'), dialogo()) : reproductor(a, v, { texto: 'Puedes oírlo otra vez.', alFallar: (m) => aviso(m) }));
   cuerpo(caja);
   preguntar(
     caja,
