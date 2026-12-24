@@ -13,7 +13,7 @@ import { esperar } from './util.js';
 import { EMOCIONES } from './eva.js';
 import { tutora } from './tutoras.js';
 import { bloquePrompt, recordarFoco } from './aprendizaje.js';
-import { serio, AVISO, SALVO } from './serio.js';
+import { serio, AVISO, AVISO_PELIGRO, SALVO } from './serio.js';
 import { reconocibles } from './alumno.js';
 import { leccion } from './lecciones-datos.js';
 import * as frases from './frases.js';
@@ -324,7 +324,7 @@ export function cuerpoTurno(sesion, entrada, triste = momentoSerio(sesion, entra
       : [{ text: `The student typed: ${entrada.texto}` }];
   // Fase 2B: tocaste «Más español»: la tutora lo nota en este mismo turno (no gasta otra petición).
   const idioma = sesion.avisoIdioma ? [{ text: peldano.avisoMasEspanol(peldanoDe(sesion)) }] : [];
-  if (triste) partes.push(...idioma, { text: AVISO }); // fase 8B: ni reto, ni foco, ni frase del día
+  if (triste) partes.push(...idioma, { text: triste === 'peligro' ? AVISO + AVISO_PELIGRO : AVISO }); // fase 8B: ni reto, ni foco, ni frase del día
   else {
     const ensenar = frases.instruccion(sesion, frases.turnosAlumno(sesion) + 1);
     if (ensenar) partes.push({ text: `[TEACHING] ${ensenar}${SALVO}` });

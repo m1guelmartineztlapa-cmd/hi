@@ -24,9 +24,9 @@ const NO_CUENTA = [
   re('\\b(?:dying (?:to|for)|to die for)\\b'),
   re(`\\b${COSA}(?: \\w+){0,3} (?:die|died|dies|dead|dying)\\b`),
   re(`\\bdead ${COSA}\\b`),
-  re('\\bsick (?:of|and tired)\\b|\\bthat is (?:so )?sick\\b|\\bhomesick\\b'),
+  re('\\bsick (?:of(?! (?:the|his|her) (?:heart|lungs?|kidneys?)\\b)|and tired)\\b|\\bthat is (?:so )?sick\\b|\\bhomesick\\b'),
   re('\\b(?:almost|nearly|gave|give|gives)(?: \\w+){0,3} heart attack\\b'),
-  re('\\b(?:study|studies|studying|studied|learn|learning)(?: \\w+)? surgery\\b|\\bby accident\\b'),
+  re('\\b(?:study|studies|studying|studied|learn|learning)(?: \\w+)? surgery\\b|\\bstud(?:y|ies|ied|ying) (?:\\w+ ){1,2}(?:in|at) (?:the |a )?hospital\\b|\\bhospital because (?:my|her|his) \\w+ (?:was|is) born\\b|\\bhungry\\b[^.!?]*\\bwant to die\\b|\\bby accident\\b'),
   re('\\b(?:sign|zodiac|horoscope)\\b[^.!?]*\\bcancer\\b|\\bcancer\\b[^.!?]*\\b(?:sign|zodiac|horoscope)\\b'),
   re('\\b(?:work|works|worked|working|job|volunteer\\w*|intern\\w*|nurse|doctor|receptionist|born|next|close|near)(?: \\w+){0,2} (?:in|at|for|to) (?:the |a |an )?(?:\\w+ )?hospital\\b'),
   re('\\b(?:how|where)\\b[^.!?]*\\bhospital\\b'),
@@ -55,39 +55,49 @@ const INSULTO_ES = '(?:tont[oa]|estupid[oa]|brut[oa]|burr[oa]|inutil|mens[oa]|id
 const FATAL = '(?:terrible|bad|awful|horrible|trash|garbage|poor|ugly|worst|broken|ridiculous|embarrassing|disaster)';
 
 const SENALES = {
+  peligro: ['\\bkill myself\\b|\\bhurt myself on purpose\\b|\\b(?:want to|wanna) die\\b|\\bnot want to (?:live|be alive)\\b|\\b(?:matarme|suicidarme|quiero morir\\w*|no quiero (?:vivir|seguir viviendo))\\b'],
   muerte: [
     `\\b${ALGUIEN}(?: \\w+){0,4} (?:die|died|dies|dead|dying|passed away|pass away|killed)\\b`,
     '\\b(?:passed away|funeral|burial|suicide|kill (?:myself|himself|herself)|want to die|not want to live)\\b',
     `\\b(?:lost|lose|losing) (?:my|our|his|her) (?:\\w+ ){0,1}${QUIEN}\\b`,
+    `\\b(?:put|putting) (?:my|our) (?:\\w+ )?${QUIEN} (?:to sleep(?! (?:at|early|late|every|before|after|with)\\b)|down)\\b|\\bbur(?:y|ied) (?:my|our|him|her|the dog|the cat)\\b|\\bin a coma\\b|\\bmiss (?:my|our) (?:late |dead )?(?:grand ?\\w+|granny)\\b|\\b(?:he|she|they) (?:is|are) (?:not here any ?more|not with (?:us|me) any ?more|gone(?= *[.,!?;]| *$| (?:forever|now)\\b)|in heaven)\\b|\\b(?:say|said|saying) goodbye to (?:my|our) (?:dog|cat|pet|grand\\w+|old dog|old cat)\\b`,
+    '\\bl(?:ost|ose|osing) (?:the|her|my|our|a) baby\\b',
     '\\b(?:murio|murieron|fallecio|fallecieron|ha muerto|esta muert[oa]|funeral|velorio|entierro|suicid\\w+|matarme|quiero morir\\w*|no quiero vivir)\\b',
     `\\bperdi a (?:mi|mis|una?) (?:\\w+ ){0,1}${QUIEN_ES}\\b`,
   ],
   enfermedad: [
-    `\\b(?:${ALGUIEN}|i|we)(?: \\w+){0,3} (?:am|is|are|was|were|be|been|got|gets|get|feels?|felt|feeling|became) ${MUCHO}{0,2}(?:sick|ill|hospitalized|in pain)\\b`,
+    `\\b(?:${ALGUIEN}|i|we)(?: \\w+){0,3} (?:am|is|are|was|were|be|been|got|gets|get|feels?|felt|feeling|became) ${MUCHO}{0,2}(?:sick|ill|hospitalized|in pain)\\b(?! at\\b)`,
     `\\b(?:${ALGUIEN}|i|we)(?: \\w+){0,4} (?:in|to|at) (?:the |a |an )?(?:hospital|emergency room|er|icu|intensive care)\\b`,
     '\\b(?:cancer|tumou?r|leukemia|chemo\\w*|diabetes|alzheimer\\w*|dementia|pneumonia|depression|anxiety|panic attacks?|heart attack|surgery|overdose)\\b',
-    '\\b(?:have|has|had|got|with|needs?|needed) (?:a |an |the )?(?:\\w+ )?(?:covid|fever|stroke|seizure|operation|accident|miscarriage)\\b|\\bcar (?:accident|crash)\\b',
-    '\\b(?:hospitaliz\\w+|internad[oa]|internaron|tumor|quimio\\w*|operaron|cirugia|depresion|ansiedad|accidente|infarto)\\b',
+    '\\b(?:have|has|had|got|with|needs?|needed) (?:a |an |the )?(?:\\w+ )?(?:covid|fever|stroke|seizure|operation|accident|miscarriage)\\b|\\bcar (?:accident|crash)\\b|\\bhit by (?:a|the) (?:car|truck|bus|motorcycle|train)\\b',
+    `\\b(?:my|our) (?:\\w+ ){0,1}${QUIEN}(?: \\w+){0,2} (?:is|are|was|were) (?:(?:very|really|so) bad(?= *[.,!?;]| *$| (?:now|today|since|because|and)\\b)|(?:very |really |so )?(?:dying|grave|weak)\\b)`,
+    '\\bproblems? (?:in|with) (?:the |his |her |my |a )?(?:heart|lungs?|kidneys?|brain|liver|health)\\b|\\b(?:broke|broken|fractured) (?:my|his|her) (?:\\w+ )?(?:leg|arm|foot|hand|back|ankle|wrist|hip|knee|nose)\\b',
+    '\\b(?:robbed|mugged|assaulted|kidnapped|asaltaron|secuestraron)\\b',
+    '\\b(?:esta|estan|sigue|se puso) (?:muy |bien )?(?:grave|delicad[oa]|desahuciad[oa])\\b|\\bmi (?:\\w+ ){1,2}(?:esta|sigue) muy mal(?:it[oa])?\\b',
+    '\\b(?:hospitaliz\\w+|internad[oa]|internaron|terapia intensiva|cuidados intensivos|en coma|tumor|quimio\\w*|operaron|cirugia|depresion|ansiedad|accidente|infarto)\\b',
     `\\b(?:esta|estan|estoy|estaba|estuvo|estuve|sigue|se puso|me puse) ${NO}{0,2}enferm[oa]s?\\b`,
     '\\b(?:esta|estan|estoy|estuvo|estuve|sigue|llevaron|llevamos|lleve|fui|fuimos)(?: \\w+){0,3} (?:en|al) (?:el )?hospital\\b',
   ],
   ruptura: [
-    '\\b(?:broke up|break up|breaking up|broken up|broke my heart|broken heart|divorce|divorced|divorcing|cheated on me|cheat on me|not together any ?more)\\b',
+    '\\b(?:broke up|break up|breaking up|broken up|broke my heart|broken heart|divorce|divorced|divorcing|cheat(?:ed|s)?(?: on)? me|(?:finished|ended|finish|end) with me|not together any ?more|heart is broken|single again|(?:does|do) not (?:love me|want to see me)|my (?:relationship|marriage) (?:is )?(?:over|finished|ended))\\b|\\b(?:girlfriend|boyfriend|wife|husband|he|she)(?: \\w+){0,2} (?:it is|we are) (?:over|done|finished)\\b|\\b(?:novi[oa]|espos[oa]|pareja) y yo (?:cortamos|terminamos|nos separamos)\\b',
     `\\b(?:${QUIEN}|he|she)(?: \\w+){0,3} (?:left|leave|leaves|dumped|dump) me(?= *[.,!?;]| *$| (?:yesterday|last|this|for|because|and|but|today|after|two|a (?:week|month|year)))`,
+    '\\b(?:finish|finished|ended|end|ending|broke) (?:it |things |my relationship )?with (?:my (?:girlfriend|boyfriend|wife|husband|partner|fiancee?|ex)|him|her)\\b(?= *[.,!?;]| *$| (?:yesterday|last|this|because|and|but|today|after|two|a (?:week|month|year)))',
     '\\b(?:termino|corto|rompio) conmigo\\b|\\brompimos\\b|\\bterminamos la relacion\\b|\\btermine con mi (?:novi[oa]|espos[oa]|pareja)\\b|\\bme rompi\\w* el corazon\\b|\\bdivorci\\w+\\b',
     `\\bmi ${PAREJA_ES}(?: \\w+){0,2} me (?:dejo|corto|termino|engano|boto)\\b(?! (?:una?|unos|unas|las?|los|su|plantad[oa]|en)\\b)|\\bme (?:dejo|corto|termino|engano|boto) mi ${PAREJA_ES}\\b`,
   ],
   despido: [
-    `\\b(?:got|was|were|been|am|is|get|be) (?:just )?(?:fired|laid off)\\b(?! up)|\\bfired (?:me|him|her|us|my ${QUIEN})\\b`,
-    '\\bl(?:ost|ose|osing) (?:my|his|her|their|the) jobs?\\b|\\b(?:am|is) (?:\\w+ )?(?:unemployed|jobless)\\b',
-    '\\bme (?:despidieron|corrieron del? (?:trabajo|empleo)|quede sin (?:trabajo|empleo))\\b|\\bdespidieron a mi\\b|\\bperdi (?:mi|el) (?:trabajo|empleo|chamba)\\b',
+    `\\b(?:got|was|were|been|am|is|get|be) (?:just )?(?:fired|laid off)\\b(?! up)|\\bfired (?:me|him|her|us|half|everybody|everyone|many|my ${QUIEN})\\b`,
+    '\\bl(?:ost|ose|osing) (?:my|his|her|their|the) (?:jobs?|work)\\b|\\b(?:am|is) (?:\\w+ )?(?:unemployed|jobless)\\b|\\b(?:have no|do not have|without|no have) (?:a |any )?(?:job|work)(?= *[.,!?;]| *$| (?:now|anymore|and|because|since)\\b)|\\blost everything\\b|\\bjob\\b.*\\blost mine\\b|\\bmy (?:company|job|work|store|factory) (?:closed|is closing|shut down)\\b(?! (?:at|early|late|for|on)\\b)',
+    '\\bme (?:despidieron|corrieron del? (?:trabajo|empleo)|quede sin (?:trabajo|empleo))\\b|\\b(?:nos|lo|la|los|las) (?:despidieron|corrieron)\\b|\\bdespidieron a mi\\b|\\bperdi (?:mi|el) (?:trabajo|empleo|chamba)\\b',
   ],
   desanimo: [
-    `\\b(?:am|is|are|was|were|feels?|feeling|felt|been|got|get|so|very|really|too) ${MUCHO}{0,2}(?:sad|depressed|hopeless|lonely|devastated|miserable|heartbroken|desperate|worried)\\b`,
+    `\\b(?:am|is|are|was|were|feels?|feeling|felt|been|got|get|so|very|really|too) ${MUCHO}{0,2}(?:sad|depress|depressed|hopeless|lonely|devastated|miserable|heartbroken|desperate|worried)\\b`,
     `\\b(?:feels?|feeling|felt) ${MUCHO}{0,2}(?:bad|terrible|awful|horrible|down|alone|lost|empty)\\b`,
-    '\\b(?:sad|terrible) news\\b|\\b(?:terrible|horrible|awful) day\\b|\\b(?:very|really|so) bad day\\b|\\bworst day\\b',
+    '\\b(?:sad|terrible|bad|horrible) news\\b(?! is that\\b)|\\bmalas noticias\\b|\\b(?:terrible|horrible|awful) (?:day|week|month|year)\\b|\\b(?:day|week|month|year) (?:was|is|has been) (?:\\w+ )?(?:horrible|terrible|awful)\\b|\\b(?:very|really|so) bad day\\b|\\bworst day\\b',
     '\\bi (?:\\w+ ){0,2}(?:cried|cry|crying)\\b(?!.*\\b(?:laugh\\w*|happy|happiness|joy|onions?)\\b)',
-    '\\b(?:want to|feel like) giv(?:e|ing) up\\b|\\bnobody (?:loves?|likes?|wants?|cares? about|understands?) me\\b|\\bnadie me (?:quiere|entiende|habla)\\b',
+    '\\bnothing (?:is )?(?:go|goes|going|works?|working|went) (?:well|right|ok|out)?\\b(?: for me| in my life)?|\\beverything (?:is|goes|was) (?:\\w+ )?(?:bad|wrong|terrible|horrible)\\b|\\b(?:have no|do not have(?: any)?) friends\\b|\\b(?:hard|difficult|bad|dark|terrible) (?:time|moment|days|situation|period)s?\\b(?= *[.,!?;]| *$| (?:in|for|with|now|at|because|since) )|\\bwant to (?:cry|disappear)\\b',
+    '\\b(?:mal momento|momento (?:muy )?dificil|mala racha|todo me sale mal|nada me sale bien)\\b',
+    '\\b(?:want to|feel like) giv(?:e|ing) up\\b|\\bnobody (?:loves?|likes?|wants?|cares? about|understands?|listens? to|calls?|helps?) me\\b|\\btired of (?:life|living|everything)\\b|\\bnadie me (?:quiere|entiende|habla)\\b',
     '\\bmy (?:\\w+ )?(?:dog|cat|puppy|kitten|pet) (?:is (?:lost|missing)|ran away|run away|disappeared)\\b',
     '\\bi (?:will|am going to|am gonna|would) (?:probably )?fail\\b|\\bi will never (?:learn|speak|be good|be able|improve|understand)\\b|\\bi can not learn\\b',
     `\\b(?:estoy|estaba|me siento|me senti|ando|muy|tan|super) ${NO}{0,2}(?:triste|deprimid[oa]|desanimad[oa]|desesperad[oa]|preocupad[oa]|devastad[oa])\\b`,
@@ -97,10 +107,12 @@ const SENALES = {
   ],
   insultarse: [
     `\\bi (?:am|feel|look|sound|was|felt) ${MUCHO}{0,3}${INSULTO}\\b`,
+    '\\btoo (?:old|dumb|stupid|slow)(?: and too \\w+)? (?:to|for) (?:learn|speak|this|understand|english|study)\\b',
     '\\bi (?:am|feel) (?:so |very |really |too )?(?:bad|terrible|awful|horrible|no good|not good) (?:at|in|with|for) (?:this|english|languages?|speaking|grammar|pronunciation|learning|everything)\\b',
     `\\bmy (?:english|accent|pronunciation|grammar|level|memory|brain)(?: \\w+)? (?:is|sounds|was) ${MUCHO}{0,2}${FATAL}\\b`,
     '\\bi am not (?:\\w+ )?(?:smart|intelligent|capable)\\b|\\blaugh\\w* at (?:me|my (?:accent|english|pronunciation))\\b',
-    '\\bi hate (?:myself|my (?:english|accent|voice|life))\\b|\\b(?:ashamed|embarrassed) (?:of|by|about) (?:myself|my (?:english|accent|pronunciation))\\b',
+    '\\bi am the worst (?:in|of) (?:my|the) (?:class|group|school|team)\\b|\\bi am (?:the|a) (?:worst|bad|terrible|horrible) (?:student|person|friend|son|daughter|mother|father|learner|speaker)\\b|\\bsoy (?:el|la) peor\\b|\\bsoy un desastre\\b|\\bi speak (?:\\w+ ){0,2}(?:horrible|terrible|like a baby)\\b',
+    '\\bi hate (?:myself|my (?:english|accent|voice|life))\\b|\\b(?:ashamed|embarrassed) (?:(?:of|by|about) (?:myself|my (?:english|accent|pronunciation))|when i (?:speak|talk)|to (?:speak|talk))\\b',
     `\\b(?:soy|me siento|que) ${NO}{0,3}${INSULTO_ES}\\b(?= (?:soy|me siento)| *[.,!?;]| *$| (?:para|en|con|porque|cuando|y|hablando))`,
     '\\bno sirvo para\\b|\\bsoy (?:muy |tan |bien )?(?:mal[oa]|pesim[oa]) (?:para|en|con) (?:esto|el ingles|ingles|los idiomas|todo)\\b|\\b(?:me odio|odio mi (?:ingles|voz|acento|vida))\\b',
     '\\bmi (?:ingles|acento|pronunciacion|nivel) (?:es|esta|suena) (?:\\w+ ){0,2}(?:mal[oa]|horrible|pesim[oa]|terrible|basura|asco)\\b',
@@ -143,6 +155,9 @@ export function serio(texto, { sin = [] } = {}) {
 /** Aviso que acompaña a tu mensaje en un turno serio (en vez de los de reto, foco y frase del día). */
 export const AVISO =
   '[SERIOUS] The student has just told you something sad or worrying, or was hard on themselves (in this message or the one before). "reto": null, "broma": null, "frase_nueva": null. "respuesta_en" (and "siguiente" if you correct a mistake): ONE warm, simple sentence, then ONE gentle question about exactly that. No joke, no dare, no story about yourself, no new topic, no language practice. If they put themselves down, disagree kindly and name something they just did well.';
+
+/** Si habla de hacerse daño, el «una frase y una pregunta» de arriba no puede dejar fuera lo importante. */
+export const AVISO_PELIGRO = ' EXCEPTION: they may be thinking about hurting themselves. Skip any correction ("correccion": null) and also tell them, simply and kindly, to talk today with someone they trust or a crisis line or emergency number in their country; say it in "respuesta_es" too.';
 
 /** Lo que se añade a los demás avisos: si la app no pudo saberlo antes (audio) o no lo reconoció, lo decide la tutora. */
 export const SALVO = ' (IGNORE this note if the student has just said something sad or worrying, or was hard on themselves: then "reto" and "broma" are null and you only ask about that.)';
