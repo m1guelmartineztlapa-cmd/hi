@@ -6,7 +6,7 @@ import { h, aviso } from '../util.js';
 import { db, guardar, guardarSesion, actualizarSesion, registrarPronunciacion, registrarVocabulario } from '../store.js';
 import * as gemini from '../gemini.js';
 import { peligro } from '../serio.js';
-import { tarjetaAyuda } from '../ayuda.js';
+import { ponerAyuda, mensajeAyuda } from '../ayuda.js';
 import * as micro from '../microfono.js';
 import { segundosContados } from '../practica.js';
 import * as voz from '../voz.js';
@@ -189,10 +189,18 @@ function mostrarResultado(fin) {
       h('p', {}, yo.texto ? `«${yo.texto}»` : '(no entendió palabras: se manda tu audio)'),
       botonEscucharme(yo.audio)
     ),
-    ...(peligro(yo.texto) ? [tarjetaAyuda()] : []), // fase 8D
     ui.mejora
   );
-  pedirMejora();
+  if (peligro(yo.texto)) ayudar();
+  else pedirMejora();
+}
+
+/** Fase 8D: lo que dijiste suena a que piensas en hacerte daño. Ni medidas, ni versión mejorada, ni «Dila tú»: primero, dónde pedir ayuda. */
+function ayudar() {
+  ui.mejora = mensajeAyuda();
+  ui.cuerpo.replaceChildren(ui.cuerpo.firstChild, ui.mejora, ui.cuerpo.querySelector('#dijiste-reto'));
+  ponerAyuda(ui.cuerpo, ui.mejora);
+  scrollTo(0, 0);
 }
 
 async function pedirMejora() {
@@ -207,12 +215,14 @@ async function pedirMejora() {
   } catch (e) {
     if (!yo.viva || (e && e.tipo === 'cancelado')) return;
     diag.registrar('reto: falló la versión mejorada', { error: e });
+    if (e && e.tipo === 'bloqueada') return ayudar(); // Google suele cortar justo estos mensajes
     ui.mejora.replaceChildren(h('p', {}, (e && e.message) || 'No se pudo pedir la versión mejorada.'), h('button', { type: 'button', class: 'btn btn-principal', id: 'reintentar-reto', onclick: () => (ui.mejora.replaceChildren(h('p', { class: 'suave' }, 'Preparando tu versión mejorada…')), pedirMejora()) }, 'Reintentar'));
     return;
   } finally {
     yo.ctrl = null;
   }
   if (!yo.viva) return;
+  if (m.peligro) return ayudar();
   yo.mejora = m;
   registrarVocabulario(m.vocabulario);
   voz.preparar(m.version_mejorada);

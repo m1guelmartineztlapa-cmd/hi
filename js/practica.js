@@ -25,6 +25,8 @@ export const registrarOcupado = (fn) => (ocupadoExtra = fn);
 export const registrarCelebracion = (fn) => (alCelebrar = fn);
 let aMedias = () => false; // hay algo a medio contestar: la celebración espera, pero el tiempo sin tocar nada sigue sin contar
 export const registrarAMedias = (fn) => (aMedias = fn);
+let sinFiesta = false; // fase 8D: en esta práctica hubo un momento serio: la meta cuenta igual, pero sin confeti (taparía el botón de llamar)
+export const quitarFiesta = () => (sinFiesta = true);
 export const enPractica = () => (practica ? practica.tipo : null);
 
 /** Registro del día (lo crea con la meta actual si no existe). */
@@ -108,13 +110,14 @@ function lanzarCelebracion() {
   libresSeguidos = 0;
   dia.celebrado = true;
   guardar();
-  if (alCelebrar) alCelebrar();
+  if (alCelebrar && !sinFiesta) alCelebrar();
 }
 
 /** Arranca el contador al entrar en una práctica (charla, reto o repaso). */
 export function empezar(tipo) {
   if (practica && practica.tipo === tipo) return;
   parar();
+  sinFiesta = false;
   const ahora = Date.now();
   practica = { tipo, ultimaActividad: ahora, ultimoTick: ahora, sinGuardar: 0, resto: 0, reloj: setInterval(tick, TICK_MS) };
   diaDe();

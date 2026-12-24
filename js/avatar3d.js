@@ -69,6 +69,8 @@ export function motivoImagenFija(tamano) {
 // y «oreja» es cuánto gira cada una [izquierda, derecha]: negativo = atenta, positivo = caída.
 const CARA_ZURI = {
   neutral: { boca: { media: 1 }, parp: [0.05, 0.13], oreja: [0, 0] },
+  // Fase 8D: para un momento grave. De las bocas cerradas que hay dibujadas, la que menos sonríe; una seria de verdad pediría dibujarla.
+  seria: { boca: { duda: 1 }, parp: [0.11, 0.11], oreja: [0.06, 0.06] },
   feliz: { boca: { sonrisa: 1 }, parp: [0.08, 0.11], oreja: [-0.05, -0.05] },
   risa: { boca: { risa: 1 }, ojos: 'feliz', parp: [0.3, 0.3], oreja: [0.1, 0.1] },
   sorprendida: { boca: { o: 1 }, parp: [0, 0], oreja: [-0.12, -0.12] },

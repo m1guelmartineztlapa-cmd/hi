@@ -158,6 +158,7 @@ export class AvatarCapas extends Avatar3D {
     const oj = this._ojeada, ch = this._chispa, tic = this._tic;
     if (quieta && this._emocion !== 'duda' && t > oj.prox) (oj.hasta = t + 1.1), (oj.cual = Math.random() < 0.6 ? 1 : 0), (oj.prox = t + 6 + Math.random() * 7);
     if (quieta && t < oj.hasta) (mira = oj.cual ? [0, 1] : [1, 0]), (esp = '');
+    if (this._emocion === 'seria') (ch.prox = Math.max(ch.prox, t + 3)), (ch.hasta = 0); // ni cejas ni boca pícara
     if ((habla || quieta) && t > ch.prox) (ch.hasta = t + (habla ? 0.8 : 1.6)), (ch.prox = t + (habla ? 3 : 8) + Math.random() * 5);
     if ((habla || (quieta && this._emocion === 'neutral')) && t < ch.hasta && t > oj.hasta) (esp = esp || 'ceja'), !habla && (boca = { picara: 1 });
     if (t > tic.prox) (tic.hasta = t + 0.34), (tic.oreja = Math.random() < 0.5 ? 0 : 1), (tic.prox = t + 3.5 + Math.random() * 5);

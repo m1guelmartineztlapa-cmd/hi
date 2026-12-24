@@ -6,6 +6,7 @@ import { sumarDias } from './frases.js';
 import { avancesEntre, prioridad, foco } from './alumno.js';
 import { pruebas, nivelActual, comprobado } from './nivel.js';
 import { textoFormas } from './formas.js';
+import { oido } from './aprendizaje.js';
 
 /** Horas de estudio orientativas hasta TERMINAR cada nivel, contando desde cero. */
 export const HORAS = { A1: 100, A2: 200, B1: 400, B2: 600 };
@@ -60,6 +61,7 @@ export function resumenSemana(hoy = hoyLocal()) {
     minutos: total(dias),
     antes: total(dias.map((f) => sumarDias(f, -7))),
     avances: avancesEntre(desde, dias[6]),
+    oido: oido((db().escucha || []).filter((x) => x.fecha >= desde && x.fecha <= dias[6])), // null si no oíste ningún audio
     cuesta: prioridad(hoy).filter((x) => x.estado === 'cuesta').slice(0, 3),
     forma: textoFormas(),
     foco: foco(hoy),

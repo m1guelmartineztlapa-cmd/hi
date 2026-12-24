@@ -6,7 +6,7 @@ import { guardarSesion, actualizarSesion, registrarVocabulario } from '../store.
 import { segundosContados } from '../practica.js';
 import * as cerebro from '../escucha.js';
 import { N_AUDIOS } from '../rutina.js';
-import { comparar, lecturaLocal, cargarLecturas, apuntarLectura } from '../silencio.js';
+import { comparar, noCaptadas, lecturaLocal, cargarLecturas, apuntarLectura } from '../silencio.js';
 import { preguntar } from '../preguntas.js';
 import * as voz from '../voz.js';
 import { segmentos, fechaLarga } from '../componentes.js';
@@ -203,7 +203,8 @@ function dictado(i) {
     campo.disabled = true;
     campo.blur();
     const r = comparar(conLetras(t), f.t);
-    x.dictado.push(r.bien);
+    x.dictado.push({ bien: r.bien, faltan: r.bien ? [] : noCaptadas(conLetras(t), f.t) });
+    cerebro.apuntarDictado(x.a.id, x.dictado);
     const dedazo = r.bien && r.dedazos[0] && r.dedazos[0][0] && r.dedazos[0];
     abajo.className = `sil-pie ${r.bien ? 'bien' : 'mal'}`;
     abajo.replaceChildren(h('div', { class: 'sil-panel', 'aria-hidden': 'true' }), h('p', { class: 'sil-veredicto', id: 'sil-veredicto', role: 'status', dataset: { bien: String(r.bien) } }, r.bien ? 'Eso es' : 'Era esto'), h('p', { class: 'sil-completa', lang: 'en' }, f.t), dedazo ? h('p', { class: 'sil-nota' }, `Se escribe «${dedazo[1]}», no «${dedazo[0]}».`) : '', boton('esc-siguiente', 'Siguiente', () => (voz.callar(), dictado(i + 1))));
@@ -226,7 +227,7 @@ function final() {
   pintar('final',
     h('h1', { class: 'titulo-grande' }, 'Listo'),
     comenta(n === x.resp.length ? 'Todo. Con ese oído te enteras hasta de lo que planea el otro equipo.' : n * 2 >= x.resp.length ? 'Casi todo. Lo que se escapó ya tiene su porqué, así que una menos.' : 'Ese audio me ganó a mí antes del café. En el próximo, la revancha.', { emocion: n * 2 >= x.resp.length ? 'feliz' : 'neutral' }),
-    h('div', { class: 'ficha sil-numeros', id: 'esc-final' }, dato(`${n}/${x.resp.length}`, 'preguntas'), dato(String(x.sonadas), x.sonadas === 1 ? 'escucha' : 'escuchas'), dato(`${x.dictado.filter(Boolean).length}/${x.dictado.length}`, 'dictado')),
+    h('div', { class: 'ficha sil-numeros', id: 'esc-final' }, dato(`${n}/${x.resp.length}`, 'preguntas'), dato(String(x.sonadas), x.sonadas === 1 ? 'escucha' : 'escuchas'), dato(`${x.dictado.filter((d) => d.bien).length}/${x.dictado.length}`, 'dictado')),
     v !== x.v && h('p', { class: 'suave', id: 'esc-cambio' }, v > x.v ? `El próximo irá un poco más rápido (${coma(v)}).` : `El próximo irá un poco más despacio (${coma(v)}).`),
     pie(boton('esc-terminar', 'Terminar', () => ir('#/inicio')), otro && boton('esc-otro', 'Otro audio', () => ir('#/escucha'), 'texto')));
 }

@@ -159,11 +159,18 @@ function mejorExplicacion(a) {
   return { tipo: xs[0][0], ...xs[0][1] };
 }
 
-/** Fase 8C: lo que entiendes de oído en tus últimos 5 audios de «Escucha». null si aún no hay ninguno. */
-function oido() {
-  const u = (db().escucha || []).slice(-5);
-  return u.length ? { n: u.length, pct: Math.round(u.reduce((s, x) => s + x.aciertos, 0) / u.length), v: u.at(-1).velocidad } : null;
+/**
+ * Fase 8C: lo que entiendes de oído, por defecto en tus últimos 5 audios de «Escucha». null si no hay ninguno.
+ * Fase 8D: también el dictado (los audios de antes no lo guardaban): { bien, total } y las últimas palabras que no captaste.
+ */
+export function oido(u = (db().escucha || []).slice(-5)) {
+  if (!u.length) return null;
+  const d = u.map((x) => x.dictado).filter((x) => x && x.total);
+  const suma = (k) => d.reduce((s, x) => s + x[k], 0);
+  return { n: u.length, pct: Math.round(u.reduce((s, x) => s + x.aciertos, 0) / u.length), v: u.at(-1).velocidad, dictado: d.length ? { bien: suma('bien'), total: suma('total') } : null, palabras: [...new Set(d.flatMap((x) => x.palabras || []).reverse())].slice(0, 4) };
 }
+/** «En el dictado escribiste bien 3 de 4 frases. Se te escaparon: early, customers.» o nada. */
+export const textoDictado = (o) => (o.dictado ? `En el dictado escribiste bien ${o.dictado.bien} de ${o.dictado.total} ${o.dictado.total === 1 ? 'frase' : 'frases'}.${o.palabras.length ? ` Se te ${o.palabras.length === 1 ? 'escapó' : 'escaparon'}: ${o.palabras.join(', ')}.` : ''}` : '');
 
 /** Puntos legibles en español para «Lo que Eva sabe de ti». Cada uno se puede borrar. */
 export function puntos() {
@@ -202,7 +209,7 @@ export function puntos() {
       texto: `Hablas a unas ${fl.ppm} palabras/min${fl.tendencia === 'sube' ? ' (vas más rápido ↗)' : fl.tendencia === 'baja' ? ' (más despacio que antes)' : ''}${fl.largas ? `; en ${fl.largas} de tus últimas ${fl.n} sesiones hubo pausas de 3 s o más, así que tu tutora te hace preguntas más concretas y te da un inicio de frase` : ''}.`,
     });
   const o = oido();
-  if (o) p.push({ clave: 'escucha', texto: `De oído entiendes el ${o.pct} % (${o.n === 1 ? 'tu primer audio' : `tus últimos ${o.n} audios`}), a velocidad ${String(o.v).replace('.', ',')}.` });
+  if (o) p.push({ clave: 'escucha', texto: `De oído entiendes el ${o.pct} % (${o.n === 1 ? 'tu primer audio' : `tus últimos ${o.n} audios`}), a velocidad ${String(o.v).replace('.', ',')}. ${textoDictado(o)}`.trim() });
   if (a.horario) p.push({ clave: 'horario', texto: `Sueles practicar en ${a.horario.franja}, unos ${a.horario.minutos} min.` });
   return p.filter((x) => !ocultos.has(x.clave));
 }
@@ -287,6 +294,7 @@ export function bloquePrompt({ conFoco = true } = {}) {
   }
   const o = oido();
   if (o && ver('escucha')) l.push(`- Listening: understands about ${o.pct}% of short recordings at ${o.v}x speed.${o.pct < 60 ? ' Use short sentences and repeat the key word.' : ''}`);
+  if (o && o.palabras.length && ver('escucha')) l.push(`- Words they did not catch in a dictation: ${o.palabras.slice(0, 2).join(', ')}. SAY one of them when it fits, in a short clear sentence, so they hear it again (do not mention it).`);
   if (a.vocab && a.vocab.pendiente.length && ver('vocab-pendiente')) l.push(`- Recycle these saved words they have not used yet: ${a.vocab.pendiente.slice(-6).join(', ')}.`);
   if (a.temas && a.temas.length && ver('temas')) l.push(`- Topics that engage them (they talk more): ${a.temas.map((t) => t.tema).join(', ')}.`);
   if (a.vocab && a.vocab.bien.length && ver('vocab-bien')) l.push(`- Words they already use well (no need to teach): ${a.vocab.bien.slice(-6).join(', ')}.`);

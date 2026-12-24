@@ -54,6 +54,17 @@ export function apuntar({ id, aciertos, repeticiones, velocidad: v }, hoy = hoyL
   guardar();
 }
 
+// Palabras que se pierden al oír pero que no ayuda señalar: las dice cualquier frase.
+const RELLENO = new Set('a an the i you he she it we they me him her us them my your his its our their this that these those there here to of in on at by for with from up out into and or but so if than then as is am are was were be been do does did have has had will would can could just also very not no yes oh well'.split(' '));
+/** Fase 8D: cómo fue el dictado del audio que acabas de oír. frases: [{ bien, faltan: [palabras] }]. Se guarda en cada frase, por si sales antes. */
+export function apuntarDictado(id, frases) {
+  const u = (db().escucha || []).at(-1);
+  if (!u || u.id !== id) return;
+  const palabras = [...new Set(frases.flatMap((f) => f.faltan))].filter((w) => !RELLENO.has(w.toLowerCase().replace(/'(?:s|m|re|ve|ll|d)$/, '')));
+  u.dictado = { bien: frases.filter((f) => f.bien).length, total: frases.length, palabras };
+  guardar();
+}
+
 // ---------- Voces ----------
 const MUJER = [/\b(ava|zoe|samantha|allison|susan|joelle|noelle|nicky)\b/i, /\b(jenny|aria|michelle|zira)\b/i, /\b(karen|serena|kate|martha|moira|tessa|hazel)\b/i, /female/i];
 const HOMBRE = [/\b(nathan|evan|tom|aaron)\b/i, /\b(andrew|brian|guy|christopher|eric|david|mark)\b/i, /\b(daniel|arthur|oliver|gordon|george|rishi)\b/i, /\bmale\b/i];

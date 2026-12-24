@@ -20,6 +20,8 @@ import { tutora } from '../tutoras.js';
 import * as gemini from '../gemini.js';
 import * as micro from '../microfono.js';
 import * as diag from '../diag.js';
+import { peligro } from '../serio.js';
+import { tarjetaAyuda, ponerAyuda } from '../ayuda.js';
 import { icono } from '../iconos.js';
 import { ir } from '../app.js';
 
@@ -214,12 +216,13 @@ function grabar(c, i, ui) {
       guardar();
       ui.cuenta.hidden = true;
       ui.oido.textContent = fin.texto ? `Entendí: «${fin.texto}»` : 'Guardé tu audio.';
-      const corta = fin.res.segundos < 10;
+      const grave = peligro(fin.texto); // fase 8D: el examen puede esperar
       ui.pie.replaceChildren(
-        corta ? h('p', { class: 'pr-corta suave', id: 'pr-corta' }, 'Fue muy corta. Con 15 segundos o más puedes demostrar más.') : '',
+        fin.res.segundos < 10 && !grave ? h('p', { class: 'pr-corta suave', id: 'pr-corta' }, 'Fue muy corta. Con 15 segundos o más puedes demostrar más.') : '',
         boton('siguiente-hablado', i === 2 ? 'Terminar el examen' : 'Siguiente', () => hablado(c, [0, 1, 2].find((k) => k > i && !lista(c, k)) ?? [0, 1, 2].find((k) => !lista(c, k)))),
-        veces[i] < 2 ? boton('repetir-hablado', 'Decirla otra vez', () => ((c.dicho[i] = null), (yo.audios[i] = null), hablado(c, i)), 'texto') : ''
+        veces[i] < 2 && !grave ? boton('repetir-hablado', 'Decirla otra vez', () => ((c.dicho[i] = null), (yo.audios[i] = null), hablado(c, i)), 'texto') : ''
       );
+      if (grave) ponerAyuda(yo.caja, ui.oido);
     },
   });
 }
@@ -235,7 +238,9 @@ async function corregir(c) {
     if (!yo.viva || (e && e.tipo === 'cancelado')) return;
     diag.registrar('examen: no se pudo corregir lo hablado', { error: e });
     const conTexto = c.dicho.every((d) => d && d.texto);
-    return pintar('sin-corregir', h('h1', { class: 'titulo-grande' }, 'Falta corregirlo'), h('p', { class: 'pr-lema', id: 'sin-corregir' }, `${(e && e.message) || 'No hubo respuesta.'} ${conTexto ? `Lo que dijiste está guardado: puedes pedir la corrección hasta el ${dia(estadoExamen().vence)}.` : 'Si sales ahora, tendrás que repetir la parte hablada.'}`), h('div', { class: 'pr-pie' }, boton('reintentar-examen', 'Corregir ahora', () => corregir(c)), boton('examen-volver', 'Más tarde', () => ir('#/progreso'), 'texto')));
+    pintar('sin-corregir', h('h1', { class: 'titulo-grande' }, 'Falta corregirlo'), h('p', { class: 'pr-lema', id: 'sin-corregir' }, `${(e && e.message) || 'No hubo respuesta.'} ${conTexto ? `Lo que dijiste está guardado: puedes pedir la corrección hasta el ${dia(estadoExamen().vence)}.` : 'Si sales ahora, tendrás que repetir la parte hablada.'}`), h('div', { class: 'pr-pie' }, boton('reintentar-examen', 'Corregir ahora', () => corregir(c)), boton('examen-volver', 'Más tarde', () => ir('#/progreso'), 'texto')));
+    if ((e && e.tipo === 'bloqueada') || c.dicho.some((d) => d && peligro(d.texto))) ponerAyuda(yo.caja);
+    return;
   } finally {
     yo.ctrl = null;
   }
@@ -259,6 +264,7 @@ function resultado(r) {
     av.emocion('celebrando');
   }
   pintar('final',
+    r.hablado_detalle.some((y) => y.peligro) && tarjetaAyuda(), // fase 8D: antes que la nota
     av && h('div', { class: 'pr-escena' }, av.el),
     h('div', { class: 'tarjeta pr-final', id: 'final-examen', dataset: { aprobado: String(r.aprobado), total: r.total, motivo: r.motivo } },
       h('p', { class: 'pr-nota' }, h('strong', {}, String(r.total)), h('span', {}, ' de 100')),

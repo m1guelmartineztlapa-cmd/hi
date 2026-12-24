@@ -59,17 +59,17 @@ export function palabras(texto) {
 const comoSuena = (w) => (/^\d+$/.test(w) && Number(w) < 20 ? UNIDADES[Number(w)] : w);
 const igual = (a, b) => a === b || suenaIgual(comoSuena(a), comoSuena(b));
 
-/** Pares (i, j) de la subsecuencia común más larga (las palabras que coinciden en orden). */
-function lcs(a, b) {
+/** Pares (i, j) de la subsecuencia común más larga (las palabras que coinciden en orden). mismo: cuándo dos palabras valen como una. */
+export function lcs(a, b, mismo = igual) {
   const n = a.length;
   const m = b.length;
   const t = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) t[i][j] = igual(a[i], b[j]) ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) t[i][j] = mismo(a[i], b[j]) ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
   const pares = [];
   let i = 0;
   let j = 0;
   while (i < n && j < m) {
-    if (igual(a[i], b[j])) (pares.push([i, j]), i++, j++);
+    if (mismo(a[i], b[j])) (pares.push([i, j]), i++, j++);
     else if (t[i + 1][j] >= t[i][j + 1]) i++;
     else j++;
   }

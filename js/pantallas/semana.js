@@ -5,6 +5,7 @@ import { cabezaSub, grupo, fila, tiraDias } from '../componentes.js';
 import { Mayus, nombreDe } from '../alumno.js';
 import { pruebas } from '../nivel.js';
 import { resumenSemana } from '../semana.js';
+import { textoDictado } from '../aprendizaje.js';
 import { ir } from '../app.js';
 
 const AVANCE = { camino: 'En camino', dominada: 'Dominada', usada: 'Ya la usas al hablar' };
@@ -31,6 +32,7 @@ export function semana() {
     s.avances.length
       ? grupo('Avanzaste', [...s.avances.slice(0, 6).map((a) => fila({ ico: 'hecho', tono: 'verde', titulo: Mayus(nombreDe(a.id)), detalle: AVANCE[a.a], flecha: false, datos: { id: a.id } })), s.avances.length > 6 && fila({ titulo: `Y ${s.avances.length - 6} más`, flecha: false })], { id: 'se-avances' })
       : h('div', { class: 'tarjeta', id: 'se-avances' }, h('p', { class: 'suave' }, 'Ninguna estructura cambió de estado esta semana. Con una lección o 5 minutos en silencio ya se mueve.')),
+    s.oido ? h('div', { class: 'tarjeta', id: 'se-oido', dataset: { audios: s.oido.n, pct: s.oido.pct } }, h('h3', {}, `De oído entendiste el ${s.oido.pct} %`), h('p', { class: 'suave' }, `${s.oido.n === 1 ? 'Un audio' : `${s.oido.n} audios`}, a velocidad ${String(s.oido.v).replace('.', ',')}.`), s.oido.dictado && h('p', { class: 'suave', id: 'se-dictado' }, textoDictado(s.oido))) : '',
     s.cuesta.length ? grupo('Lo que te cuesta', s.cuesta.map((x) => fila({ ico: 'repaso', tono: 'rojo', titulo: Mayus(x.nombre), detalle: x.porque, alTocar: () => ir(`#/silencio/${x.id}`), datos: { id: x.id } })), { id: 'se-cuesta' }) : '',
     grupo('Sigue', [fila({ ico: 'objetivo', tono: 'azul', titulo: Mayus(s.foco.nombre), detalle: s.foco.porqueCorto, alTocar: () => ir(`#/silencio/${s.foco.id}`), datos: { id: s.foco.id } })], { id: 'se-foco' }),
     h('div', { class: 'tarjeta', id: 'se-forma' }, h('h3', {}, 'Cómo recuerdas más'), h('p', { class: 'suave' }, s.forma || 'Aún no lo sé: hace falta que un mismo ejercicio te vuelva otro día. Pasa solo, con el repaso y la práctica en silencio.')),

@@ -13,7 +13,7 @@ import { esperar } from './util.js';
 import { EMOCIONES } from './eva.js';
 import { tutora } from './tutoras.js';
 import { bloquePrompt, recordarFoco } from './aprendizaje.js';
-import { serio, peligro, AVISO, AVISO_PELIGRO, AVISO_SIGUE, REGLA_MOMENTO, RESPUESTA_PELIGRO, temaTriste, SALVO } from './serio.js';
+import { serio, peligro, AVISO, AVISO_PELIGRO, AVISO_SIGUE, REGLA_MOMENTO, REGLA_PELIGRO, RESPUESTA_PELIGRO, temaTriste, SALVO } from './serio.js';
 import { reconocibles } from './alumno.js';
 import { leccion } from './lecciones-datos.js';
 import * as frases from './frases.js';
@@ -714,7 +714,7 @@ export function normalizarTurno(r) {
 }
 
 /** Lo que dice la app en un mensaje de peligro cuando la tutora no puede contestar (sin internet, sin clave, límite, bloqueo de Google o demo). */
-export const respuestaDePeligro = (texto) => ({ transcripcion: texto || '', respuesta_en: RESPUESTA_PELIGRO.en, respuesta_es: RESPUESTA_PELIGRO.es, momento: 'peligro', serio: 'peligro', marca: 'peligro', emocion: 'neutral', aclaracion: false, correccion: null, siguiente: null, broma: null, reto: null, vocabulario: [], sugerencias: [], nivel_turno: null, frase_nueva: null, uso_frase: null });
+export const respuestaDePeligro = (texto) => ({ transcripcion: texto || '', respuesta_en: RESPUESTA_PELIGRO.en, respuesta_es: RESPUESTA_PELIGRO.es, momento: 'peligro', serio: 'peligro', marca: 'peligro', emocion: 'seria', aclaracion: false, correccion: null, siguiente: null, broma: null, reto: null, vocabulario: [], sugerencias: [], nivel_turno: null, frase_nueva: null, uso_frase: null });
 
 /** Pide un turno (o la apertura) en streaming; onFrase recibe cada frase de Eva al llegar. */
 async function pedirTurno(body, opc = {}) {
@@ -755,7 +755,7 @@ async function pedirTurno(body, opc = {}) {
       const e = extraerCampo(t, 'emocion');
       if (e && e.cerrado) {
         emocionDada = true;
-        opc.onEmocion(triste ? 'neutral' : e.valor);
+        opc.onEmocion(triste ? 'seria' : e.valor);
       }
     }
   };
@@ -768,7 +768,7 @@ async function pedirTurno(body, opc = {}) {
   let r = normalizarTurno(leido.datos);
   if (!r.aclaracion && revisar) r.correccion = revisar(r.correccion, opc.alumno);
   r = calmar(r);
-  if (triste) Object.assign(r, { emocion: 'neutral', frase_nueva: null }); // «ánimo» en Zuri es un guiño: aquí, cara tranquila
+  if (triste) Object.assign(r, { emocion: 'seria', frase_nueva: null }); // «ánimo» en Zuri es un guiño: aquí, cara tranquila
   darCabecera({ momento: r.momento, aclaracion: r.aclaracion, correccion: r.correccion, broma: r.broma, reto: r.reto });
   fr.actualizar(texto, true); // por si quedó la última frase sin entregar
   r._medidas = {
@@ -819,8 +819,9 @@ export const ESQUEMA_RETO = {
     },
     vocabulario: { type: 'array', items: { type: 'object', properties: { en: STR, es: STR }, required: ['en', 'es'] } },
     comentario: STR,
+    peligro: { type: 'boolean' },
   },
-  required: ['transcripcion', 'version_mejorada', 'correcciones', 'vocabulario', 'comentario'],
+  required: ['transcripcion', 'version_mejorada', 'correcciones', 'vocabulario', 'comentario', 'peligro'],
 };
 
 /** datos: {texto (lo que entendió el teléfono) o audio (WAV base64), tema: {en, es}, segundos, nivel} */
@@ -835,6 +836,7 @@ export function cuerpoReto(datos) {
     '- "correcciones": the 1-3 most important mistakes (exact words the student said -> better), "por_que" in Spanish, max 15 words. Empty if there were none. Ignore missing punctuation and capital letters: the text comes from speech recognition.',
     '- "vocabulario": 0-3 useful words or phrases you used in version_mejorada that the student did not use, with Spanish.',
     '- "comentario": one short honest sentence in Spanish about their content (not about pronunciation: you cannot hear it).',
+    REGLA_PELIGRO,
   ].join('\n');
   const pedido = `Topic: ${datos.tema.en}\n${datos.texto ? `Student (speech recognition): "${datos.texto}"` : 'Student: see the attached audio.'}`;
   const partes = [{ text: pedido }];
@@ -850,6 +852,7 @@ export function normalizarReto(r) {
     correcciones: (Array.isArray(r.correcciones) ? r.correcciones : []).filter((c) => c && c.dijiste && c.mejor).slice(0, 3),
     vocabulario: (Array.isArray(r.vocabulario) ? r.vocabulario : []).filter((v) => v && v.en).slice(0, 3),
     comentario: s(r.comentario),
+    peligro: r.peligro === true || peligro(r.transcripcion),
   };
 }
 
@@ -1019,8 +1022,9 @@ export const ESQUEMA_ESCRITO = {
     version_natural: STR,
     vocabulario: { type: 'array', items: { type: 'object', properties: { en: STR, es: STR, ejemplo: STR }, required: ['en', 'es', 'ejemplo'] } },
     uso_estructura: { type: 'boolean' },
+    peligro: { type: 'boolean' },
   },
-  required: ['comentario', 'correcciones', 'version_natural', 'vocabulario', 'uso_estructura'],
+  required: ['comentario', 'correcciones', 'version_natural', 'vocabulario', 'uso_estructura', 'peligro'],
 };
 
 /** datos: {texto, pregunta, estructura} */
@@ -1033,6 +1037,7 @@ export function cuerpoEscrito(datos) {
     `- "version_natural": their SAME ideas the way a native speaker would write them, easy enough for level ${nivel} plus one step. Never add new facts.`,
     '- "vocabulario": 0-3 useful words or phrases from version_natural that they did not use, with Spanish meaning and a short example.',
     '- "uso_estructura": true only if they used the target structure correctly at least once.',
+    REGLA_PELIGRO,
   ].join('\n');
   return cuerpo(sistema, [{ role: 'user', parts: [{ text: `Question: ${datos.pregunta}\nTarget structure: ${datos.estructura || 'none'}\nStudent wrote: "${datos.texto}"` }] }], ESQUEMA_ESCRITO, 0.3);
 }
@@ -1052,6 +1057,7 @@ export async function revisarEscrito(datos, opc = {}) {
     correcciones: (Array.isArray(r.correcciones) ? r.correcciones : []).filter((c) => c && s(c.dijiste) && s(c.mejor) && norm(c.dijiste) !== norm(c.mejor)).slice(0, 4),
     vocabulario: (Array.isArray(r.vocabulario) ? r.vocabulario : []).filter((v) => v && v.en && v.es).slice(0, 3),
     uso_estructura: !!r.uso_estructura,
+    peligro: r.peligro === true,
   };
 }
 
@@ -1072,8 +1078,9 @@ export const ESQUEMA_HABLADO = {
           comentario: STR,
           mejor: STR,
           estructuras: { type: 'array', items: { type: 'object', properties: { id: STR, bien: { type: 'boolean' }, frase: STR }, required: ['id', 'bien', 'frase'] } },
+          peligro: { type: 'boolean' },
         },
-        required: ['transcripcion', 'contesta', 'estructura', 'correccion', 'comentario', 'mejor', 'estructuras'],
+        required: ['transcripcion', 'contesta', 'estructura', 'correccion', 'comentario', 'mejor', 'estructuras', 'peligro'],
       },
     },
   },
@@ -1093,6 +1100,7 @@ export function cuerpoHablado({ nivel, respuestas }) {
     '- "comentario": ONE line in neutral Latin American Spanish, 18 words or fewer: what to fix first, or what worked if nothing needs fixing.',
     '- "mejor": the student\'s most important wrong sentence, corrected; "" if there was no mistake.',
     '- "estructuras": up to 4 proofs from the list of that question: "frase" = the student\'s exact words (the shortest chunk that shows the structure), "bien" = whether that structure is correct in it.',
+    REGLA_PELIGRO,
   ].join('\n');
   const partes = respuestas.flatMap((r, i) => [
     { text: `ANSWER ${i + 1}\nTask (in Spanish): ${r.es}\nTarget structures: ${r.temas.map((id) => `${id}: ${leccion(id).estructura}`).join(' | ')}\n${r.texto ? `Student said: "${r.texto}"` : 'Student said: see the audio that follows.'}` },
@@ -1109,7 +1117,7 @@ export function notaHablada(r, texto) {
   return largo < 4 ? 0 : largo < 10 ? Math.min(nota, 50) : nota;
 }
 
-/** Devuelve [{ nota, texto, comentario, mejor, estructuras, temas }], una por respuesta. */
+/** Devuelve [{ nota, texto, comentario, mejor, estructuras, temas, peligro }], una por respuesta. En una de peligro la nota cuenta, pero no se corrige la frase. */
 export async function revisarHablado(datos, opc = {}) {
   if (modoDemo()) throw new ErrorGemini('clave', 'En modo demo no hay quien corrija lo que dices. Pon tu clave en Perfil y vuelve: la parte hablada te espera.');
   const { texto } = await pedir(cuerpoHablado(datos), opc);
@@ -1122,7 +1130,8 @@ export async function revisarHablado(datos, opc = {}) {
   return datos.respuestas.map((d, i) => {
     const r = lista[i] || {};
     const dicho = d.texto || s(r.transcripcion);
-    return { nota: notaHablada(r, dicho), marcas: [r.contesta, r.estructura, r.correccion], texto: dicho, comentario: s(r.comentario), mejor: s(r.mejor), estructuras: (Array.isArray(r.estructuras) ? r.estructuras : []).filter((e) => e && d.temas.includes(e.id)), temas: d.temas };
+    const grave = r.peligro === true || peligro(dicho);
+    return { nota: notaHablada(r, dicho), marcas: [r.contesta, r.estructura, r.correccion], texto: dicho, comentario: grave ? 'Gracias por contarlo. Eso importa más que cualquier examen.' : s(r.comentario), mejor: grave ? '' : s(r.mejor), estructuras: (Array.isArray(r.estructuras) && !grave ? r.estructuras : []).filter((e) => e && d.temas.includes(e.id)), temas: d.temas, ...(grave && { peligro: true }) };
   });
 }
 

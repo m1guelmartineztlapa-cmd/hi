@@ -37,7 +37,7 @@ import { idiomaDe } from '../idioma.js';
 import { norm, modoDemo } from '../store.js';
 import { vibrar } from '../movimiento.js';
 import { fraseCompleta, PAUSA_LISTA_MS } from '../fin-de-frase.js';
-import { segundosContados } from '../practica.js';
+import { segundosContados, quitarFiesta } from '../practica.js';
 
 let s = null; // sesión en curso
 let ui = null;
@@ -766,7 +766,7 @@ async function enviar(entrada, burbuja) {
     reaccionar(r, celebrar);
     if (r.marca === 'peligro') ayudar(yo); // pasa a estar debajo de la respuesta: el botón de llamar queda a la vista
     // Fase 8C: la oferta de «Oír primero» espera a un turno normal: ni en un momento serio (ni después), ni con una corrección a medias.
-    if (r.serio) yo.huboSerio = true;
+    if (r.serio) (yo.huboSerio = true), quitarFiesta();
     if (!yo.huboSerio && !r.correccion && !voz.estaMuda() && oirPrimero.tocaOfrecer()) {
       ui.lista.append(oirPrimero.oferta(yo.tutora === 'zuri', () => ponerOirPrimero(true, false)));
       bajar();
@@ -791,7 +791,7 @@ async function enviar(entrada, burbuja) {
 
 /** Fase 8D: enseña dónde pedir ayuda: debajo de tu mensaje mientras piensa y, al contestar, debajo de la respuesta. Desde ahí la charla sigue sin juegos ni ofertas. */
 function ayudar(yo, burbuja) {
-  yo.huboSerio = true;
+  yo.huboSerio = yo.huboPeligro = true;
   ponerAyuda(ui.lista, burbuja);
   bajar();
 }
@@ -870,7 +870,7 @@ function repetir(entrada, burbuja) {
   for (const p of partes) for (const f of voz.frases(p)) resp.opc.onFrase(f);
   const texto = partes.join(' ');
   yo.turnos.push({ quien: 'eva', texto, es, sugerencias: yo.esperaRepetir ? [er.modelo] : er.sugerencias });
-  resp.terminar({ respuesta_en: texto, respuesta_es: es, emocion: er.serio ? 'neutral' : rev.ok ? 'celebrando' : 'animo' });
+  resp.terminar({ respuesta_en: texto, respuesta_es: es, emocion: er.serio ? 'seria' : rev.ok ? 'celebrando' : 'animo' });
   pintarSugerencias(yo.esperaRepetir ? [er.modelo] : er.sugerencias);
   if (hablado) accionesDicho(burbuja, entrada);
 }
@@ -1375,7 +1375,7 @@ async function terminar() {
   if (vistas.length) diag.registrar(`ficha: ${vistas.map((v) => `${v.id} ${v.bien ? 'bien' : 'mal'} («${v.frase}»)`).join('; ')}`);
   actualizarAprendizaje(yo, res);
   if (!modoDemo()) apuntarDichas(tuyos.map((t) => t.texto)); // sin esperar: no retrasa el resumen
-  ultimoResumen = { ...registro, fluidezAnterior: anterior ? anterior.fluidez : null, correcciones: yo.correcciones, peldano: pel };
+  ultimoResumen = { ...registro, fluidezAnterior: anterior ? anterior.fluidez : null, correcciones: yo.correcciones, peldano: pel, serio: yo.huboPeligro ? 'peligro' : yo.huboSerio ? 'serio' : '' }; // «serio» no se guarda: solo cambia cómo te despide
   salirDeCharla();
   ir('#/resumen', { reemplazar: true });
 }

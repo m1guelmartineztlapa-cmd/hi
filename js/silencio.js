@@ -11,7 +11,7 @@ import { LECCIONES, leccion as datosLeccion, NADA } from './lecciones-datos.js';
 import { rellenar, barajar, banco } from './lecciones.js';
 import * as repaso from './repaso.js';
 import * as lista from './lista-palabras.js';
-import { palabras } from './repeticion.js';
+import { palabras, lcs } from './repeticion.js';
 import { LECTURAS } from './silencio-textos.js';
 import { anotarForma, enComparacion, formaDeVuelta } from './formas.js';
 import { temaDe, erroresPorTema, mapa, camino, prioridad, ordenDelDia, nivelNum, apuntar, foco } from './alumno.js';
@@ -53,10 +53,12 @@ export function dedazo(a, b) {
   return corta.slice(i) === larga.slice(i + 1);
 }
 
+const arreglar = (t) => String(t || '').replace(/[’‘`´]/g, "'").split(/(\s+)/).map((w) => (w.includes("'") ? w : conApostrofo(w))).join('');
+
 /** {bien, dedazos: [[escrito, bueno]]}. Mayúsculas, puntos y contracciones no cuentan. modelo: una frase o varias que valen. */
 export function comparar(escrito, modelo) {
   if (Array.isArray(modelo)) return modelo.map((m) => comparar(escrito, m)).sort((a, b) => b.bien - a.bien || a.dedazos.length - b.dedazos.length)[0];
-  const arreglado = String(escrito || '').replace(/[’‘`´]/g, "'").split(/(\s+)/).map((w) => (w.includes("'") ? w : conApostrofo(w))).join('');
+  const arreglado = arreglar(escrito);
   const a = enPalabras(arreglado);
   const b = enPalabras(modelo);
   if (a.length !== b.length) return { bien: false, dedazos: [] };
@@ -67,6 +69,23 @@ export function comparar(escrito, modelo) {
     dedazos.push([a[i], b[i]]);
   }
   return { bien: true, dedazos };
+}
+
+// Suenan idénticas: si escribes una por otra, la oíste bien y es ortografía. (palabras() deja los números en cifras.)
+const MISMO_SONIDO = 'week weak,hour our,bear bare,new knew,know no,here hear,4 for,2 to too,there their,plane plain,night knight,wait weight,ate 8,one won,right write,see sea,read red,wear where,son sun'.split(',').map((x) => x.split(' '));
+const oida = (a, b) => iguales(a, b) || dedazo(a, b) || MISMO_SONIDO.some((g) => g.includes(a) && g.includes(b));
+/**
+ * Fase 8D, dictado: qué palabras de la frase no captaste, como se leen en ella. comparar() solo dice bien o mal; esto, dónde falló.
+ * «isn't» es una sola palabra. Si se te fue más de media frase, ninguna: lo que falló fue la frase entera.
+ */
+export function noCaptadas(escrito, modelo) {
+  const dichas = enPalabras(arreglar(escrito));
+  const suyas = trozos(modelo).map((t, i, l) => ({ t: (i && !/[.!?]$/.test(l[i - 1]) ? t : t.charAt(0).toLowerCase() + t.slice(1)).replace(/^[^\w]+|[^\w]+$/g, ''), ws: enPalabras(t) }));
+  const todas = suyas.flatMap((x, i) => x.ws.map((w) => [w, i]));
+  const si = new Set(lcs(todas.map((x) => x[0]), dichas, oida).map((p) => p[0]));
+  if (si.size * 2 < todas.length) return [];
+  const faltan = new Set(todas.filter((_, k) => !si.has(k)).map((x) => x[1]));
+  return suyas.filter((_, i) => faltan.has(i)).map((x) => x.t);
 }
 
 // ---------- Ejercicios ----------

@@ -8,7 +8,7 @@ import { segundosContados } from '../practica.js';
 import * as cerebro from '../silencio.js';
 import * as gemini from '../gemini.js';
 import { peligro } from '../serio.js';
-import { ponerAyuda } from '../ayuda.js';
+import { ponerAyuda, mensajeAyuda } from '../ayuda.js';
 import { cargada, cargarLista } from '../lista-palabras.js';
 import * as voz from '../voz.js';
 import { crearFichas } from '../fichas.js';
@@ -524,13 +524,14 @@ function escribe(e) {
     campo.readOnly = true;
     corregir.disabled = true;
     corregir.textContent = 'Corrigiendo…';
-    if (peligro(campo.value)) ponerAyuda(x.cuerpo, campo); // fase 8D
+    if (peligro(campo.value)) return ayudar();
     yo.ctrl = new AbortController();
     let r;
     try {
       r = await gemini.revisarEscrito({ texto: campo.value.trim(), pregunta, estructura: l.estructura }, { senal: yo.ctrl.signal });
     } catch (err) {
       if (!x || x !== yo) return;
+      if (err && err.tipo === 'bloqueada') return ayudar(); // Google suele cortar justo estos mensajes
       campo.readOnly = false;
       corregir.disabled = false;
       corregir.textContent = 'Reintentar';
@@ -540,6 +541,7 @@ function escribe(e) {
       return;
     }
     if (!x || x !== yo) return;
+    if (r.peligro) return ayudar();
     x.ses.marcarHoy('escribe');
     if (r.uso_estructura && !r.correcciones.some((c) => temaDe(c) === e.tema)) x.ses.responder({ tipo: 'escribe', clave: 'escribe', tema: e.tema }, true);
     for (const c of r.correcciones) registrarError({ ...c, importancia: 'media' }), apuntarCorreccion(c, { hablado: false });
@@ -549,11 +551,19 @@ function escribe(e) {
   return [h('div', { class: 'tarjeta sil-tarjeta' }, h('p', { class: 'sil-etiqueta' }, `${tutora().NOMBRE} te pregunta`), h('p', { class: 'sil-pide', lang: 'en' }, pregunta), h('p', { class: 'suave' }, 'Intenta usar: ', h('strong', {}, l.estructura))), campo, pie];
 }
 
+/** Fase 8D: lo que escribiste suena a que piensas en hacerte daño. No se corrige ni se guarda: dónde pedir ayuda. */
+function ayudar() {
+  x.ses.marcarHoy('escribe');
+  x.cuerpo.dataset.tipo = 'ayuda';
+  x.cuerpo.replaceChildren(mensajeAyuda(), h('div', { class: 'sil-pie' }, h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'sil-siguiente', onclick: seguir }, 'Seguir')));
+  ponerAyuda(x.cuerpo, x.cuerpo.firstChild);
+  window.scrollTo(0, 0);
+}
+
 function corregido(r) {
   x.cuerpo.dataset.tipo = 'corregido';
   x.cuerpo.replaceChildren(
     ...[
-      x.cuerpo.querySelector('#ayuda'), // sigue a la vista si salió al escribir
       h('div', { class: 'tarjeta sil-tarjeta' }, h('p', { class: 'sil-etiqueta' }, 'Lo que vio tu tutora'), h('p', {}, r.comentario)),
       r.correcciones.length > 0 && h('div', { class: 'tarjeta sil-tarjeta', id: 'sil-correcciones' }, h('p', { class: 'sil-etiqueta' }, 'Para arreglar'), r.correcciones.map((c) => h('div', { class: 'sil-corr' }, h('p', { class: 'tachado', lang: 'en' }, c.dijiste), h('p', { class: 'bien', lang: 'en' }, c.mejor), h('p', { class: 'suave' }, c.por_que)))),
       r.version_natural && h('div', { class: 'tarjeta sil-tarjeta' }, h('p', { class: 'sil-etiqueta' }, 'Como lo escribiría un nativo'), h('p', { lang: 'en' }, r.version_natural)),

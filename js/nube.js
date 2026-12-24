@@ -217,11 +217,12 @@ export async function abrirCopia(secretos, dia) {
   return validarRespaldo(await descifrar(r.datos, secretos.clave));
 }
 
-/** Deja el teléfono como dice la copia y sigue respaldando con el mismo código. */
+/** Deja el teléfono como dice la copia y sigue respaldando con el mismo código (salvo que tuvieras el respaldo apagado). */
 export function recuperar(datos, codigo, dia) {
+  const antes = leerNube();
   importar(datos);
   const hoy = hoyLocal();
-  ponerNube({ codigo: enGrupos(limpiarCodigo(codigo)), activo: true, confirmado: true, desde: hoy, ultima: dia, cuando: datos.exportado, espera: hoy });
+  ponerNube({ codigo: enGrupos(limpiarCodigo(codigo)), activo: !(antes && antes.confirmado && !antes.activo), confirmado: true, desde: hoy, ultima: dia, cuando: datos.exportado, espera: hoy });
 }
 
 /** Borra la caja de internet y olvida el código. Si no se pudo borrar, no cambia nada. */

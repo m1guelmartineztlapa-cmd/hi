@@ -73,7 +73,7 @@ function hojaCodigo(codigo, alConfirmar) {
       aviso('Mantén el dedo sobre el código para copiarlo.', 5000);
     }
   };
-  const archivo = () => compartir('hi-codigo-de-respaldo.txt', `hi · código de respaldo automático\n\n${codigo}\n\nPara recuperar: abre hi y toca «Tengo un código de respaldo».\nQuien tenga este código puede abrir tus datos: no lo compartas.\n`);
+  const archivo = () => compartir('hi-codigo-de-respaldo.txt', `hi · código de respaldo automático\n\n${codigo}\n\nPara recuperar: abre hi y toca «Tengo un código de respaldo». Si ya la usas: Perfil, Respaldo y datos, «Recuperar con un código».\nQuien tenga este código puede abrir tus datos: no lo compartas.\n`);
   let confirmar = null;
   if (alConfirmar) {
     const campo = h('input', { class: 'campo', id: 'confirmar-codigo', type: 'text', maxlength: '4', autocapitalize: 'characters', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Los 4 últimos caracteres de tu código' });
@@ -151,21 +151,29 @@ export function panel() {
     caja.replaceChildren(
       h('label', { class: 'interruptor' }, llave, h('span', { class: 'inter-texto' }, 'Respaldo automático', h('small', {}, 'Una copia al día en internet, cifrada en tu teléfono: nadie más puede leerla.'))),
       h('p', { class: 'suave pequeno', id: 'estado-nube', 'aria-live': 'polite' }, textoEstado(n)),
-      ...(listo
-        ? [
-            h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'ver-codigo', onclick: () => hojaCodigo(leerNube().codigo) }, 'Ver mi código'),
-            h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'borrar-nube', onclick: borrar }, 'Borrar copias de internet'),
-          ]
-        : [])
+      listo ? h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'ver-codigo', onclick: () => hojaCodigo(leerNube().codigo) }, 'Ver mi código') : '',
+      h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'recuperar-perfil', onclick: () => hojaRecuperar({ reemplaza: true, codigo: listo ? leerNube().codigo : '' }) }, 'Recuperar con un código'),
+      listo ? h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'borrar-nube', onclick: borrar }, 'Borrar copias de internet') : ''
     );
   };
   pintar();
   return caja;
 }
 
-/** Bienvenida: pega tu código, mira qué trae y recupéralo. */
-export function hojaRecuperar() {
-  const campo = h('textarea', { class: 'campo', id: 'entrada-codigo', rows: '2', autocapitalize: 'characters', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', placeholder: 'XXXX-XXXX-…', 'aria-label': 'Tu código de respaldo' });
+/** «31 prácticas, la última hoy»: para comparar lo del teléfono con lo de la copia. */
+function cuantas({ sesiones }) {
+  const u = sesiones.at(-1);
+  const f = u && (u.fecha || hoyLocal(new Date(u.inicio)));
+  return `${sesiones.length} ${sesiones.length === 1 ? 'práctica' : 'prácticas'}${f ? `, la última ${f === hoyLocal() ? 'hoy' : `el ${diaLargo(f)}`}` : ''}`;
+}
+
+/**
+ * Pega tu código, mira qué trae y recupéralo. En la bienvenida no hay nada que perder. Desde Perfil (reemplaza: true) la copia
+ * sustituye lo de este teléfono: antes se confirma, con las prácticas de cada lado. codigo: el tuyo, ya puesto.
+ */
+export function hojaRecuperar({ reemplaza = false, codigo: mio = '' } = {}) {
+  const campo = h('textarea', { class: 'campo', id: 'entrada-codigo', rows: '2', style: 'font:inherit;letter-spacing:.03em', autocapitalize: 'characters', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', placeholder: 'XXXX-XXXX-…', 'aria-label': 'Tu código de respaldo' });
+  campo.value = mio;
   const resultado = h('div', { id: 'resultado-nube', 'aria-live': 'polite' });
   const buscar = h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'buscar-nube' }, 'Buscar mis datos');
   const decir = (texto) => resultado.replaceChildren(h('p', { class: 'suave' }, texto));
@@ -194,6 +202,9 @@ export function hojaRecuperar() {
           class: 'btn btn-principal btn-ancho',
           id: 'recuperar-nube',
           onclick: () => {
+            const n = leerNube();
+            const otro = n && n.confirmado && n.activo && nube.limpiarCodigo(n.codigo) !== nube.limpiarCodigo(codigo);
+            if (reemplaza && !confirm(`¿Cambiar todo lo de este teléfono por la copia del ${diaLargo(dia)}?\n\nEn este teléfono: ${cuantas(db())}.\nEn la copia: ${cuantas(datos)}.\n\nLo que no esté en la copia se pierde y no se puede deshacer.${otro ? ' Desde ahora el respaldo usará este código, no el que tenías.' : ''}`)) return;
             try {
               nube.recuperar(datos, codigo, dia);
             } catch (e) {
@@ -221,5 +232,6 @@ export function hojaRecuperar() {
     }
     buscar.disabled = false;
   });
-  const cerrar = hoja('hoja-recuperar', 'Recuperar con tu código', h('p', { class: 'suave' }, 'Pega el código que guardaste.'), campo, buscar, resultado);
+  const pide = mio ? 'Tu código ya está puesto.' : 'Pega el código que guardaste.';
+  const cerrar = hoja('hoja-recuperar', reemplaza ? 'Recuperar con un código' : 'Recuperar con tu código', h('p', { class: 'suave' }, reemplaza ? `${pide} Antes de cambiar nada verás qué trae la copia.` : pide), campo, buscar, resultado);
 }

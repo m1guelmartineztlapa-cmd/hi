@@ -2,6 +2,8 @@
 // el teléfono (serio.js, también sin internet) o cuando lo marca Gemini. Los números los pone la app: la tutora nunca dice uno.
 // Comprobado el 24-dic-2026: 800 911 2000 es la Línea de la Vida (infografía de gob.mx/salud/conadic; gratis y 24 h según Crónica, sept-2026).
 import { h } from './util.js';
+import { RESPUESTA_PELIGRO } from './serio.js';
+import { quitarFiesta } from './practica.js';
 
 export const LINEA = { nombre: 'Línea de la Vida', numero: '800 911 2000', pais: 'México' };
 
@@ -17,8 +19,12 @@ export function tarjetaAyuda() {
   );
 }
 
+/** Donde la tutora no conversa (reto y escritura): en vez de corregir o de pedirte que repitas la frase, esto. La tarjeta va aparte. */
+export const mensajeAyuda = () => h('div', { class: 'tarjeta', id: 'ayuda-mensaje' }, h('p', {}, RESPUESTA_PELIGRO.es), h('p', { class: 'suave', lang: 'en' }, RESPUESTA_PELIGRO.en));
+
 /** La pone detrás de `tras` (o al final de `caja`). Solo hay una: si ya estaba, se mueve. */
 export function ponerAyuda(caja, tras) {
+  quitarFiesta();
   const ya = caja.querySelector('#ayuda');
   const t = ya || tarjetaAyuda();
   if (tras && tras.parentNode === caja) tras.after(t);

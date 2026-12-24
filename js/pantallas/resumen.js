@@ -12,6 +12,7 @@ import { hoyEnMeta } from '../componentes.js';
 import * as voz from '../voz.js';
 import { icono, macizo } from '../iconos.js';
 import { comenta, fraseResumen } from '../anfitriona.js';
+import { tarjetaAyuda } from '../ayuda.js';
 
 export function resumen() {
   const r = ultimoResumen;
@@ -23,9 +24,11 @@ export function resumen() {
   return h(
     'section',
     { class: 'pantalla resumen' },
-    h('h1', {}, '¡Sesión terminada!'),
+    h('h1', {}, r.serio ? 'Hasta aquí por hoy' : '¡Sesión terminada!'),
     h('p', { class: 'suave' }, `${esc.nombre} · ${min} min ${seg} s · ${r.turnos} turnos`),
-    comenta(fraseResumen(r.corregidasVivo), { id: 'zuri-resumen', emocion: 'feliz' }),
+    // Fase 8D: después de un momento serio no se despide con «¡Buen partido!»; si hubo peligro, la ayuda sigue a mano.
+    r.serio ? comenta('Gracias por contármelo. Lo de hoy importa más que cualquier lección.', { id: 'zuri-resumen' }) : comenta(fraseResumen(r.corregidasVivo), { id: 'zuri-resumen', emocion: 'feliz' }),
+    r.serio === 'peligro' && tarjetaAyuda(),
     h(
       'div',
       { class: 'fila-tarjetas' },
@@ -38,7 +41,7 @@ export function resumen() {
     // Fase 1.5: repeticiones acertadas en el bucle «dilo».
     r.corregidasVivo > 0 && h('div', { class: 'tarjeta en-vivo', id: 'en-vivo' }, h('strong', {}, `Corregiste ${r.corregidasVivo} ${r.corregidasVivo === 1 ? 'error' : 'errores'} en vivo`), h('p', { class: 'suave pequeno' }, 'Los repetiste bien en el momento. Así se quedan.')),
     res.animo && h('p', { class: 'animo' }, res.animo),
-    res.nivel_sesion && h('div', { class: 'tarjeta', id: 'nivel-sesion' }, h('h3', {}, `Nivel de hoy: ${res.nivel_sesion}`), res.motivo && h('p', { class: 'suave pequeno' }, res.motivo), lineaProgreso()),
+    res.nivel_sesion && r.serio !== 'peligro' && h('div', { class: 'tarjeta', id: 'nivel-sesion' }, h('h3', {}, `Nivel de hoy: ${res.nivel_sesion}`), res.motivo && h('p', { class: 'suave pequeno' }, res.motivo), lineaProgreso()),
     tarjetaFluidez(r.fluidez, r.fluidezAnterior),
     tarjetaPracticar(r.practicar),
     seccion('Lo que hiciste bien', (res.logros || []).map((l) => h('li', {}, l))),
