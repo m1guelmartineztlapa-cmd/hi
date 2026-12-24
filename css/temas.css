@@ -1,7 +1,7 @@
 /* hi — los dos aspectos. Aquí viven TODOS los colores que cambian entre oscuro y claro; el resto de hojas solo los nombra.
    js/tema.js pone data-tema="oscuro" o "claro" en <html> (Perfil > Aspecto: automático, claro u oscuro).
-   Las escenas de Zuri (portada, charla, celebración y bienvenida) son de noche en los dos: por eso repiten el juego oscuro. */
-:root, .heroe-tutora, .barra-charla, .charla .escena, .celebra-fondo, .aviso, body:has(.bienvenida) {
+   La escena de Zuri es de día en los dos: lo que la rodea sigue el aspecto de la app. Solo la tarjeta de Eva y los avisos repiten el juego oscuro. */
+:root, .heroe-tutora:not(.tutora-zuri), .charla .escena:not(:has(.zuri)), .aviso {
   color-scheme: dark;
   --principal: #3d9dff;        /* azul de texto, avance y selección (7,3:1 sobre negro) */
   --principal-osc: #8cc4ff;    /* azul claro para texto pequeño sobre azul oscuro */
@@ -22,7 +22,7 @@
   --grafica: #30d158;
 }
 .aviso { --pieza: #2a2a2f; }
-.heroe-tutora, .barra-charla, .celebra-fondo, .aviso, body:has(.bienvenida) { color: var(--tinta); }
+.heroe-tutora, .barra-charla, .celebra-fondo, .aviso { color: var(--tinta); }
 
 /* La hoja que asoma bajo la escena de la charla sigue el aspecto de la app, no el de la escena. */
 :root { --hoja-app: #101013; --globo: #1c1c20; --globo-sombra: none; }

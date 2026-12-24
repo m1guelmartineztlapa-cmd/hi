@@ -25,7 +25,7 @@ export function bienvenida() {
       'div',
       { class: 'bienvenida-texto' },
       h('h1', {}, 'Aprende inglés hablando conmigo'),
-      h('p', { class: 'suave' }, 'Soy Zuri. De noche trabajo en la radio y de día te corrijo sin prisa. Tú hablas, yo escucho; todo se queda en este teléfono.'),
+      h('p', { class: 'suave' }, 'Soy Zuri, tu compañera de la uni. Tú hablas, yo te reto, te corrijo sin rodeos y celebro como si fuera gol.'),
       h('button', { class: 'btn btn-principal btn-ancho', onclick: () => ir('#/cuestionario/1') }, 'Empezar'),
       botonRecuperar(() => ir('#/inicio')),
       archivo,

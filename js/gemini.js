@@ -193,7 +193,7 @@ export function promptSistema(sesion) {
     '- "siguiente": null when "correccion" is null. When "correccion" is not null: the question you will ask AFTER the student repeats the corrected sentence (copy "respuesta_en" here: a reaction to their idea + ONE question). NEVER put the corrected sentence or the correction in "siguiente" or "respuesta_en": the app already says it.',
     `- "reto": usually null. Sometimes (about every 3-4 turns, when you move to a NEW question or topic, never in a turn with "correccion") present your question as a named challenge: "Challenge: <2-6 words>" (e.g. "Challenge: order a coffee"); if the student handled your last challenge well, "Bigger challenge: <2-6 words>". The question itself still goes in "respuesta_en".`,
     t.HUMOR_SECO
-      ? '- "broma": DRY HUMOR. When "correccion" is not null: ONE short English sentence (max 14 words) that exaggerates the drama of the situation caused by this mistake, or mocks YOURSELF; never the student; it must end on a friendly note. When "correccion" is null: null.'
+      ? '- "broma": PLAYFUL HUMOR. When "correccion" is not null: ONE short English sentence (max 14 words) that exaggerates the silly drama of the situation caused by this mistake, or mocks YOURSELF; never the student; it must end on a friendly note. When "correccion" is null: null.'
       : '- "broma": always null.',
     `- "emocion": your face while saying it, one of ${EMOCIONES.join(', ')} ("celebrando" only for a real achievement, "risa" when joking, "duda" when you did not understand, "animo" to encourage after a mistake).`,
     '- "transcripcion": exactly what the student said (audio: as heard, keeping their mistakes). If the audio is silent or unclear: "" and kindly ask them to repeat.',

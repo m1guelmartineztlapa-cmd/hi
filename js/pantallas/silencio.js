@@ -573,7 +573,7 @@ function final() {
   x.cuerpo.replaceChildren(
     ...[
       h('h1', { class: 'titulo-grande' }, 'Hecho, sin una palabra'),
-      comenta(pct >= 0.85 ? 'Ni un ruido y casi todo bien. Esto en la radio no funcionaría.' : pct >= 0.6 ? 'Buen trabajo silencioso. Lo que falló ya está apuntado para volver.' : 'Hoy tocaba lo difícil. Por eso lo elegí.', { emocion: pct >= 0.6 ? 'feliz' : 'neutral' }),
+      comenta(pct >= 0.85 ? 'Ni un ruido y casi todo bien. Ni la bibliotecaria se enteró.' : pct >= 0.6 ? 'Buen trabajo en silencio. Lo que falló ya está en mis apuntes para volver.' : 'Hoy tocaba lo difícil. Lo elegí yo, así que la culpa es mía.', { emocion: pct >= 0.6 ? 'feliz' : 'neutral' }),
       h('div', { class: 'ficha sil-numeros' }, h('div', {}, h('span', { class: 'dato-num' }, `${Math.max(1, Math.round(llevo() / 60))}`), h('small', {}, 'minutos')), h('div', {}, h('span', { class: 'dato-num' }, `${b.bien}/${b.total}`), h('small', {}, 'a la primera')), h('div', {}, h('span', { class: 'dato-num' }, String(b.recuperados)), h('small', {}, 'recuperadas'))),
       lista('Esto ya te sale', b.firmes, 'sil-firmes'),
       lista('Esto te sigue costando', b.flojos, 'sil-flojos'),

@@ -98,7 +98,7 @@
 .sil-cuerpo.recien .sil-pie, .sil-cuerpo.recien :is(#fin-silencio, #cinco-mas) { pointer-events: none; }
 
 /* Inicio: el segundo botón de la portada. La portada es de noche en los dos aspectos. */
-.heroe-tutora .btn-callado { width: calc(100% - 28px); margin: 8px 14px 0; min-height: 50px; border: 0; border-radius: 25px; background: rgb(255 255 255 / 0.14); color: #fff; }
+.heroe-tutora .btn-callado { width: calc(100% - 28px); margin: 8px 14px 0; min-height: 50px; border: 0; border-radius: 25px; background: rgb(var(--velo) / 0.12); color: var(--tinta); }
 
 /* Fase 7C: palabra nueva (en silencio y en el repaso hablado) y cuántas llevas de las 1.200. */
 .pn-palabra { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }

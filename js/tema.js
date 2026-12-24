@@ -2,7 +2,6 @@
 // para que la primera imagen ya salga con el color correcto.
 (() => {
   const CLAVE = 'hi.aspecto';
-  const DE_NOCHE = ['charla', 'bienvenida']; // Zuri en su cabina: la barra del teléfono sigue negra
   const telefono = matchMedia('(prefers-color-scheme: light)');
   const leer = () => {
     try {
@@ -13,9 +12,8 @@
   };
   const claro = () => (leer() === 'auto' ? telefono.matches : leer() === 'claro');
   const barra = () => {
-    const app = document.getElementById('app');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = claro() && !DE_NOCHE.includes(app && app.dataset.ruta) ? '#f2f2f7' : '#000000';
+    if (meta) meta.content = claro() ? '#f2f2f7' : '#000000';
   };
   const aplicar = () => {
     document.documentElement.dataset.tema = claro() ? 'claro' : 'oscuro';

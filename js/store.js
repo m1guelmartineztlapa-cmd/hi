@@ -141,6 +141,11 @@ export function migrar(d) {
     pasarRetiradas(nuevo); // fase 7C
     nuevo.ajustes.sinRepetidas = true;
   }
+  // Fase 8B: Zuri cambia de historia (ahora va a la universidad). Lo que contó antes contradiría la nueva: se aparta, no se borra.
+  if (!nuevo.ajustes.zuriCampus) {
+    if ((nuevo.zuri.anecdotas || []).length) nuevo.zuri = { ...nuevo.zuri, anecdotas: [], anecdotasAntes: nuevo.zuri.anecdotas };
+    nuevo.ajustes.zuriCampus = true;
+  }
   return nuevo;
 }
 
@@ -165,7 +170,7 @@ function cargar() {
     if (crudo) {
       const crudoObj = JSON.parse(crudo);
       const d = migrar(crudoObj);
-      if (!crudoObj.diario || !(crudoObj.ajustes && crudoObj.ajustes.sinRepetidas)) localStorage.setItem(LLAVE, JSON.stringify(d)); // las migraciones (2A, 7A, 7C) se guardan al momento
+      if (!crudoObj.diario || !(crudoObj.ajustes && crudoObj.ajustes.zuriCampus)) localStorage.setItem(LLAVE, JSON.stringify(d)); // las migraciones (2A, 7A, 7C, 8B) se guardan al momento
       return d;
     }
     const viejo = localStorage.getItem(LLAVE_V1);

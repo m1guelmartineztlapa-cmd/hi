@@ -65,15 +65,16 @@ export function motivoImagenFija(tamano) {
 
 // Caras: pesos de la boca (shape keys), cejas [sube I, sube D, giro I, giro D], párpados [I, D] (0 abierto, 0,5 a medio
 // cerrar = mirada de humor seco, 1 cerrado), mirada [arriba, lado] (giro de los ojos) y orejas (giro adelante/atrás).
-// La cara de siempre de Zuri ya es de humor seco: párpados algo caídos y media sonrisa ladeada.
+// Zuri (avatar-capas.js) no usa cejas ni mirada sueltas: «ojos» nombra una cara de ojos ya dibujada (guino, ceja, feliz, rie)
+// y «oreja» es cuánto gira cada una [izquierda, derecha]: negativo = atenta, positivo = caída.
 const CARA_ZURI = {
-  neutral: { boca: { media: 0.9 }, ceja: [0.03, -0.015, 0.08, 0], parp: [0.11, 0.11], mira: [0, 0], oreja: [0, 0] },
-  feliz: { boca: { sonrisa: 1 }, ceja: [0.07, 0.07, 0, 0], parp: [0.08, 0.08], mira: [0, 0], oreja: [-0.15, -0.15] },
-  risa: { boca: { risa: 1 }, ceja: [0.11, 0.11, 0, 0], parp: [0.3, 0.3], mira: [0, 0], oreja: [-0.25, -0.25] },
-  sorprendida: { boca: { o: 1 }, ceja: [0.1, 0.1, 0, 0], parp: [0, 0], mira: [0, 0], oreja: [-0.35, -0.35] },
-  duda: { boca: { duda: 1 }, ceja: [0.11, -0.03, 0.16, -0.12], parp: [0.08, 0.3], mira: [0.05, -0.25], oreja: [-0.1, 0.5] },
-  animo: { boca: { sonrisa: 1 }, ceja: [0.09, 0.05, 0, 0], parp: [0.08, 1], mira: [0, 0], oreja: [-0.3, -0.3] },
-  celebrando: { boca: { risa: 1 }, ceja: [0.13, 0.13, 0, 0], parp: [0.11, 0.11], mira: [0, 0], oreja: [-0.4, -0.4] },
+  neutral: { boca: { media: 1 }, parp: [0.05, 0.13], oreja: [0, 0] },
+  feliz: { boca: { sonrisa: 1 }, parp: [0.08, 0.11], oreja: [-0.05, -0.05] },
+  risa: { boca: { risa: 1 }, ojos: 'feliz', parp: [0.3, 0.3], oreja: [0.1, 0.1] },
+  sorprendida: { boca: { o: 1 }, parp: [0, 0], oreja: [-0.12, -0.12] },
+  duda: { boca: { duda: 1 }, ojos: 'ceja', parp: [0, 0.3], oreja: [-0.05, 0.2] },
+  animo: { boca: { guino: 1 }, ojos: 'guino', parp: [0.08, 0.05], oreja: [-0.08, 0] },
+  celebrando: { boca: { risa: 1 }, ojos: 'rie', parp: [0.16, 0.2], oreja: [-0.1, -0.1] },
 };
 // Eva: ojos bien abiertos y sonrisa suave; al reír los entrecierra.
 const CARA_EVA = {
@@ -88,7 +89,7 @@ const CARA_EVA = {
 // giro: de tres cuartos. cam: [altura, distancia, a dónde mira]. ceja/mira: cuánto se nota cada gesto en su cara.
 export const PERSONAJES = {
   eva: { etiqueta: 'Eva, tu tutora', cara: CARA_EVA, giro: -0.22, cam: [1.86, 6.9, 1.62], pensando: { ceja: [0.045, 0.02, 0.06, 0], mira: [0.22, 0.14] }, gestoCeja: { ceja: [0.075, -0.015, 0.16, -0.1], parp: [0.12, 0.4] } },
-  zuri: { etiqueta: 'Zuri, tu tutora cebra', cara: CARA_ZURI, giro: 0.38, cam: [1.78, 7.6, 1.66], pensando: { ceja: [0.08, 0.04, 0.06, 0], mira: [0.42, 0.15] }, gestoCeja: { ceja: [0.16, -0.04, 0.2, -0.14], parp: [0.22, 0.66] } },
+  zuri: { etiqueta: 'Zuri, tu tutora cebra, con su chamarra de la universidad', cara: CARA_ZURI },
 };
 const BOCA_FORMA = { neutral: 'sonrisa', feliz: 'sonrisa-grande', risa: 'risa', sorprendida: 'o', duda: 'torcida', animo: 'sonrisa-grande', celebrando: 'risa' };
 const OJOS = { risa: 'cerrados', celebrando: 'cerrados', animo: 'guino' };

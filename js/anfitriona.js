@@ -1,5 +1,5 @@
 // Fase 5: lo que comenta la anfitriona (Zuri) fuera de las charlas: en Inicio, Progreso, Lecciones, la celebración y los vacíos.
-// Frases propias, escritas para «hi»: humor seco, sobre la situación o sobre sí misma, nunca sobre ti. 0 peticiones.
+// Frases propias, escritas para «hi»: pícara y de tu lado; bromea sobre la situación o sobre sí misma, nunca sobre ti. 0 peticiones.
 import { h, hoyLocal } from './util.js';
 import { crearAvatar } from './avatar.js';
 
@@ -12,10 +12,17 @@ const EVA = {
   lista: ['¡Meta cumplida! Si te quedas, platicamos más.', 'Hoy ya cumpliste. Descansa o sigue, tú eliges.'],
 };
 const ZURI = {
-  madrugada: ['A esta hora solo estamos tú, yo y los camioneros.', 'Turno de noche. Yo pongo la música, tú el inglés.'],
-  nada: ['Estamos al aire. Cuando quieras, yo no tengo prisa.', 'Micrófono abierto. Impresióname, pero despacio.', 'Guardé un hueco entre dos canciones viejas. Es tuyo.', 'Hoy no hay invitados. Bueno, estás tú.'],
-  medias: ['Buen arranque. Mi oreja izquierda se movió.', 'Vamos por la mitad del programa. No me dejes sola.', 'Ibas bien. Sospechosamente bien.'],
-  lista: ['Meta cumplida. Estoy eufórica. Esta es mi cara eufórica.', 'Hoy ya cumpliste. Puedo volver a mis discos.', 'Listo por hoy. Si te quedas, pongo otra canción.'],
+  madrugada: ['¿Despiertos a esta hora? Entonces es noche de estudio.', 'Yo debería estar dormida y tú también. Cinco minutos y ya.', 'A esta hora solo estudian los valientes. Y las cebras con examen.'],
+  nada: [
+    'Te aparté lugar. Siéntate y cuéntame algo.',
+    'Tengo diez minutos antes de clase. Sorpréndeme.',
+    'Apuesto un café a que hoy hablas más que ayer.',
+    'Ya calenté yo. Te toca a ti.',
+    'Traje café y cero apuntes. Improvisemos.',
+    'Hoy empiezas tú. Yo pongo el drama.',
+  ],
+  medias: ['Vas ganando. No lo sueltes ahora.', '¿Ya te cansaste? Yo tampoco. Seguimos.', 'Medio tiempo. Agua, y de vuelta a la cancha.', 'Eso estuvo bien. Ahora hazlo otra vez, para presumir.'],
+  lista: ['¡Meta cumplida! Hoy el café lo pago yo.', 'Listo por hoy. Ya se lo conté a todo el equipo.', 'Ganaste. Si te quedas, es tiempo extra.', '¡Eso! Ahora sí llego tarde a clase con motivo.'],
 };
 
 /** Frase de Inicio según la hora y lo que llevas hoy. */
@@ -27,29 +34,29 @@ export function fraseInicio(id, { min, meta }, hora = new Date().getHours()) {
 }
 
 export function fraseRacha(racha, record) {
-  if (!racha) return delDia(['Racha en cero. Las cebras también empezamos sin rayas.', 'Cero días. Lo bueno: hoy ya puede ser uno.']);
-  if (racha === 1) return 'Un día. Toda leyenda de la radio empezó con uno.';
-  if (racha >= record && racha > 2) return `${racha} días y es tu récord. Lo anuncio al aire, sin gritar.`;
-  if (racha < 7) return `${racha} días seguidos. Voy a fingir que no me emociona.`;
-  return delDia([`${racha} días. Ya eres parte de la programación.`, `${racha} días seguidos. Ni el autobús es tan puntual.`]);
+  if (!racha) return delDia(['Marcador en cero. Los mejores partidos empiezan así.', 'Cero días. Hoy mismo puede ser uno, ¿va?', 'Empezamos de cero. Yo llevo la porra.']);
+  if (racha === 1) return 'Un día. Mañana el segundo, y ya somos equipo.';
+  if (racha >= record && racha > 2) return `¡${racha} días y es tu récord! Me voy a tatuar otra raya.`;
+  if (racha < 7) return delDia([`${racha} días seguidos. Ya te estoy presumiendo en la cafetería.`, `${racha} días. Mi entrenador quiere saber cómo le haces.`]);
+  return delDia([`${racha} días. Ni yo voy tan seguido a clase.`, `${racha} días seguidos. Ya mereces tu propia chamarra.`, `${racha} días. El equipo pregunta si juegas el sábado.`]);
 }
 
 export function fraseLecciones(hechas, total) {
-  if (hechas >= total) return 'Terminaste todo. Yo aún no termino de ordenar los discos.';
-  if (!hechas) return 'La primera es corta. Como mi paciencia con los ascensores.';
-  return delDia([`${hechas} de ${total}. Una por día y ni lo notas.`, 'Una lección, una canción. Ese es el trato.', 'Paso a paso. Yo crucé una sabana así. Bueno, un estacionamiento.']);
+  if (hechas >= total) return 'Terminaste todas. Préstame tus apuntes, ¿sí?';
+  if (!hechas) return 'La primera es corta. Cabe entre dos clases.';
+  return delDia([`${hechas} de ${total}. Una por día y llegas con calma al examen.`, 'Una lección y luego café. Ese es el trato.', `${hechas} listas. Te sigo de cerca, no te confíes.`]);
 }
 
 export const fraseCelebra = (racha) =>
-  racha > 1 ? delDia(['Aplauso lento. Del bueno.', 'Interrumpo la música para decirlo: bien hecho.', 'Lo voy a contar en la radio. A las tres de la mañana, pero lo cuento.']) : 'Primer día cumplido. Guardo la grabación.';
+  racha > 1 ? delDia(['¡Goool! Bueno, casi. Ya sabes a qué me refiero.', '¡Eso! Se enteró hasta la biblioteca.', 'Hoy jugaste como titular.', '¡Meta cumplida! Choca esos cinco.']) : '¡Primer día cumplido! Ya estás en el equipo.';
 
 export const VACIO = {
-  palabras: 'Aún no hay palabras. Habla conmigo un rato y las voy apuntando.',
-  repaso: 'Nada que repasar. Disfruta el silencio, dura poco.',
+  palabras: 'Aún no hay palabras. Habla conmigo un rato y yo tomo los apuntes.',
+  repaso: 'Nada que repasar. Aprovecha, que no pasa seguido.',
 };
 
-export const fraseResumen = (corregidas) => (corregidas ? `Arreglaste ${corregidas} ${corregidas === 1 ? 'frase' : 'frases'} al vuelo. Mis rayas aprueban.` : delDia(['Buen programa. Mis camioneros habrían llamado.', 'Se acabó la cinta. Aquí va lo que apunté.', 'Fin de la transmisión. Lo hiciste con más calma que yo.']));
-export const fraseRepaso = (bien, total) => (bien === total ? 'Todas bien. Voy a tener que buscar otro trabajo.' : bien * 2 >= total ? 'Más de la mitad. Así se hacen los clásicos: repitiendo.' : 'Hoy costó. Mañana la misma canción suena mejor.');
+export const fraseResumen = (corregidas) => (corregidas ? `Arreglaste ${corregidas} ${corregidas === 1 ? 'frase' : 'frases'} en vivo. Eso no viene en los apuntes.` : delDia(['¡Buen partido! Aquí van las mejores jugadas.', 'Se nos fue el tiempo. Mira todo lo que hiciste.', 'Llego tarde a clase por tu culpa. Valió la pena.']));
+export const fraseRepaso = (bien, total) => (bien === total ? 'Todas bien. Me siento contigo en el examen.' : bien * 2 >= total ? 'Más de la mitad. Un repaso más y son todas tuyas.' : 'Hoy ganaron las palabras. Mañana pedimos la revancha.');
 
 /** Zuri con su comentario al lado: cara a la izquierda, globo a la derecha. */
 export function comenta(texto, { id, emocion } = {}) {

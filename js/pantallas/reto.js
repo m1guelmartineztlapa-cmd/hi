@@ -74,7 +74,7 @@ export function reto() {
 function pintarElegir() {
   const tema = r.tema;
   ui.cuerpo.replaceChildren(
-    comenta('Habla sin parar. Equivocarse vale; quedarse callado, no tanto. En la radio eso cuesta caro.'),
+    comenta('Habla sin parar hasta que suene el silbato. Equivocarse vale; quedarse callado, no tanto.'),
     h(
       'div',
       { class: 'tarjeta tema-reto', id: 'tema-reto' },

@@ -4,16 +4,19 @@ Personajes propios, hechos por código en Blender 5.3. No hay arte copiado ni mo
 
 ## Zuri: imágenes de cine en capas
 Dentro del teléfono no hay 3D: Blender dibuja una vez a Zuri con pelo, tela y luz de estudio (Cycles) y la app mueve las capas.
+Parte de una imagen de Miguel. **Esa imagen, el `.blend` y lo intermedio no están en este repositorio**: los scripts los buscan en la
+carpeta que diga `HI_ZURI` (la nuestra es `plan/personaje-nuevo/`, y su `NOTAS-MODELO.md` cuenta el proceso entero).
 
-- `cine.py`: materiales, pelo, luces y cámara. `cabina.py`: el decorado. `zuri_cine.py`: Zuri.
-- Una boca: `BOCA=risa MODO=capas LADO=800 MUESTRAS=40 blender --background --python dev/personajes/zuri_cine.py -- <carpeta>/risa.png`
-  Bocas: media, poco, abierta, o, e, sonrisa, risa, duda. `BOCA=media` saca además cabeza, cuerpo, brazo, ojos y `capas.json`.
-  Para ensayar en 2 minutos antes del render largo: `LADO=400 MUESTRAS=8 TEX=512`. Solo cabeza y unos ojos: `CUADROS=c11,c30,c100`.
-  Opciones: `GAFAS=1` (apagadas: Miguel no quiere accesorios), `CAMX` y `GIRO` (hacia dónde mira), `LENTE` y `MIRA_Z` (encuadre; hay que repetir también el decorado).
-- El decorado y el micrófono: `LADO=800 MUESTRAS=40 blender --background --python dev/personajes/cabina.py -- <carpeta>/fondo.png`
-- Empaquetar para la app: `CHROMIUM=<módulo con chromium de Playwright> node dev/personajes/empacar.mjs <carpeta>`
+Los scripts están en `zuri/`, en el orden en que se usan:
+1. `base.py` (utilidades), `alinear.py` (cuadra las imágenes de partida), `cabeza.py` (forma de la cabeza), `piel.py` y `limpia_azul.py` (rayas y color).
+2. `zuri.py` y `armar.py` (cara completa: ojos, boca, orejas, crin y pelo), `cuerpo.py` y `piernas.py` (chamarra, «H», parche, vaso, pantalón).
+3. `escena.py` (cámara, luces y postura), `capas.py` (cada pieza por separado), `cafe.py` (la cafetería).
+4. `medidas.py`: las imágenes con las que se mide el parecido.
+
+- Todas las capas: `HI_ZURI=<carpeta> bash dev/personajes/zuri/capas.sh` (unos 20 minutos). Solo unas: añade `brazo`, `bocas`, `bocas:o`, `ojos`…
+- Empaquetar para la app: `CHROMIUM=<módulo de Playwright> node dev/personajes/empacar.mjs <carpeta>/capas .`
   Escribe `modelos/zuri/*.webp`, `modelos/zuri.webp` y `js/zuri-capas.js`. Las anima `js/avatar-capas.js`.
-- Sin procesador gráfico, todo el render tarda unos 25 minutos. Después: subir `VERSION` en `sw.js`.
+- Después: `node dev/preparar.mjs <versión>`.
 
 ## Eva: 3D en vivo
 `bash dev/personajes/hacer.sh eva` rehace `modelos/eva.glb` (`comun.py` + `eva.py`). La anima `js/avatar3d.js` con `vendor/three-zuri.min.js`

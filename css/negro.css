@@ -131,7 +131,7 @@ a, .btn-texto { color: var(--principal); }
 .diag-lista { background: var(--relleno); }
 
 /* ---------- Charla ---------- */
-.charla { background: linear-gradient(180deg, #000 0%, #14111c 100%); } /* de noche en los dos aspectos */
+.charla { background: var(--fondo); }
 .barra-charla { background: transparent; color: var(--tinta); }
 .charla .escena::after, .charla .chat, .charla .controles, .charla.video .asa-panel { background: var(--hoja-app); }
 .charla .controles { border-top-color: var(--separador); }
@@ -181,7 +181,7 @@ a, .btn-texto { color: var(--principal); }
 .insignia-estado.repaso { background: var(--principal-claro); color: var(--principal-osc); }
 
 /* ---------- Celebración ---------- */
-.celebra-fondo { background: rgba(0, 0, 0, 0.92); }
+.celebra-fondo { background: rgba(0, 0, 0, 0.72); }
 
 .celebra-racha { background: rgb(var(--velo) / 0.10); }
 
