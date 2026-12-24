@@ -24,6 +24,7 @@ import { asignarTiempos } from '../tts-edge.js';
 import * as reco from '../reconocimiento.js';
 import * as frases from '../frases.js';
 import { cambioPorSonido } from '../homofonos.js';
+import { BANCO as CALMA, BANCO_ES as CALMA_ES } from '../serio.js';
 import { ir } from '../app.js';
 import { icono } from '../iconos.js';
 import * as fluidez from '../fluidez.js';
@@ -378,9 +379,9 @@ function respuestaEnCurso(medida, ctx = {}) {
         return;
       }
       if (!practicar(c.correccion)) return;
-      bucle = armarFormula(yo, c.correccion, c.broma);
+      bucle = armarFormula(yo, c.correccion, c.broma, c.serio);
       destello('rojo');
-      ui.avatar.gesto(yo.tutora === 'zuri' ? 'ceja' : 'duda');
+      ui.avatar.gesto(c.serio ? 'asentir' : yo.tutora === 'zuri' ? 'ceja' : 'duda');
       const b = asegurarBurbuja();
       b.classList.add('formula');
       const t = b.querySelector('.texto');
@@ -479,7 +480,7 @@ function elegirSiguiente(r, idTutora) {
   };
   if (limpia(r.siguiente)) return { siguiente: r.siguiente, siguienteEs: r.siguiente === r.respuesta_en ? r.respuesta_es : '' };
   if (limpia(r.respuesta_en)) return { siguiente: r.respuesta_en, siguienteEs: r.respuesta_es };
-  return { siguiente: fraseTutora(idTutora, 'sigue'), siguienteEs: '' };
+  return { siguiente: r.serio ? calma('sigue') : fraseTutora(idTutora, 'sigue'), siguienteEs: '' };
 }
 
 function practicar(c) {
@@ -488,19 +489,23 @@ function practicar(c) {
 }
 
 const mayus = (t) => String(t || '').replace(/^./, (x) => x.toUpperCase());
+/** Fase 8B: en un turno serio la app no bromea ni celebra a gritos: frases tranquilas, iguales para las dos tutoras. */
+const calma = (tipo, banco = CALMA) => banco[tipo][Math.floor(Math.random() * banco[tipo].length)];
+/** Lo que dice la app en español en el peldaño 1; en los demás, null (la tutora usa su frase en inglés). */
+const enEspanol = (yo, tipo, serio, nivel) => peldano.fraseBanco(yo.peldano, tipo, nivel) && (serio ? calma(tipo, CALMA_ES) : peldano.fraseBanco(yo.peldano, tipo, nivel));
 
 /**
  * Fase 1.5: lo que la tutora dice en voz alta al corregir, en el orden de la fórmula:
  * 1) reacción según el nivel (+ broma de Zuri) → 2) eco de tu frase con la pista → 3) el porqué en español →
  * 4) «Say it: <frase correcta>». Las frases de la reacción salen del banco local de la tutora.
  */
-function armarFormula(yo, c, broma) {
+function armarFormula(yo, c, broma, serio) {
   const pistaEnFrase = c.pista && repeticion.palabras(c.dijiste).join(' ').includes(repeticion.palabras(c.pista).join(' '));
   // Fase 2B: el idioma de la reacción, del porqué y de «Dilo así / Say it» depende del peldaño (peldano.js).
   const pc = peldano.partesCorreccion(yo.peldano, c);
   const f = {
-    reaccion: peldano.fraseBanco(yo.peldano, 'reaccion', c.nivel) || fraseTutora(yo.tutora, 'reaccion', c.nivel),
-    broma: tutora(yo.tutora).HUMOR_SECO ? broma : null,
+    reaccion: enEspanol(yo, 'reaccion', serio, c.nivel) || (serio ? calma('reaccion') : fraseTutora(yo.tutora, 'reaccion', c.nivel)),
+    broma: tutora(yo.tutora).HUMOR_SECO && !serio ? broma : null,
     dijiste: c.dijiste,
     pista: pistaEnFrase ? c.pista : '',
     ecoPista: pistaEnFrase ? `${mayus(c.pista.replace(/[.!?,]+$/, ''))}?` : '',
@@ -698,7 +703,7 @@ async function enviar(entrada, burbuja) {
     yo.avisoIdioma = false; // la tutora ya notó el «Más español»
     if (bucle) {
       // La siguiente pregunta espera a que repitas bien (o a 2 intentos). Inspírame muestra la frase correcta.
-      yo.esperaRepetir = { dijiste: r.correccion.dijiste, modelo: r.correccion.modelo, pista: r.correccion.pista, ...elegirSiguiente(r, yo.tutora), sugerencias: r.sugerencias, intentos: 0 };
+      yo.esperaRepetir = { dijiste: r.correccion.dijiste, modelo: r.correccion.modelo, pista: r.correccion.pista, serio: r.serio || null, ...elegirSiguiente(r, yo.tutora), sugerencias: r.sugerencias, intentos: 0 };
       pintarSugerencias([r.correccion.modelo]);
     } else pintarSugerencias(r.sugerencias);
     if (ensenanza) {
@@ -761,8 +766,8 @@ function repetir(entrada, burbuja) {
     yo.esperaRepetir = null;
     burbuja.classList.add('repeticion-bien');
     destello('verde');
-    ui.avatar.gesto('celebrar');
-    partes = [peldano.fraseBanco(yo.peldano, 'celebra') || fraseTutora(yo.tutora, 'celebra'), er.siguiente];
+    ui.avatar.gesto(er.serio ? 'asentir' : 'celebrar');
+    partes = [enEspanol(yo, 'celebra', er.serio) || (er.serio ? calma('celebra') : fraseTutora(yo.tutora, 'celebra')), er.siguiente];
     es = er.siguienteEs || '';
   } else {
     er.intentos++;
@@ -770,11 +775,11 @@ function repetir(entrada, burbuja) {
     // Fase 2B: en el peldaño 1 el aviso va en español («Una vez más:») y separado de la frase, para que cada uno
     // suene en su idioma; en los demás, igual que antes (aviso y frase juntos, en inglés).
     const aviso1 = (tipo) => {
-      const es = peldano.fraseBanco(yo.peldano, tipo);
-      return es ? [es, er.modelo] : [`${fraseTutora(yo.tutora, tipo)} ${er.modelo}`];
+      const es = enEspanol(yo, tipo, er.serio);
+      return es ? [es, er.modelo] : [`${er.serio ? calma(tipo) : fraseTutora(yo.tutora, tipo)} ${er.modelo}`];
     };
     if (er.intentos < 2) {
-      ui.avatar.gesto(yo.tutora === 'zuri' ? 'ceja' : 'duda');
+      ui.avatar.gesto(er.serio ? 'asentir' : yo.tutora === 'zuri' ? 'ceja' : 'duda');
       partes = aviso1('otraVez');
     } else {
       yo.esperaRepetir = null; // sigue la charla; el error ya se contó una vez
@@ -789,7 +794,7 @@ function repetir(entrada, burbuja) {
   for (const p of partes) for (const f of voz.frases(p)) resp.opc.onFrase(f);
   const texto = partes.join(' ');
   yo.turnos.push({ quien: 'eva', texto, es, sugerencias: yo.esperaRepetir ? [er.modelo] : er.sugerencias });
-  resp.terminar({ respuesta_en: texto, respuesta_es: es, emocion: rev.ok ? 'celebrando' : 'animo' });
+  resp.terminar({ respuesta_en: texto, respuesta_es: es, emocion: er.serio ? 'neutral' : rev.ok ? 'celebrando' : 'animo' });
   pintarSugerencias(yo.esperaRepetir ? [er.modelo] : er.sugerencias);
   if (hablado) accionesDicho(burbuja, entrada);
 }
@@ -1406,6 +1411,7 @@ function completarBurbujaEva(burbuja, escuchar, r, cola) {
 function reaccionar(r, celebrar) {
   if (!ui) return;
   const a = ui.avatar;
+  if (r.serio) return a.gesto('asentir'); // fase 8B: ni ceja, ni risa, ni pulgar
   if (celebrar) return a.gesto('celebrar');
   if (r.correccion || r.aclaracion) return a.gesto(s && s.tutora === 'zuri' && r.correccion ? 'ceja' : 'duda');
   if (r.emocion === 'risa') return a.gesto('reir');

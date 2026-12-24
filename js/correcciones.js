@@ -190,6 +190,12 @@ export const REGLAS = [
   },
 ];
 
+/** Fase 8B: pasa TODAS las reglas a la frase modelo, las veces que haga falta («She have 20 years and my brother have 25 years»). */
+function sinFallos(modelo) {
+  for (const r of REGLAS) for (let i = 0; i < 4 && r.hay(modelo); i++) modelo = r.arreglar(modelo);
+  return modelo;
+}
+
 /**
  * Revisa la corrección de Gemini contra las reglas fijas.
  * @param correccion la corrección ya normalizada (o null)
@@ -200,11 +206,16 @@ export function revisarCorreccion(correccion, frase) {
   const t = String((correccion && correccion.dijiste) || frase || '').replace(/[’‘]/g, "'").trim();
   if (!t) return correccion;
   const regla = REGLAS.find((r) => r.hay(t));
-  if (!regla) return correccion;
-  if (correccion && correccion.modelo && regla.bien(correccion.modelo) && !regla.hay(correccion.modelo)) return correccion;
+  // Lo que explica Gemini ya está bien, pero su frase modelo aún puede traer otro error de estos: se arregla sin cambiar la explicación.
+  const pulida = () => {
+    const m = sinFallos(correccion.modelo);
+    return m === correccion.modelo ? correccion : { ...correccion, modelo: mayus(m), mejor: mayus(m), regla: correccion.regla || 'modelo' };
+  };
+  if (!regla) return correccion && correccion.modelo ? pulida() : correccion;
+  if (correccion && correccion.modelo && regla.bien(correccion.modelo) && !regla.hay(correccion.modelo)) return pulida();
   // Si la frase modelo de Gemini aún trae el error, se arregla sobre ella (conserva sus otros arreglos); si no, sobre la del alumno.
   const base = correccion && correccion.modelo && regla.hay(correccion.modelo) ? correccion.modelo : t;
-  let modelo = regla.arreglar(base);
+  let modelo = sinFallos(regla.arreglar(base));
   modelo = mayus(modelo.trim());
   if (!/[.!?]$/.test(modelo)) modelo += '.';
   const d = regla.datos(t);

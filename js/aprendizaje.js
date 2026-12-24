@@ -1,7 +1,7 @@
 // Perfil de aprendizaje: cómo aprende el estudiante y en qué falla.
 // Se actualiza al cerrar cada sesión con lo que ya hay (datos locales + el resumen de Gemini):
 // no hace peticiones extra. Se inyecta resumido en el prompt de cada sesión (≤ 800 tokens).
-import { db, guardar, norm, aprendizajeVacio } from './store.js';
+import { db, guardar, norm, aprendizajeVacio, apodo } from './store.js';
 import { hoyLocal } from './util.js';
 import { palabrasDificiles } from './repaso.js';
 import { paraTutora } from './silencio.js';
@@ -207,25 +207,39 @@ export function olvidar(clave) {
 }
 
 /**
- * El foco del día en inglés, para la tutora: la misma estructura que la lección y la práctica de hoy (alumno.js).
- * Le da ejemplos y una idea para preguntar; nunca la nombra ni la examina.
+ * La lección del foco, lista para una charla. Presentarse (a1-01) es la única que pregunta algo que la app ya sabe: con tu nombre
+ * guardado, en la charla se practica «I'm…» con cómo te sientes con lo que cuentas y qué eres (la lección no cambia). Medido con
+ * Gemini real: si se le ofrecía «dónde estás», soltaba «Where are you right now?» sin venir a cuento.
  */
-export function bloqueFoco() {
-  const f = foco();
-  const l = leccion(f.id);
-  const e = f.vivo && f.error && f.error.dijiste ? ` Their own mistake with it: "${sinPunto(f.error.dijiste)}" -> "${sinPunto(f.error.mejor)}".` : '';
-  return `- FOCUS OF TODAY: the student needs to SAY sentences like ${l.frases.slice(0, 3).map((x) => `"${x.en}"`).join(', ')} (${l.estructura}).${e} Create the occasion: most of your questions (at least 2 of every 3) must be ones whose natural answer needs that structure. How: ${l.charla.pide} Fit it to what you are talking about and vary the question. Before you write a question, imagine their shortest natural answer: if it would be correct WITHOUT that structure, ask something else (at most 1 of every 3 questions may be free). Never name the structure, never quiz, never ask them to "use" or "practice" it.`;
+function deCharla(id) {
+  const l = leccion(id);
+  if (l.id !== 'a1-01' || !apodo()) return l;
+  const pide = 'Ask how they feel about what they just told you, or what kind of person they are with it (coffee: "Are you a morning person?"; a long day: "Are you tired?"), so they answer "I\'m…". You already know their name.';
+  return { ...l, estructura: 'I am (I\'m) + cómo te sientes con eso o qué eres', frases: ["I'm a student.", "I'm very tired today.", "I'm good at cooking."].map((en) => ({ en })), charla: { ...l.charla, pide } };
 }
 
 /**
- * Recordatorio del foco para una respuesta concreta (n = las que lleva dichas la tutora): 2 de cada 3. Medido con Gemini real:
- * solo con el bloque de arriba, a partir de la tercera pregunta se le olvidaba.
+ * El foco del día en inglés, para la tutora: la misma estructura que la lección y la práctica de hoy (alumno.js).
+ * Le da ejemplos y una idea para preguntar; nunca la nombra ni la examina. Fase 8B: primero la conversación, después el foco.
+ */
+export function bloqueFoco() {
+  const f = foco();
+  const l = deCharla(f.id);
+  const e = f.vivo && f.error && f.error.dijiste ? ` Their own mistake with it: "${sinPunto(f.error.dijiste)}" -> "${sinPunto(f.error.mejor)}".` : '';
+  return `- FOCUS OF TODAY: the student needs to SAY sentences like ${l.frases.slice(0, 3).map((x) => `"${x.en}"`).join(', ')} (${l.estructura}).${e} THE CONVERSATION COMES FIRST: answer what they ask and follow their story. Then look for the occasion inside that story: in about 2 of every 3 turns, word your question so that its shortest natural answer needs that structure. How: ${l.charla.pide} If it does not fit what they just said, ask what a friend would ask and leave it for the next turn; never invent or assume something that happened to them to force it, and never copy those sentences. Never name the structure, never quiz, never ask them to "use" or "practice" it.`;
+}
+
+/**
+ * Recordatorio del foco para una respuesta concreta (n: el turno que toca, ver avisoFoco en gemini.js): 2 de cada 3. Medido con
+ * Gemini real: solo con el bloque de arriba, a partir de la tercera pregunta se le olvidaba. Fase 8B: ya no lleva una frase de la
+ * lección como ejemplo, porque la copiaba («What is your name?» a quien ya conocía; «when your alarm rang?» sin venir a cuento).
  */
 export function recordarFoco(n) {
   if (n % 3 === 0) return null;
-  const l = leccion(foco().id);
-  const e = l.frases[n % l.frases.length];
-  return `Your question this turn must be one whose natural answer is a sentence like "${sinPunto(e.en)}" (${l.estructura}), about what you are talking about and in their own words. If they answered something like it, go one step further. Do not mention this.`;
+  const l = deCharla(foco().id);
+  // «to be + edad · How old are you?»: la pregunta de la lección se quita, o la repetiría tal cual.
+  const como = l.estructura.split(' · ').filter((x) => !l.frases.some((f) => f.en === x)).join(' · ') || l.estructura;
+  return `Stay on what they just told you. Ask the thing you are most curious about in THEIR story, worded so that its natural answer needs this structure: ${como}. If they already answered like that, go one step further. If it would sound odd or change the subject, ask the natural question and leave this for the next turn. Never assume an event they did not tell you. Do not mention this.`;
 }
 
 /** Bloque en inglés para el prompt de sistema. Máx. ~800 tokens. conFoco: false en la mini charla de una lección (ahí manda la lección). */

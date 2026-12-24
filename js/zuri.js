@@ -149,7 +149,7 @@ export function bloquePersonalidad(apodo) {
     `Always: ${SIEMPRE.join(' ')}`,
     `Never: ${NUNCA.join(' ')}`,
     PICANTE.join('\n'),
-    apodo ? `Call the student "${apodo}" sometimes (not every turn), naturally. You already know their name: never ask for it, not even as a challenge.` : '',
+    apodo ? `Call the student "${apodo}" sometimes (not every turn), naturally.` : '',
     'Tone examples (student -> you):',
     ...EJEMPLOS.map(([a, b]) => `- "${a}" -> "${b}"`),
     SERIO,

@@ -84,6 +84,7 @@ const ARCHIVOS = [
   'js/retiradas.js',
   'js/rutina.js',
   'js/semana.js',
+  'js/serio.js',
   'js/silencio-textos.js',
   'js/silencio.js',
   'js/sonidos.js',

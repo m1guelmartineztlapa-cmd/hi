@@ -51,7 +51,13 @@ export function cambioPorSonido(dijiste, mejor) {
       }
     }
   }
-  return null;
+  // Fase 8B: la frase modelo arregla todo a la vez. Si cambian varias palabras y TODAS suenan igual que las que dijiste
+  // («I eight too tacos» → «I ate two tacos»), también fue el teléfono; con una sola que no, es un error de verdad.
+  const ms = palabras(mejor);
+  if (ms.length !== ps.length) return null;
+  const otras = ps.map((p, i) => [p, ms[i]]).filter(([p, m]) => p !== m);
+  if (otras.length < 2 || !otras.every(([p, m]) => suenaIgual(p, m))) return null;
+  return { de: otras.map((x) => x[0]).join(' / '), a: otras.map((x) => x[1]).join(' / ') };
 }
 
 /** Fase 1.5: ¿dos palabras suenan igual (o son la misma)? Lo usa la revisión de la repetición. */
