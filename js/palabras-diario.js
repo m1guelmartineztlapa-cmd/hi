@@ -584,7 +584,7 @@ lion|león|n|naturaleza|A big animal with a lot of hair around its head.|We hear
 fry|freír|v|comida|To cook something in hot oil.|First, fry the onion in a little oil.
 boring|aburrido (que aburre)|adj|cualidad|Not interesting or fun at all.|The movie was so boring that I fell asleep.
 battery|pila, batería|n|tecnologia|It gives power to a phone or a clock.|My phone battery only lasts four hours.
-tiger|tigre|n|naturaleza|A big, strong animal with black lines on its body.|A tiger can swim very well.
+tiger|tigre|n|naturaleza|A big, strong animal with black lines; it can kill a person.|A tiger can swim very well.
 pin|alfiler|n|objeto|A very small, thin thing that holds paper or clothes together.|Use a pin to hold the two pieces of cloth together.
 chef|chef, cocinero|n|trabajo|The person who prepares the food in a restaurant.|The chef came out to ask if we liked our dinner.
 snake|serpiente, víbora|n|naturaleza|A long animal without legs.|I saw a green snake in the grass.
@@ -652,7 +652,7 @@ slap|dar una bofetada|v|accion|To hit someone in the face with an open hand.|In 
 melt|derretirse|v|comida|To go from hard to almost water because of heat.|Eat your ice cream before it starts to melt!
 sauce|salsa|n|comida|Something you put on food so that it is less dry.|This sauce is too spicy for me.
 bake|hornear|v|comida|To cook something, like bread, with dry heat inside a machine.|Let's bake some cookies this afternoon.
-rub|frotar, tallar|v|cuerpo|To press your hand on something and move it back and forward.|Don't rub your eyes with dirty hands.
+rub|frotar, tallar|v|cuerpo|To press and move your hand on something again and again.|Don't rub your eyes with dirty hands.
 nasty|desagradable, malo|adj|persona|Very bad, or not kind at all.|He made a nasty comment about my clothes.
 clinic|clínica|n|salud|A small place where doctors see patients.|I took my son to the clinic because of his cough.
 interrupt|interrumpir|v|comunicacion|To speak while another person is still speaking.|Please don't interrupt me when I'm talking.
@@ -681,7 +681,7 @@ surgeon|cirujano|n|salud|A doctor who operates on people.|The surgeon operated o
 lap|regazo, piernas|n|cuerpo|The top of your legs when you are sitting.|The cat fell asleep on my lap.
 sneak|entrar o salir a escondidas|v|movimiento|To go to a place without letting anyone see you.|He tried to sneak out of the house at night.
 dancer|bailarín, bailarina|n|arte|A person who moves to music as a job.|She's a dancer in a famous ballet company.
-brake|freno|n|viaje|The part of a car or bike that makes it stop.|Press the brake! The light is red.
+brake|freno|n|viaje|The part of a car or bike that makes it stop.|Step on the brake! The light is red.
 helicopter|helicóptero|n|viaje|It can fly straight up and stay in one place.|A helicopter took the injured man to the hospital.
 couch|sofá|n|casa|A long seat for two or three people.|He fell asleep on the couch in front of the TV.
 stairs|escaleras|n|casa|You walk up or down them to get to another floor.|The elevator is broken, so we have to take the stairs.
@@ -722,7 +722,7 @@ burger|hamburguesa|n|comida|Round, hot fast food with bread on top and below.|He
 crawl|gatear|v|movimiento|To move on your hands and legs, like a baby.|The baby is learning to crawl.
 candle|vela|n|casa|You light it when there is no power, or at a party.|She lit a candle because the lights went out.
 trunk|cajuela, maletero|n|viaje|The space at the back of a car for your bags.|Put your suitcase in the trunk.
-trailer|remolque|n|viaje|It has no engine, so a car has to pull it.|They carried the horses in a trailer.
+trailer|remolque|n|viaje|It has no engine, so a car has to pull it.|He pulled the boat to the lake on a trailer.
 pathetic|patético|adj|cualidad|So bad or weak that you feel sorry or want to laugh.|What a pathetic excuse! Nobody will believe that.
 turtle|tortuga|n|naturaleza|A slow animal that carries a hard house on its back.|We saw a big turtle on the beach.
 homework|tarea|n|estudio|Work from school that you do at home.|I can't go out. I have a lot of homework.
@@ -730,7 +730,7 @@ headache|dolor de cabeza|n|salud|A pain above your eyes or in your head.|Turn of
 corn|maíz, elote|n|comida|Tortillas are made from this plant, which is as high as you.|I love grilled corn with chili and lime.
 clown|payaso|n|ocio|A person with a red nose who makes children laugh.|There was a clown at my son's birthday party.
 needle|aguja|n|salud|A doctor puts it in your arm to take some blood.|I close my eyes when the nurse takes out the needle.
-grip|agarrar con fuerza|v|accion|To hold something very hard.|Grip the rope with both hands.
+grip|agarrar con fuerza|v|accion|To close your hand around something and not let it go.|Grip the rope with both hands.
 loyal|leal|adj|persona|Always on the side of your friends.|Dogs are loyal to their owners.
 banana|plátano, banana|n|comida|A long, yellow food; you open it before you eat it.|The monkey is eating a banana.
 soap|jabón|n|casa|You use it with water to clean your hands.|Wash your hands with soap and water.
@@ -756,9 +756,9 @@ embarrassed|avergonzado, apenado|adj|sentimiento|When your face goes red because
 bucket|cubeta, balde|n|casa|You fill it with water to clean the floor.|He filled the bucket with water and soap.
 puppy|cachorro (de perro)|n|naturaleza|A baby dog.|We got a puppy for Christmas.
 diary|diario|n|estudio|A private book where you write about your day.|My sister got angry because I read her diary.
-mud|lodo, barro|n|naturaleza|Ground that is mixed with water.|The kids came home covered in mud.
+mud|lodo, barro|n|naturaleza|What the ground becomes after it rains for many hours.|The kids came home covered in mud.
 bargain|ganga|n|dinero|Something good that you buy for very little money.|Only ten dollars? What a bargain!
-champagne|champaña|n|comida|A drink with gas that people open on New Year.|We opened a bottle of champagne at midnight.
+champagne|champaña|n|comida|A wine with gas that people open on very special days.|We opened a bottle of champagne at midnight.
 thumb|pulgar|n|cuerpo|The short, wide part of your hand that stands apart.|The baby is sucking his thumb.
 roast|asar, rostizar|v|comida|To cook a big piece of meat for hours with dry heat.|We roast a turkey every Christmas.
 sketch|boceto, dibujo|n|arte|A quick drawing without many details.|He made a quick sketch of the house.
@@ -804,7 +804,7 @@ dessert|postre|n|comida|The sweet food that you eat at the end of dinner.|We had
 drawer|cajón|n|casa|A box in a table that you pull out to open.|The forks are in the top drawer.
 bicycle|bicicleta|n|viaje|You sit on it and move it with your legs.|He goes to work by bicycle, even in winter.
 roommate|compañero de cuarto|n|casa|A person who shares a house or room with you.|My roommate never washes the dishes.
-cleaner|persona de limpieza|n|trabajo|A person who is paid to clean an office or a house.|She works as a cleaner in a big hotel.
+cleaner|persona de limpieza|n|trabajo|A person who is paid to clean an office or a house.|The cleaner comes to our office every night.
 pencil|lápiz|n|estudio|You draw with it, and its marks are easy to remove.|Please use a pencil, not a pen, for the test.
 subway|metro (tren subterráneo)|n|ciudad|A train that runs under a city.|It's faster to take the subway than a taxi.
 sausage|salchicha|n|comida|A long, round piece of meat; a hot dog has one inside.|He put a sausage in the bread and added mustard.
@@ -882,7 +882,7 @@ that's why|por eso|expr|conectores|Used before the result of what you just said.
 wait for|esperar (a alguien o algo)|vp|tiempo|To stay in a place until someone comes.|I'll wait for you outside the bank.
 at all|para nada, en absoluto|expr|grado|Used to make "not" stronger.|I don't like coffee at all.
 think of|pensar en, ocurrírsele a uno|vp|pensar|To have an idea or a name come into your mind.|I can't think of a good name for the cat.
-each other|el uno al otro, entre sí|expr|persona|Used when I do something to you and you do it to me.|They love each other very much.
+each other|el uno al otro, entre sí|expr|persona|Used when I do something to you and you do the same.|They love each other very much.
 a bit|un poco|expr|cantidad|To a small degree; not very.|I'm a bit tired. Let's go home.
 take care of|cuidar, encargarse de|vp|familia|To give someone or something what they need.|Nurses take care of sick people.
 last night|anoche|expr|tiempo|Yesterday, after it got dark.|I didn't sleep well last night.
@@ -906,7 +906,7 @@ the rest of|el resto de|expr|cantidad|What is left of something.|I'll finish the
 about to|a punto de|expr|tiempo|Going to do something in a very short time.|Hurry! The train is about to leave.
 come from|venir de, ser de|vp|lugar|To have been born in a certain place.|I come from a small town in the north of Mexico.
 what's wrong|qué tienes, qué pasa|expr|comunicacion|What you ask when someone looks worried.|You look sad. What's wrong?
-come out|salir|vp|movimiento|To leave a place where you were inside.|The kids come out of school at three.
+come out|salir|vp|movimiento|To leave a place where you were inside.|He went into the store and didn't come out for an hour.
 how are you|cómo estás|expr|comunicacion|What you ask to know if a person feels well.|Hi, Laura! How are you today?
 no way|¡de ninguna manera!, ¡no puede ser!|expr|comunicacion|A strong answer that means you will never do it.|"Will you jump?" "No way! It's too high."
 go out|salir (a divertirse)|vp|ocio|To leave your house to have fun.|Do you want to go out for dinner tonight?
@@ -1067,7 +1067,7 @@ get lost|perderse|expr|viaje|To not know where you are.|Take a map so you don't 
 run out of|quedarse sin|vp|cantidad|To use all of something, so there is no more.|We're going to run out of gas soon.
 make a mistake|equivocarse|expr|pensar|To do something wrong without wanting to.|Don't worry if you make a mistake. Just try again.
 run into|encontrarse con (por casualidad)|vp|movimiento|To meet someone you know without planning it.|I always run into my old teacher at the supermarket.
-late for|tarde para|expr|tiempo|Not at a place at the right hour.|Hurry! You'll be late for school.
+late for|tarde para|expr|tiempo|Not at a place when you should already be there.|Hurry! You'll be late for school.
 in the end|al final|expr|tiempo|After everything that happened.|We looked at ten houses, and in the end we bought this one.
 look up|buscar (en un diccionario o internet)|vp|estudio|To find a word or a fact in a book or online.|If you don't know a word, look up its meaning.
 get used to|acostumbrarse a|expr|cambio|To feel after some time that something is normal.|You'll get used to the cold weather.
@@ -1121,13 +1121,13 @@ in a hurry|con prisa|expr|tiempo|When you have very little time.|I can't stop to
 make a difference|marcar la diferencia|expr|cambio|To have a good effect on something.|Your help can really make a difference in a child's life.
 sign up|inscribirse|vp|estudio|To put your name on a list for a class or activity.|I want to sign up for a cooking class.
 on purpose|a propósito|expr|accion|Because you wanted to do it.|He broke my phone on purpose! I saw him.
-pay back|devolver (dinero), pagar una deuda|vp|dinero|To return money that someone gave you.|I'll pay back the money next month.
+pay back|devolver (dinero), pagar una deuda|vp|dinero|To return money that someone let you use for a time.|I'll pay back the money next month.
 take place|tener lugar, celebrarse|expr|tiempo|To happen, often about an event with a date.|The concert will take place in the main square.
 sounds good|suena bien, me parece bien|expr|comunicacion|What you say when you like a plan.|"Let's have dinner at eight." "Sounds good!"
 carry out|llevar a cabo, realizar|vp|trabajo|To do what was planned or ordered.|The doctors have to carry out more tests.
 as usual|como siempre|expr|tiempo|In the same way as always.|He was late again, as usual.
 get together|reunirse, juntarse|vp|grupo|To meet with friends or family.|We always get together at Christmas.
-one another|unos a otros|expr|persona|Used when the people in a group all do something to the rest.|The players shook hands with one another after the game.
+one another|unos a otros|expr|persona|Used when everybody in a group does something to all the rest.|The players shook hands with one another after the game.
 in public|en público|expr|persona|Where other people can see you.|He gets nervous when he has to speak in public.
 leave out|omitir, dejar fuera|vp|accion|To not include something or someone.|Tell me everything, and don't leave out any details.
 for free|gratis|expr|dinero|Without paying.|Children under five can enter the museum for free.
@@ -1135,6 +1135,6 @@ fall down|caerse|vp|movimiento|To suddenly drop to the ground.|Be careful on the
 make money|ganar dinero|expr|dinero|To get paid, or to have a business that goes well.|She wants to make money selling her paintings.
 take a break|tomar un descanso|expr|trabajo|To stop working for a short time.|We've worked for three hours. Let's take a break.
 stay up|quedarse despierto, desvelarse|vp|cuerpo|To not go to bed until late.|The children can stay up late on Saturdays.
-take a walk|dar un paseo, caminar|expr|movimiento|To go outside on your feet to enjoy the air.|It's a beautiful evening. Let's take a walk.
+take a walk|dar un paseo, caminar|expr|movimiento|To go outside on foot, just to enjoy the air.|It's a beautiful evening. Let's take a walk.
 cut down|reducir, talar|vp|salud|To eat, drink or use less of something.|The doctor told me to cut down on salt.
 waste time|perder el tiempo|expr|tiempo|To use your day in a way that is not useful.|Don't waste time on social media. You have an exam!`;

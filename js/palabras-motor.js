@@ -174,7 +174,8 @@ export function avance(vocabulario, dichas) {
     n: acabo ? primeras + mas : primeras,
     de: acabo ? orden.length + resto.length : orden.length,
     sigue: acabo ? `Ya terminaste las ${mil(orden.length)} primeras. ` : mas ? `Y llevas ${mil(mas)} de las ${mil(resto.length)} que siguen. ` : '',
-    extras: `Vida diaria: ${lleva('diario')} de ${EXTRAS.diario.length} · Expresiones: ${lleva('expr')} de ${EXTRAS.expr.length}`,
+    // Con espacios que no parten: si no cabe en una línea, baja «Expresiones: 8 de 300» entero.
+    extras: [['Vida diaria', 'diario'], ['Expresiones', 'expr']].map(([t, g]) => `${t}: ${lleva(g)} de ${EXTRAS[g].length}`.replaceAll(' ', '\u00a0')).join(' · '),
   };
 }
 /** Lo que entendió el teléfono, arreglado para comparar una palabra suelta: «tshirt», «tee shirt» y «your welcome» suenan igual que las suyas. */

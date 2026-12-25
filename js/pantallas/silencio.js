@@ -85,7 +85,7 @@ function porqueFase(f) {
     const extra = (repaso.find((r) => r.tipo === 'nueva' && r.item.ref.extra) || {}).item;
     const nuevas = repaso.filter((r) => r.tipo === 'nueva').length - (extra ? 1 : 0);
     const v = repaso.length - e - nuevas - (extra ? 1 : 0);
-    const partes = [e && `${e} ${e === 1 ? 'error tuyo' : 'errores tuyos'}`, v && `${v} ${v === 1 ? 'palabra' : 'palabras'}`, nuevas && `${nuevas} ${nuevas === 1 ? 'palabra nueva' : 'palabras nuevas'}`, extra && (esExpresion(extra) ? 'una expresión' : 'una de la vida diaria')].filter(Boolean);
+    const partes = [e && `${e} ${e === 1 ? 'error tuyo' : 'errores tuyos'}`, v && `${v} ${v === 1 ? 'palabra' : 'palabras'}`, nuevas && `${nuevas} ${nuevas === 1 ? 'palabra nueva' : 'palabras nuevas'}`, extra && (esExpresion(extra) ? 'una expresión' : 'una palabra de la vida diaria')].filter(Boolean);
     return partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes.join('');
   }
   if (f.id === 'foco') return (focos[0] ? `${Mayus(focos[0].nombre)}. ${porqueDe(focos[0].id)}` : 'Lo que sigue en tu nivel.') + ['', ' Y una de hace semanas.', ' Y dos de hace semanas.'][x.plan.comprueba.length];
