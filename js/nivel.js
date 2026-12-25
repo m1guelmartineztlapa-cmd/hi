@@ -6,7 +6,8 @@
 //   ubicacion: { fecha, nivel | null, total, bien, huecos: [ids] } | null, pospuesta: fecha | null,
 //   examenes: [{ nivel, fecha, escrito, lectura, escucha (desde la 8C), hablado, total, aprobado, motivo, fallos: [ids] }],
 //   curso: el examen a medias | null, aMedias: la ubicación a medias | null,
-//   palabras: { hechas: [{ fecha, n (null: no valió), h, f, palabras }], faltan: [las que no conocías], curso } // fase 9B: prueba-palabras.js
+//   palabras: { hechas: [{ fecha, n (null: no valió), h, f, palabras }], faltan: [las que no conocías], curso }, // fase 9B: prueba-palabras.js
+//   abierto: el nivel cuyo examen ya estaba abierto al llegar la fase 9B, que pide más cosas: ese no se cierra
 // }
 // perfil.nivel es el nivel que estás trabajando: con A1 comprobado, trabajas A2. Nunca baja solo.
 import { db, guardar } from './store.js';
@@ -15,6 +16,7 @@ import { mapa, apuntar, nivelNum } from './alumno.js';
 
 export const DOMINADAS_PARA_ABRIR = 0.8;
 export const USADAS_PARA_ABRIR = 0.6;
+export const ESTABLES_PARA_ABRIR = 0.7;
 export const DIAS_REPETIR = 3;
 export const DIAS_HABLADO = 7;
 export const DIAS_PALABRAS = 14;
@@ -29,13 +31,24 @@ export const nivelActual = () => RUTA[nivelNum() - 1];
 export function pruebas() {
   const d = db();
   const p = (d.pruebas = d.pruebas && typeof d.pruebas === 'object' ? d.pruebas : {});
-  for (const [k, v] of Object.entries({ comprobado: null, vistas: {}, lecturas: [], escuchas: [], habladas: [], ubicacion: null, pospuesta: null, examenes: [], curso: null, aMedias: null, semanaVista: null, palabras: { hechas: [], faltan: [], curso: null } })) if (p[k] === undefined) p[k] = v;
+  for (const [k, v] of Object.entries({ comprobado: null, vistas: {}, lecturas: [], escuchas: [], habladas: [], ubicacion: null, pospuesta: null, examenes: [], curso: null, aMedias: null, semanaVista: null })) if (p[k] === undefined) p[k] = v;
+  if (!p.palabras) {
+    p.palabras = { hechas: [], faltan: [], curso: null };
+    const { nivel, faltan } = requisitos();
+    p.abierto = faltan.some((k) => k === 'dominadas' || k === 'usadas') ? null : nivel;
+  }
   return p;
 }
 export const comprobado = () => pruebas().comprobado;
 /** Cuántas palabras reconoces, según la última prueba que valió, o null. Se enseña hacia abajo, de 50 en 50: es aproximado. */
 export const sabePalabras = () => (pruebas().palabras.hechas.filter((x) => x.n !== null).at(-1) || { n: null }).n;
 export const de50 = (n) => Math.floor(n / 50) * 50;
+/** El día en que se puede hacer otra prueba de palabras: a los 14 días o, si la última no valió, al siguiente. null = hoy mismo. */
+export function otraDePalabras(hoy = hoyLocal()) {
+  const u = pruebas().palabras.hechas.at(-1);
+  const f = u && masDias(u.fecha, u.n === null ? 1 : DIAS_PALABRAS);
+  return f && f > hoy ? f : null;
+}
 /** «1,250» */
 export const mil = (n) => n.toLocaleString('es-MX');
 
@@ -58,16 +71,19 @@ export function trabajar(nivel, como, hoy = hoyLocal()) {
   guardar();
 }
 
-/** Qué falta para abrir el examen del nivel que trabajas. */
+/** Las cuatro cosas que abren el examen del nivel que trabajas: { nivel, van: { dominadas, … }, hacen: { … }, faltan: [las que aún no], cumple }. */
 export function requisitos(m = mapa()) {
   const nivel = nivelActual();
   const de = m.filter((x) => x.nivel === nivel);
-  const dominadas = de.filter((x) => x.estado === 'dominada').length;
-  const usadas = de.filter((x) => x.usada).length;
-  const hacenDom = Math.ceil(de.length * DOMINADAS_PARA_ABRIR - 1e-9);
-  const hacenUsa = Math.ceil(de.length * USADAS_PARA_ABRIR - 1e-9);
-  return { nivel, total: de.length, dominadas, usadas, hacenDom, hacenUsa, cumple: dominadas >= hacenDom && usadas >= hacenUsa };
+  const cuantas = (si) => de.filter(si).length;
+  const parte = (x) => Math.ceil(de.length * x - 1e-9);
+  const van = { dominadas: cuantas((x) => x.estado === 'dominada'), usadas: cuantas((x) => x.usada), estables: cuantas((x) => x.estable), palabras: sabePalabras() };
+  const hacen = { dominadas: parte(DOMINADAS_PARA_ABRIR), usadas: parte(USADAS_PARA_ABRIR), estables: parte(ESTABLES_PARA_ABRIR), palabras: PALABRAS[nivel] };
+  const faltan = Object.keys(van).filter((k) => van[k] < hacen[k]);
+  return { nivel, van, hacen, faltan, cumple: !faltan.length };
 }
+/** ¿Lo único que falta son palabras? Entonces entran más nuevas al día (repaso.js). */
+export const soloPalabras = () => sabePalabras() !== null && requisitos().faltan.join() === 'palabras';
 
 /** Estado del examen: 'aprobado' (solo B2, la meta final) | 'hablado' (queda hablar o escuchar: `falta` dice qué) | 'amedias' | 'espera' | 'abierto' | 'cerrado'. */
 export function estadoExamen(hoy = hoyLocal()) {
@@ -81,7 +97,7 @@ export function estadoExamen(hoy = hoyLocal()) {
   if (p.comprobado && p.comprobado.nivel === 'B2' && p.comprobado.como === 'examen') return { ...base, estado: 'aprobado' };
   if (ultimo && !ultimo.aprobado && ultimo.motivo !== 'caducado' && masDias(ultimo.fecha, DIAS_REPETIR) > hoy) return { ...base, estado: 'espera', desde: masDias(ultimo.fecha, DIAS_REPETIR) };
   // Suspender no obliga a volver a reunir los requisitos: a los 3 días se abre otra vez con otras preguntas.
-  return { ...base, estado: r.cumple || (ultimo && !ultimo.aprobado) ? 'abierto' : 'cerrado' };
+  return { ...base, estado: r.cumple || p.abierto === r.nivel || (ultimo && !ultimo.aprobado) ? 'abierto' : 'cerrado' };
 }
 
 /** Lo que falta (hablar, o escuchar y hablar) se guarda 7 días. Después el examen caduca: no cuenta como suspenso y lo contestado va a tu ficha. */

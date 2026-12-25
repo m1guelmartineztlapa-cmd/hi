@@ -4,7 +4,7 @@
 import { db, guardar } from './store.js';
 import { hoyLocal } from './util.js';
 import { barajar } from './lecciones.js';
-import { pruebas, masDias, DIAS_PALABRAS } from './nivel.js';
+import { pruebas, otraDePalabras } from './nivel.js';
 import { TODAS, INVENTADAS } from './palabras-todas.js';
 import { DE_LECCIONES } from './palabras-ngsl.js';
 import { TOTAL } from './lista-palabras.js';
@@ -33,18 +33,11 @@ export function contar(respuestas) {
   return { h, f, n: f > TOPE_FALSAS ? null : Math.floor(Math.max(0, (h - f) / (1 - f)) * TODAS.length + 1e-6) };
 }
 
-/** El día en que se puede hacer otra: a los 14 días o, si la última no valió, al día siguiente. null = hoy mismo. */
-export function desdeCuando(hoy = hoyLocal()) {
-  const u = pruebas().palabras.hechas.at(-1);
-  const f = u && masDias(u.fecha, u.n === null ? 1 : DIAS_PALABRAS);
-  return f && f > hoy ? f : null;
-}
-
 /** Empieza una prueba o sigue la que dejaste a medias: { palabras, dichas: ['1', '0', …] }. */
 export function empezar(hoy = hoyLocal()) {
   const p = pruebas().palabras;
   if (p.curso) return p.curso;
-  if (desdeCuando(hoy)) return null;
+  if (otraDePalabras(hoy)) return null;
   p.curso = { palabras: elegir(p.hechas.flatMap((x) => x.palabras || [])), dichas: '' };
   guardar();
   return p.curso;

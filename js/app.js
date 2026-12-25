@@ -54,6 +54,7 @@ const RUTAS = {
   ubicacion: { pinta: alAbrir(() => import('./pantallas/ubicacion.js'), (m) => m.ubicacion()), listo: true }, // fase 7B
   examen: { pinta: alAbrir(() => import('./pantallas/examen.js'), (m) => ((salirDelExamen = m.salirDelExamen), m.examen())), listo: true },
   prueba: { pinta: alAbrir(() => import('./pantallas/prueba-palabras.js').then((m) => m.estilos.then(() => m)), (m) => m.pruebaPalabras()), listo: true }, // fase 9B: #/palabras/prueba
+  calculo: { pinta: alAbrir(() => import('./pantallas/calculo.js').then((m) => m.estilos.then(() => m)), (m) => m.calculo()), pestana: 'progreso', listo: true }, // fase 9B: «Cómo se calcula»
   semana: { pinta: alAbrir(() => import('./pantallas/semana.js'), (m) => m.semana()), pestana: 'progreso', listo: true }, // fase 7B: los lunes
   silencio: { pinta: (tema) => silencio(tema), listo: true }, // práctica sin hablar
   escucha: { pinta: alAbrir(() => import('./pantallas/escucha.js').then((m) => m.estilos.then(() => m)), (m) => ((salirDeEscucha = m.salirDeEscucha), m.escucha())), listo: true }, // fase 8C

@@ -3,8 +3,8 @@
 import { h } from '../util.js';
 import { guardar, guardarSesion } from '../store.js';
 import { segundosContados } from '../practica.js';
-import { pruebas, nivelActual, sabePalabras, de50, mil, PALABRAS } from '../nivel.js';
-import { empezar, cerrar, desdeCuando, REALES, FALSAS } from '../prueba-palabras.js';
+import { pruebas, nivelActual, sabePalabras, de50, mil, PALABRAS, otraDePalabras } from '../nivel.js';
+import { empezar, cerrar, REALES, FALSAS } from '../prueba-palabras.js';
 import { TODAS } from '../palabras-todas.js';
 import { segmentos, fechaLarga } from '../componentes.js';
 import { quieto, SUAVE } from '../movimiento.js';
@@ -63,7 +63,7 @@ export function pruebaPalabras() {
   }
 
   const van = (pruebas().palabras.curso || { dichas: '' }).dichas.length;
-  const espera = !van && desdeCuando();
+  const espera = !van && otraDePalabras();
   if (espera) {
     const n = sabePalabras();
     pintar('espera', h('h1', { class: 'titulo-grande' }, n === null ? 'Mejor mañana' : `Unas ${mil(de50(n))} palabras`), h('p', { class: 'pr-lema', id: 'pp-espera' }, `Podrás medirlas otra vez desde el ${fechaLarga(espera)}, con palabras distintas.`), pie(volver('principal'), boton('pp-calculo', 'Cómo se calcula', () => ir('#/calculo'), 'texto')));

@@ -14,7 +14,8 @@ import * as oir from './escucha.js';
 import * as cerebro from '../escucha.js';
 import { AUDIOS_EXAMEN } from '../audios.js';
 import * as voz from '../voz.js';
-import { grupo, fila, segmentos, fechaLarga } from '../componentes.js';
+import { cuentas, loQueMasFalta } from '../tunivel.js';
+import { grupo, fila, fechaLarga } from '../componentes.js';
 import { crearAvatar } from '../avatar.js';
 import { tutora } from '../tutoras.js';
 import * as gemini from '../gemini.js';
@@ -65,7 +66,7 @@ function portada(e) {
   x.caja.dataset.estado = e.estado;
   if (e.estado === 'aprobado') return pintar('portada', ...titulo('B2 comprobado', 'Aprobaste el último examen de la app. Esta era la meta.'), pie(boton('examen-volver', 'Volver al progreso', () => ir('#/progreso'))));
   if (e.estado === 'cerrado')
-    return pintar('portada', ...titulo('Todavía cerrado', `Se abre cuando ${e.nivel} esté casi dominado. Así el examen confirma lo que sabes, no lo adivina.`), faltaParaAbrir(e), pie(boton('examen-practicar', `Practicar: ${foco().nombre}`, () => ir(`#/silencio/${foco().id}`)), boton('examen-volver', 'Volver al progreso', () => ir('#/progreso'), 'secundario')));
+    return pintar('portada', ...titulo('Todavía cerrado', `${loQueMasFalta(e)} Así el examen confirma lo que sabes, no lo adivina.`), cuentas(e, 'falta'), pie(boton('examen-practicar', `Practicar: ${foco().nombre}`, () => ir(`#/silencio/${foco().id}`)), boton('examen-volver', 'Volver al progreso', () => ir('#/progreso'), 'secundario')));
   if (e.estado === 'espera')
     return pintar('portada', ...titulo('Se abre pronto', `Podrás repetirlo desde el ${dia(e.desde)}, con otras preguntas. Mientras tanto, esto es lo que más te ayuda:`), ...paraMejorar(e.ultimo), pie(boton('examen-volver', 'Volver al progreso', () => ir('#/progreso'), 'secundario')));
   if (e.estado === 'hablado')
@@ -77,11 +78,6 @@ function portada(e) {
     pie(boton('empezar-examen', c ? 'Seguir el examen' : 'Empezar', () => (empezarExamen() ? seguir() : portada(estadoExamen()))), boton('examen-volver', 'Ahora no', () => ir('#/progreso'), 'texto')));
 }
 
-/** Las dos cuentas que abren el examen. */
-export function faltaParaAbrir(e) {
-  const linea = (id, texto, van, hacen) => h('li', { id }, h('span', {}, h('strong', {}, `${van} de ${hacen}`), ` ${texto}`), segmentos(van / hacen, 10));
-  return h('ul', { class: 'pr-falta', id: 'falta-examen' }, linea('falta-dominadas', `estructuras de ${e.nivel} dominadas`, Math.min(e.dominadas, e.hacenDom), e.hacenDom), linea('falta-usadas', 'usadas bien al hablar', Math.min(e.usadas, e.hacenUsa), e.hacenUsa));
-}
 const paraPracticar = (ids) => grupo('Para practicar', ids.map((id) => fila({ ico: 'repaso', tono: 'rojo', titulo: Mayus(nombreDe(id)), detalle: leccion(id).titulo, alTocar: () => ir(`#/silencio/${id}`), datos: { id } })), { id: 'fallos-examen' });
 
 /** Tras un suspenso: las estructuras que fallaste (si hay) y, si falló la escucha, dónde practicarla. */

@@ -11,7 +11,7 @@ import { h } from './util.js';
 import * as peldano from './peldano.js';
 import { segmentos, fechaLarga } from './componentes.js';
 import { macizo } from './iconos.js';
-import { nivelActual, textoNivel, comprobado, pruebas, estadoExamen } from './nivel.js';
+import { nivelActual, textoNivel, comprobado, pruebas, estadoExamen, otraDePalabras, de50, mil } from './nivel.js';
 
 export const CHARLAS_MIN = 3;
 const recorte = (x) => Math.max(0, Math.min(100, Math.round(x)));
@@ -91,16 +91,31 @@ export function queFalta(pel, barras = []) {
   return l.slice(0, 3);
 }
 
+/** Las cuatro cosas que abren el examen, cada una con su barra. También en la portada del examen. */
+export function cuentas(e, id = 'tn') {
+  const NOMBRE = { dominadas: `estructuras de ${e.nivel} dominadas`, usadas: 'usadas bien al hablar', estables: 'recordadas semanas después', palabras: 'palabras que reconoces' };
+  return h('ul', { class: 'pr-falta', id: `${id}-examen` }, Object.keys(NOMBRE).map((k) => {
+    // Puedes tener más de las que pide el examen: «20 de 16» no se entiende, así que se queda en «16 de 16».
+    const [van, hacen] = [e.van[k], e.hacen[k]];
+    const n = Math.min(k === 'palabras' ? de50(van || 0) : van, hacen);
+    return h('li', { id: `${id}-${k}`, dataset: { van: van ?? '', hacen } }, h('span', {}, van === null ? 'Sin medir: ' : [h('strong', {}, `${mil(n)} de ${mil(hacen)}`), ' '], NOMBRE[k]), segmentos(n / hacen, 10));
+  }));
+}
+
+/** Una sola frase con lo que más falta, comparado con lo que pide el examen. */
+export function loQueMasFalta({ van, hacen, faltan }) {
+  const k = faltan.filter((x) => van[x] !== null).sort((a, b) => van[a] / hacen[a] - van[b] / hacen[b])[0];
+  if (!k) return 'Solo falta medir tus palabras. Son 3 minutos.';
+  const n = hacen[k] - (k === 'palabras' ? de50(van[k]) : van[k]);
+  return `Lo que más te falta: ${{ dominadas: `dominar ${n} ${n === 1 ? 'estructura' : 'estructuras'} más`, usadas: `usar bien ${n} más al hablar`, estables: `recordar ${n} ${n === 1 ? 'estructura semanas después de dominarla' : 'estructuras semanas después de dominarlas'}`, palabras: `unas ${mil(n)} palabras` }[k]}.`;
+}
+
 /** Lo que falta para el examen y su botón, o la prueba de ubicación si aún no la haces. */
 function tarjetaExamen() {
   const e = estadoExamen();
-  // Puedes dominar más de las que pide el examen: «20 de 16» no se entiende, así que se queda en «16 de 16».
-  const linea = (id, texto, van, hacen) => h('li', { id, dataset: { van, hacen } }, h('span', {}, h('strong', {}, `${Math.min(van, hacen)} de ${hacen}`), ` ${texto}`), segmentos(Math.min(1, van / hacen), 10));
-  const cuentas = h('ul', { class: 'pr-falta', id: 'tn-examen' }, linea('tn-dominadas', `estructuras de ${e.nivel} dominadas`, e.dominadas, e.hacenDom), linea('tn-usadas', 'usadas bien al hablar', e.usadas, e.hacenUsa));
-  const faltan = [Math.max(0, e.hacenDom - e.dominadas), Math.max(0, e.hacenUsa - e.usadas)];
   const TEXTO = {
-    cerrado: `El examen de ${e.nivel} se abre cuando ${[faltan[0] && `domines ${faltan[0]} más`, faltan[1] && `uses ${faltan[1]} más al hablar`].filter(Boolean).join(' y ')}.`,
-    abierto: `El examen de ${e.nivel} está abierto. Son unos 14 minutos.`,
+    cerrado: loQueMasFalta(e),
+    abierto: `El examen de ${e.nivel} ${e.cumple || e.ultimo ? 'está abierto' : 'ya estaba abierto y sigue así'}. Son unos 14 minutos.`,
     amedias: `Tienes el examen de ${e.nivel} a medias.`,
     hablado: `Te falta ${e.falta} en el examen de ${e.nivel}. Tienes hasta el ${fechaLarga(e.vence || '')}.`,
     espera: `El examen de ${e.nivel} se abre otra vez el ${fechaLarga(e.desde || '')}.`,
@@ -111,10 +126,12 @@ function tarjetaExamen() {
   return h(
     'div',
     { class: 'tarjeta tn-examen', id: 'tarjeta-examen', dataset: { estado: e.estado } },
-    e.estado !== 'aprobado' && cuentas,
+    e.estado !== 'aprobado' && cuentas(e),
     h('p', { class: 'suave', id: 'tn-examen-texto' }, TEXTO[e.estado]),
     BOTON[e.estado] && h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'ir-examen', onclick: () => (location.hash = '#/examen') }, BOTON[e.estado]),
-    sinUbicar && h('button', { type: 'button', class: `btn ${BOTON[e.estado] ? 'btn-secundario' : 'btn-principal'} btn-ancho`, id: 'ir-ubicacion', onclick: () => (location.hash = '#/ubicacion') }, pruebas().aMedias ? 'Seguir la prueba de ubicación' : 'Comprobar mi nivel (10 min)')
+    sinUbicar && h('button', { type: 'button', class: `btn ${BOTON[e.estado] ? 'btn-secundario' : 'btn-principal'} btn-ancho`, id: 'ir-ubicacion', onclick: () => (location.hash = '#/ubicacion') }, pruebas().aMedias ? 'Seguir la prueba de ubicación' : 'Comprobar mi nivel (10 min)'),
+    e.faltan.includes('palabras') && !otraDePalabras() && h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'ir-palabras', onclick: () => (location.hash = '#/palabras/prueba') }, 'Medir mis palabras (3 min)'),
+    h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'ir-calculo', onclick: () => (location.hash = '#/calculo') }, 'Cómo se calcula')
   );
 }
 

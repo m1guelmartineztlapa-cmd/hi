@@ -10,13 +10,15 @@ import { hoyLocal } from './util.js';
 import { INTERVALOS, sumarDias } from './frases.js';
 import { metaMinutos } from './meta.js';
 import * as palabras from './lista-palabras.js';
+import { soloPalabras } from './nivel.js';
 
 export const MAX_ERRORES = 5;
 export const MAX_PALABRAS = 4;
 // Fase 7C: el tope de tarjetas de palabras sube con tu meta (una por minuto, de 6 a 30) y las nuevas son la cuarta parte, 5 como
 // mucho. Con 6 al día, en 240 días solo se veían unas 180 palabras; con 20, unas 560, en 3 o 4 minutos diarios.
 export const topeVocab = (min = metaMinutos()) => Math.min(30, Math.max(6, min));
-export const nuevasAlDia = (min = metaMinutos()) => Math.min(5, Math.floor(topeVocab(min) / 4));
+// Fase 9B: si para el examen solo te faltan palabras, 8 en vez de 5, con el mismo tope.
+export const nuevasAlDia = (min = metaMinutos(), mas = soloPalabras()) => Math.min(mas ? 8 : 5, Math.floor(topeVocab(min) / (mas ? 2.5 : 4)));
 export const RONDA = 15; // en voz alta, de 15 en 15: si quedan más, se ofrece otra ronda
 
 const toca = (x, hoy) => !x.dominado && (!x.proxima || x.proxima <= hoy);
