@@ -540,7 +540,7 @@ kick|patear|v|movimiento|To hit something with your foot.|Kick the ball to me!
 closely|de cerca, con atención|adv|accion|In a way that gives a lot of attention to every detail.|Watch closely, and then try it yourself.
 multiple|múltiple, varios|adj|cantidad|Many; more than one.|She speaks multiple languages.
 yield|producir, rendir|v|cambio|To produce something, like food or a result.|These trees yield a lot of fruit every summer.
-via|por, a través de|prep|movimiento|By way of; through.|We flew to Madrid via London.
+via|vía, pasando por|prep|movimiento|By way of; through.|We flew to Madrid via London.
 legislation|legislación, leyes|n|ley|A group of laws.|Congress passed new legislation to protect workers.
 county|condado|n|lugar|A part of a state with its own local government.|They live in a small county in Texas.
 unlike|a diferencia de|prep|conectores|Different from.|Unlike my sister, I hate shopping.
@@ -688,7 +688,7 @@ repair|reparar|v|trabajo|To fix something that is broken.|How much does it cost 
 collapse|derrumbarse, desplomarse|v|movimiento|To fall down suddenly.|The old bridge could collapse at any moment.
 borrow|pedir prestado|v|dinero|To take something from someone and give it back later.|Can I borrow your pen for a minute?
 fundamental|fundamental|adj|cualidad|Most basic and important.|Reading is a fundamental skill for every child.
-dish|platillo, plato|n|comida|Food prepared in a certain way, for one part of dinner.|My favorite dish is chicken with rice.
+dish|platillo, plato|n|comida|Food that is prepared in a certain way.|My favorite dish is chicken with rice.
 abroad|en el extranjero, al extranjero|adv|viaje|In or to another country.|My daughter wants to study abroad next year.
 soul|alma|n|persona|The part of a person that some believe never dies.|Many people believe that the soul lives on after death.
 capable|capaz|adj|persona|Able to do something.|She's capable of winning the race.
@@ -942,7 +942,7 @@ distinction|distinción, diferencia|n|pensar|A clear difference between two thin
 satisfaction|satisfacción|n|sentimiento|The good feeling when you get what you wanted.|Helping people gives me great satisfaction.
 incorporate|incorporar|v|cambio|To make something part of a bigger thing.|Try to incorporate more vegetables into your diet.
 pour|servir, verter|v|comida|To make a drink move from a bottle into a glass.|Can you pour me some water, please?
-sweep|barrer|v|casa|To clean the floor, but without water.|I'll wash the dishes if you sweep the floor.
+sweep|barrer|v|casa|To clean the floor with a long stick, without water.|I'll wash the dishes if you sweep the floor.
 obligation|obligación|n|ley|Something you must do.|You're under no obligation to buy anything.
 sir|señor (al dirigirse a él)|n|persona|A formal word you say when you speak to a man.|Excuse me, sir. Is this your umbrella?
 evaluate|evaluar|v|estudio|To study something and decide how good it is.|Teachers evaluate their students twice a year.
@@ -1145,7 +1145,7 @@ anticipate|prever, anticipar|v|pensar|To think that something will happen and be
 dependent|dependiente|adj|familia|Needing someone or something in order to live.|Young children are completely dependent on their parents.
 specialize|especializarse|v|trabajo|To know a lot about one thing and work on it.|She wants to specialize in children's medicine.
 angle|ángulo|n|ciencia|The space between two lines that meet at a point.|A square has a right angle at each corner.
-chicken|pollo|n|comida|A farm animal that cannot fly well, and that people often eat.|We're having chicken and rice for dinner.
+chicken|pollo|n|comida|The farm animal that people eat most; it cannot fly well.|We're having chicken and rice for dinner.
 anxiety|ansiedad|n|salud|A strong feeling of worry.|Exercise can help with stress and anxiety.
 virus|virus|n|salud|A very small thing that causes a disease.|The flu is caused by a virus.
 precisely|precisamente, exactamente|adv|cantidad|Exactly.|The meeting starts at precisely nine o'clock.
@@ -1203,7 +1203,7 @@ margin|margen|n|estudio|The space at the side of a page, where nobody writes.|Th
 beneath|debajo de|prep|lugar|Under.|The keys were beneath a pile of papers.
 opponent|oponente, contrincante|n|ocio|The person you play or fight against.|My opponent in the chess match was only ten!
 resist|resistir, resistirse a|v|accion|To stop yourself from doing something you want to do.|I can't resist chocolate cake.
-capability|capacidad|n|accion|The power or skill to do something.|This phone has the capability to work under water.
+capability|capacidad|n|accion|The power or skill to do something.|This phone has the capability to work underwater.
 absolute|absoluto, total|adj|grado|Complete.|I have absolute trust in my doctor.
 correspond|corresponder|v|pensar|To match something, or be about the same.|The numbers on the map correspond to the list below.
 stroke|derrame cerebral|n|salud|When blood suddenly stops reaching a part of someone's brain.|After his stroke, he had to learn to speak again.
