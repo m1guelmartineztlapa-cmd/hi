@@ -1,0 +1,12 @@
+/* Fase 9B: la prueba de palabras y «Cómo se calcula». Se carga al abrirlas. Solo nombra colores de temas.css. */
+.pp-tarjeta { flex: 1; display: grid; place-items: center; min-height: 220px; margin: 0; padding: 24px 16px; text-align: center; }
+.pp-tarjeta strong { font-size: clamp(34px, 11vw, 48px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; overflow-wrap: anywhere; }
+.pp-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pp-dos .btn { min-height: 64px; margin: 0; }
+.pp-lista { margin: 6px 0 0; font-size: 16px; line-height: 1.6; color: var(--sub-fuerte); }
+.calculo .tarjeta p { margin: 0 0 10px; line-height: 1.45; }
+.calculo .tarjeta p:last-child { margin: 0; }
+.calculo .tarjeta h2 { margin: 0 0 8px; font-size: 20px; }
+.ca-tabla { width: 100%; border-collapse: collapse; margin: 0 0 10px; font-variant-numeric: tabular-nums; }
+.ca-tabla :is(th, td) { padding: 10px 0; text-align: left; font-weight: 400; border-top: 1px solid var(--separador); }
+.ca-tabla td { text-align: right; font-weight: 600; }

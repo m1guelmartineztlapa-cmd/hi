@@ -5,7 +5,8 @@
 //   vistas: { 'a1-01:h': fecha }, lecturas: [ids], escuchas: [ids], habladas: [ids],      // para no repetir preguntas
 //   ubicacion: { fecha, nivel | null, total, bien, huecos: [ids] } | null, pospuesta: fecha | null,
 //   examenes: [{ nivel, fecha, escrito, lectura, escucha (desde la 8C), hablado, total, aprobado, motivo, fallos: [ids] }],
-//   curso: el examen a medias | null, aMedias: la ubicación a medias | null
+//   curso: el examen a medias | null, aMedias: la ubicación a medias | null,
+//   palabras: { hechas: [{ fecha, n (null: no valió), h, f, palabras }], faltan: [las que no conocías], curso } // fase 9B: prueba-palabras.js
 // }
 // perfil.nivel es el nivel que estás trabajando: con A1 comprobado, trabajas A2. Nunca baja solo.
 import { db, guardar } from './store.js';
@@ -16,6 +17,9 @@ export const DOMINADAS_PARA_ABRIR = 0.8;
 export const USADAS_PARA_ABRIR = 0.6;
 export const DIAS_REPETIR = 3;
 export const DIAS_HABLADO = 7;
+export const DIAS_PALABRAS = 14;
+/** Fase 9B: cuántas de las 2.809 palabras más usadas hay que reconocer. De Milton y Alexiou, llevado a esta lista (el de A1 es nuestro). */
+export const PALABRAS = { A1: 650, A2: 1200, B1: 2000, B2: 2300 };
 export const RUTA = ['A1', 'A2', 'B1', 'B2'];
 export const masDias = (f, n) => { const [a, m, d] = f.split('-').map(Number); return hoyLocal(new Date(a, m - 1, d + n)); };
 export const siguienteNivel = (n) => RUTA[RUTA.indexOf(n) + 1] || null;
@@ -25,10 +29,15 @@ export const nivelActual = () => RUTA[nivelNum() - 1];
 export function pruebas() {
   const d = db();
   const p = (d.pruebas = d.pruebas && typeof d.pruebas === 'object' ? d.pruebas : {});
-  for (const [k, v] of Object.entries({ comprobado: null, vistas: {}, lecturas: [], escuchas: [], habladas: [], ubicacion: null, pospuesta: null, examenes: [], curso: null, aMedias: null, semanaVista: null })) if (p[k] === undefined) p[k] = v;
+  for (const [k, v] of Object.entries({ comprobado: null, vistas: {}, lecturas: [], escuchas: [], habladas: [], ubicacion: null, pospuesta: null, examenes: [], curso: null, aMedias: null, semanaVista: null, palabras: { hechas: [], faltan: [], curso: null } })) if (p[k] === undefined) p[k] = v;
   return p;
 }
 export const comprobado = () => pruebas().comprobado;
+/** Cuántas palabras reconoces, según la última prueba que valió, o null. Se enseña hacia abajo, de 50 en 50: es aproximado. */
+export const sabePalabras = () => (pruebas().palabras.hechas.filter((x) => x.n !== null).at(-1) || { n: null }).n;
+export const de50 = (n) => Math.floor(n / 50) * 50;
+/** «1,250» */
+export const mil = (n) => n.toLocaleString('es-MX');
 
 /** ¿Hay que ofrecer la prueba de ubicación? Hasta hacerla (o aprobar un examen), salvo que la hayas pospuesto. */
 export function ofrecerUbicacion(hoy = hoyLocal()) {

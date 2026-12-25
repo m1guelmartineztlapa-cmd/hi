@@ -70,9 +70,20 @@ const itemVocab = (v, practica = false) => {
 };
 
 /** Tus palabras guardadas que aún no repasas, las más antiguas primero. */
-const nuevasTuyas = (lista) => lista.filter((v) => !v.ultimoRepaso).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+const nuevasTuyas = (lista) => lista.filter((v) => !v.ultimoRepaso).sort((a, b) => faltan().includes(raiz(b.en)) - faltan().includes(raiz(a.en)) || String(a.fecha).localeCompare(String(b.fecha)));
 
-/** Reparto del día: las que vuelven primero; con lo que quede del tope, las nuevas de tus charlas y luego las de la lista. */
+/** Fase 9B: las que no conocías en la prueba de palabras y aún no tienes. */
+const faltan = () => ((db().pruebas || {}).palabras || {}).faltan || [];
+const raiz = (en) => norm(en).replace(/^(to|an?|the) /, '');
+function sinConocer(tengo) {
+  const van = new Set(tengo.map(raiz));
+  return faltan().filter((en) => !van.has(en));
+}
+
+/**
+ * Reparto del día: las que vuelven primero; con lo que quede del tope, las que no conocías en la prueba de palabras, las nuevas de tus
+ * charlas y luego las de la lista.
+ */
 function repartoVocab(hoy) {
   const todas = (db().vocabulario || []).filter((v) => v && v.en);
   const lista = todas.filter((v) => !v.dominado);
@@ -84,9 +95,11 @@ function repartoVocab(hoy) {
     .sort((a, b) => String(a.proxima).localeCompare(String(b.proxima)))
     .slice(0, quedan);
   const cupo = Math.min(quedan - vuelven.length, Math.max(0, nuevasAlDia() - nuevasHoy));
-  const tuyas = nuevasTuyas(lista).slice(0, cupo);
-  const deLista = Math.min(cupo - tuyas.length, Math.max(0, palabras.TARJETAS - todas.filter((v) => v.ngsl).length));
-  return { vuelven, tuyas, deLista, tengo: todas.map((v) => v.en) };
+  const tengo = todas.map((v) => v.en);
+  const primero = sinConocer(tengo).slice(0, cupo);
+  const tuyas = nuevasTuyas(lista).slice(0, cupo - primero.length);
+  const deLista = Math.min(cupo - primero.length - tuyas.length, Math.max(0, palabras.TARJETAS - primero.length - todas.filter((v) => v.ngsl).length));
+  return { vuelven, primero, tuyas, deLista, tengo };
 }
 
 /**
@@ -100,18 +113,22 @@ export function vocabPendiente(hoy = hoyLocal(), { todas = false } = {}) {
     const resto = lista.filter((v) => !toca(v, hoy));
     return [...tocan.map((v) => itemVocab(v)), ...resto.map((v) => itemVocab(v, true))];
   }
-  const { vuelven, tuyas, deLista, tengo } = repartoVocab(hoy);
+  const { vuelven, primero, tuyas, deLista, tengo } = repartoVocab(hoy);
   // Las de la lista no se guardan hasta que las ves.
-  return [...vuelven, ...tuyas, ...palabras.siguientes(deLista, tengo).map((p) => ({ en: p.en, ngsl: 1 }))].map((v) => itemVocab(v));
+  const nueva = (en) => ({ en, ngsl: 1 });
+  return [...vuelven, ...(palabras.cargada() ? primero : []).map(nueva), ...tuyas, ...palabras.siguientes(deLista, [...tengo, ...primero]).map((p) => nueva(p.en))].map((v) => itemVocab(v));
 }
 
 /** Otra palabra nueva, cuando dices «Ya la sé» y aciertas. fuera: las que ya salieron en esta sesión. */
 export function otraNueva(fuera = []) {
   const van = new Set(fuera.map(norm));
   const todas = (db().vocabulario || []).filter((v) => v && v.en);
+  const tengo = [...todas.map((v) => v.en), ...fuera];
+  const [en] = sinConocer(tengo);
+  if (en) return itemVocab({ en, ngsl: 1 });
   const tuya = nuevasTuyas(todas.filter((v) => !v.dominado && !van.has(norm(v.en))))[0];
   if (tuya) return itemVocab(tuya);
-  const [p] = palabras.siguientes(1, [...todas.map((v) => v.en), ...fuera]);
+  const [p] = palabras.siguientes(1, tengo);
   return p ? itemVocab({ en: p.en, ngsl: 1 }) : null;
 }
 
@@ -152,8 +169,8 @@ export function pendientes(hoy = hoyLocal(), { conVocab = true } = {}) {
 
 /** Cuántas cosas tocan hoy (sin necesitar la lista de palabras cargada: lo usa la rutina al abrir Inicio). */
 export function cuantosPendientes(hoy = hoyLocal()) {
-  const { vuelven, tuyas, deLista } = repartoVocab(hoy);
-  return pendientes(hoy, { conVocab: false }).length + vuelven.length + tuyas.length + deLista;
+  const { vuelven, primero, tuyas, deLista } = repartoVocab(hoy);
+  return pendientes(hoy, { conVocab: false }).length + vuelven.length + primero.length + tuyas.length + deLista;
 }
 
 /** Apunta el resultado de un ítem. Devuelve {proxima, dominado}. */

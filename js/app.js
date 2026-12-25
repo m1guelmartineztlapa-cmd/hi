@@ -53,6 +53,7 @@ const RUTAS = {
   resumen: { pinta: resumen, listo: true },
   ubicacion: { pinta: alAbrir(() => import('./pantallas/ubicacion.js'), (m) => m.ubicacion()), listo: true }, // fase 7B
   examen: { pinta: alAbrir(() => import('./pantallas/examen.js'), (m) => ((salirDelExamen = m.salirDelExamen), m.examen())), listo: true },
+  prueba: { pinta: alAbrir(() => import('./pantallas/prueba-palabras.js').then((m) => m.estilos.then(() => m)), (m) => m.pruebaPalabras()), listo: true }, // fase 9B: #/palabras/prueba
   semana: { pinta: alAbrir(() => import('./pantallas/semana.js'), (m) => m.semana()), pestana: 'progreso', listo: true }, // fase 7B: los lunes
   silencio: { pinta: (tema) => silencio(tema), listo: true }, // práctica sin hablar
   escucha: { pinta: alAbrir(() => import('./pantallas/escucha.js').then((m) => m.estilos.then(() => m)), (m) => ((salirDeEscucha = m.salirDeEscucha), m.escucha())), listo: true }, // fase 8C
@@ -76,7 +77,7 @@ const raiz = document.getElementById('app');
 const pestanas = document.getElementById('pestanas');
 
 function pintar() {
-  const [, nombre = '', param] = location.hash.match(/^#\/([^/]*)\/?(.*)$/) || [];
+  const [, nombre = '', param] = location.hash.replace('palabras/prueba', 'prueba').match(/^#\/([^/]*)\/?(.*)$/) || [];
   const perfil = db().perfil;
   let r = RUTAS[nombre];
   // Primer uso o cuestionario sin terminar → a la bienvenida.
@@ -165,7 +166,7 @@ pestanas.append(
   ].map(([id, txt]) => h('a', { href: `#/${id}`, dataset: { pestana: id } }, icono(id, 'pestana-icono'), h('span', {}, txt)))
 );
 
-const PRACTICAS = ['charla', 'reto', 'repaso', 'leccion', 'silencio', 'escucha', 'ubicacion', 'examen'];
+const PRACTICAS = ['charla', 'reto', 'repaso', 'leccion', 'silencio', 'escucha', 'ubicacion', 'examen', 'prueba'];
 practica.registrarOcupado(() => charlaOcupada() || micro.estado() !== 'libre' || !!(leccionActual() && leccionActual().ocupado));
 practica.registrarAMedias(silencioAMedias);
 practica.registrarCelebracion(() => {
