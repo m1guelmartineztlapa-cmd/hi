@@ -60,6 +60,7 @@ export function cerrar(hoy = hoyLocal()) {
   const hecha = { fecha: hoy, n: r.n, h: Math.round(r.h * 100) / 100, f: r.f, palabras };
   // De cada prueba queda la cuenta; las palabras, solo de las dos últimas.
   p.hechas = [...p.hechas, hecha].slice(-40).map((x, i, l) => (i < l.length - 2 && x.palabras ? { ...x, palabras: undefined } : x));
+  p.dos = 1; // datos de la 4.4.0 en adelante: ver nivel.js
   p.curso = null;
   guardar();
   return { ...hecha, marcadas: palabras.filter((w, i) => dichas[i] === '1' && inventada.has(w)), nuevas, pasan: r.n === null ? [] : p.faltan };

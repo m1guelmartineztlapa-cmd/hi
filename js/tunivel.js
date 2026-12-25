@@ -98,14 +98,15 @@ export function cuentas(e, id = 'tn') {
     // Puedes tener más de las que pide el examen: «20 de 16» no se entiende, así que se queda en «16 de 16».
     const [van, hacen] = [e.van[k], e.hacen[k]];
     const n = Math.min(k === 'palabras' ? de50(van || 0) : van, hacen);
-    return h('li', { id: `${id}-${k}`, dataset: { van: van ?? '', hacen } }, h('span', {}, van === null ? 'Sin medir: ' : [h('strong', {}, `${mil(n)} de ${mil(hacen)}`), ' '], NOMBRE[k]), segmentos(n / hacen, 10));
+    return h('li', { id: `${id}-${k}`, dataset: { van: van ?? '', hacen } }, h('span', {}, van === null ? 'Sin medir: ' : [h('strong', {}, `${mil(n)} de ${mil(hacen)}`), ' '], NOMBRE[k], k === 'palabras' && e.confirmar && ', por confirmar'), segmentos(n / hacen, 10));
   }));
 }
 
 /** Una sola frase con lo que más falta, comparado con lo que pide el examen. */
-export function loQueMasFalta({ van, hacen, faltan }) {
+export function loQueMasFalta({ van, hacen, faltan, confirmar }) {
   const k = faltan.filter((x) => van[x] !== null).sort((a, b) => van[a] / hacen[a] - van[b] / hacen[b])[0];
   if (!k) return 'Solo falta medir tus palabras. Son 3 minutos.';
+  if (k === 'palabras' && confirmar) return 'Solo falta confirmar tus palabras con otra prueba. Son 3 minutos.';
   const n = hacen[k] - (k === 'palabras' ? de50(van[k]) : van[k]);
   return `Lo que más te falta: ${{ dominadas: `dominar ${n} ${n === 1 ? 'estructura' : 'estructuras'} más`, usadas: `usar bien ${n} más al hablar`, estables: `recordar ${n} ${n === 1 ? 'estructura semanas después de dominarla' : 'estructuras semanas después de dominarlas'}`, palabras: `unas ${mil(n)} palabras` }[k]}.`;
 }
@@ -131,7 +132,7 @@ function tarjetaExamen() {
     h('p', { class: 'suave', id: 'tn-examen-texto' }, TEXTO[e.estado]),
     BOTON[e.estado] && h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'ir-examen', onclick: () => (location.hash = '#/examen') }, BOTON[e.estado]),
     sinUbicar && h('button', { type: 'button', class: `btn ${BOTON[e.estado] ? 'btn-secundario' : 'btn-principal'} btn-ancho`, id: 'ir-ubicacion', onclick: () => (location.hash = '#/ubicacion') }, u ? `Confirmar ${u.nivel} (4 min)` : pruebas().aMedias ? 'Seguir la prueba de ubicación' : 'Comprobar mi nivel (15 min)'),
-    e.estado !== 'aprobado' && e.faltan.includes('palabras') && !otraDePalabras() && h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'ir-palabras', onclick: () => (location.hash = '#/palabras/prueba') }, 'Medir mis palabras (3 min)'),
+    e.estado !== 'aprobado' && e.faltan.includes('palabras') && !otraDePalabras() && h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'ir-palabras', onclick: () => (location.hash = '#/palabras/prueba') }, `${e.confirmar ? 'Confirmar' : 'Medir'} mis palabras (3 min)`),
     h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'ir-calculo', onclick: () => (location.hash = '#/calculo') }, 'Cómo se calcula')
   );
 }

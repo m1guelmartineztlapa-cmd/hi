@@ -126,7 +126,7 @@ export function otraNueva(fuera = []) {
   const van = new Set(fuera.map(norm));
   const todas = (db().vocabulario || []).filter((v) => v && v.en);
   const tengo = [...todas.map((v) => v.en), ...fuera];
-  const [en] = sinConocer(tengo);
+  const [en] = palabras.cargada() ? sinConocer(tengo) : [];
   if (en) return itemVocab({ en, ngsl: 1 });
   const tuya = nuevasTuyas(todas.filter((v) => !v.dominado && !van.has(norm(v.en))))[0];
   if (tuya) return itemVocab(tuya);

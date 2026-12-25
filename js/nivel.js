@@ -6,8 +6,8 @@
 //   ubicacion: { fecha, nivel | null, total, bien, huecos: [ids] } | null, pospuesta: fecha | null,
 //   examenes: [{ nivel, fecha, escrito, lectura, escucha (desde la 8C), hablado, total, aprobado, motivo, fallos: [ids] }],
 //   curso: el examen a medias | null, aMedias: la ubicación a medias | null (con `confirma`: hecha por escrito, falta oír y hablar),
-//   palabras: { hechas: [{ fecha, n (null: no valió), h, f, palabras }], faltan: [las que no conocías], curso }, // fase 9B: prueba-palabras.js
-//   abierto: el nivel cuyo examen ya estaba abierto al llegar la fase 9B, que pide más cosas: ese no se cierra
+//   palabras: { hechas: [{ fecha, n (null: no valió), h, f, palabras }], faltan: [las que no conocías], curso, dos: 1 (ya hacen falta dos) },
+//   abierto: el nivel cuyo examen ya estaba abierto al llegar una versión que pide más cosas (la 9B, la 9C): ese no se cierra
 // }
 // perfil.nivel es el nivel que estás trabajando: con A1 comprobado, trabajas A2. Nunca baja solo.
 import { db, guardar } from './store.js';
@@ -37,16 +37,26 @@ export function pruebas() {
     const { nivel, faltan } = requisitos();
     p.abierto = faltan.some((k) => k === 'dominadas' || k === 'usadas') ? null : nivel;
   }
+  // Datos de la 4.3.0, que abría con una sola prueba de palabras: si ya estaba abierto, sigue abierto.
+  if (p.palabras.hechas.length && !p.palabras.dos) {
+    p.palabras.dos = 1;
+    const { nivel, van, hacen } = requisitos();
+    if (Object.keys(van).every((k) => van[k] >= hacen[k])) p.abierto = nivel;
+  }
   return p;
 }
 export const comprobado = () => pruebas().comprobado;
+/** Lo que dio la última prueba de palabras que valió (1) o la anterior (2). null: no hay. */
+const prueba = (i) => (pruebas().palabras.hechas.filter((x) => x.n !== null).at(-i) || { n: null }).n;
 /** Cuántas palabras reconoces, según la última prueba que valió, o null. Se enseña hacia abajo, de 50 en 50: es aproximado. */
-export const sabePalabras = () => (pruebas().palabras.hechas.filter((x) => x.n !== null).at(-1) || { n: null }).n;
+export const sabePalabras = () => prueba(1);
+/** Fase 9C: ¿la última llega al mínimo del nivel y la anterior no? Una sola puede salir alta por suerte: hacen falta dos seguidas. */
+export const confirmarPalabras = (minimo = PALABRAS[nivelActual()]) => prueba(1) >= minimo && prueba(2) < minimo;
 export const de50 = (n) => Math.floor(n / 50) * 50;
-/** El día en que se puede hacer otra prueba de palabras: a los 14 días o, si la última no valió, al siguiente. null = hoy mismo. */
+/** El día en que se puede hacer otra prueba de palabras: a los 14 días o, si la última no valió o falta confirmarla, al siguiente. null = hoy mismo. */
 export function otraDePalabras(hoy = hoyLocal()) {
   const u = pruebas().palabras.hechas.at(-1);
-  const f = u && masDias(u.fecha, u.n === null ? 1 : DIAS_PALABRAS);
+  const f = u && masDias(u.fecha, u.n === null || confirmarPalabras() ? 1 : DIAS_PALABRAS);
   return f && f > hoy ? f : null;
 }
 /** «1,250» */
@@ -77,7 +87,7 @@ export function trabajar(nivel, como, hoy = hoyLocal()) {
   guardar();
 }
 
-/** Las cuatro cosas que abren el examen del nivel que trabajas: { nivel, van: { dominadas, … }, hacen: { … }, faltan: [las que aún no], cumple }. */
+/** Las cuatro cosas que abren el examen del nivel que trabajas: { nivel, van: { dominadas, … }, hacen: { … }, faltan: [las que aún no], confirmar: falta la segunda prueba de palabras, cumple }. */
 export function requisitos(m = mapa()) {
   const nivel = nivelActual();
   const de = m.filter((x) => x.nivel === nivel);
@@ -85,8 +95,9 @@ export function requisitos(m = mapa()) {
   const parte = (x) => Math.ceil(de.length * x - 1e-9);
   const van = { dominadas: cuantas((x) => x.estado === 'dominada'), usadas: cuantas((x) => x.usada), estables: cuantas((x) => x.estable), palabras: sabePalabras() };
   const hacen = { dominadas: parte(DOMINADAS_PARA_ABRIR), usadas: parte(USADAS_PARA_ABRIR), estables: parte(ESTABLES_PARA_ABRIR), palabras: PALABRAS[nivel] };
-  const faltan = Object.keys(van).filter((k) => van[k] < hacen[k]);
-  return { nivel, van, hacen, faltan, cumple: !faltan.length };
+  const confirmar = confirmarPalabras();
+  const faltan = Object.keys(van).filter((k) => van[k] < hacen[k] || (k === 'palabras' && confirmar));
+  return { nivel, van, hacen, faltan, confirmar, cumple: !faltan.length };
 }
 /** ¿Lo único que falta son palabras? Entonces entran más nuevas al día (repaso.js). */
 export const soloPalabras = () => sabePalabras() !== null && requisitos().faltan.join() === 'palabras';

@@ -3,7 +3,7 @@
 import { h } from '../util.js';
 import { guardar, guardarSesion } from '../store.js';
 import { segundosContados } from '../practica.js';
-import { pruebas, nivelActual, sabePalabras, de50, mil, PALABRAS, otraDePalabras } from '../nivel.js';
+import { pruebas, nivelActual, sabePalabras, de50, mil, PALABRAS, otraDePalabras, confirmarPalabras } from '../nivel.js';
 import { empezar, cerrar, REALES, FALSAS } from '../prueba-palabras.js';
 import { TODAS } from '../palabras-todas.js';
 import { segmentos, fechaLarga } from '../componentes.js';
@@ -54,7 +54,7 @@ export function pruebaPalabras() {
     pintar('final',
       h('div', { class: 'tarjeta pr-final', id: 'final-palabras', dataset: { n: vale ? r.n : '' } },
         h('h2', {}, vale ? `Reconoces unas ${mil(de50(r.n))} de las ${mil(TODAS.length)} más usadas` : 'Esta vez no cuenta'),
-        h('p', { class: 'suave' }, vale ? `Es aproximado: otro día puede salir algo distinto. El examen de ${nivel} pide ${mil(PALABRAS[nivel])}.` : `Dijiste que conocías ${r.marcadas.length} palabras inventadas de ${FALSAS}. Con tantas, la cuenta no es fiable. Puedes repetirla mañana, con otras palabras.`)),
+        h('p', { class: 'suave' }, vale ? confirmarPalabras() ? `Llegaste a las ${mil(PALABRAS[nivel])} que pide el examen de ${nivel}. Una sola prueba puede salir alta por suerte: confírmalo con otra desde mañana, con palabras distintas.` : `Es aproximado: otro día puede salir algo distinto. El examen de ${nivel} pide ${mil(PALABRAS[nivel])}.` : `Dijiste que conocías ${r.marcadas.length} palabras inventadas de ${FALSAS}. Con tantas, la cuenta no es fiable. Puedes repetirla mañana, con otras palabras.`)),
       h('div', { class: 'tarjeta', id: 'pp-inventadas' }, h('h3', {}, 'Las inventadas'), h('p', { class: 'pp-lista' }, inventadas, r.marcadas.length > 0 && h('span', { lang: 'en' }, `${r.marcadas.join(', ')}.`))),
       r.nuevas.length > 0 && h('div', { class: 'tarjeta', id: 'pp-nuevas' }, h('h3', {}, 'Las que no conocías'), h('p', { class: 'pp-lista', lang: 'en' }, `${r.nuevas.join(', ')}.`), r.pasan.length > 0 && h('p', { class: 'suave', id: 'pp-pasan', dataset: { n: r.pasan.length } }, r.pasan.length === 1 ? 'Una está entre las que enseña la app: será la primera de tus palabras nuevas.' : `${r.pasan.length} están entre las que enseña la app: serán las primeras de tus palabras nuevas.`)),
       pie(volver('principal'), boton('pp-calculo', 'Cómo se calcula', () => ir('#/calculo'), 'texto')));
@@ -64,7 +64,7 @@ export function pruebaPalabras() {
   const espera = !van && otraDePalabras();
   if (espera) {
     const n = sabePalabras();
-    pintar('espera', h('h1', { class: 'titulo-grande' }, n === null ? 'Mejor mañana' : `Unas ${mil(de50(n))} palabras`), h('p', { class: 'pr-lema', id: 'pp-espera' }, `Podrás medirlas otra vez desde el ${fechaLarga(espera)}, con palabras distintas.`), pie(volver('principal'), boton('pp-calculo', 'Cómo se calcula', () => ir('#/calculo'), 'texto')));
+    pintar('espera', h('h1', { class: 'titulo-grande' }, n === null ? 'Mejor mañana' : `Unas ${mil(de50(n))} palabras`), h('p', { class: 'pr-lema', id: 'pp-espera' }, `Podrás ${confirmarPalabras() ? 'confirmarlas' : 'medirlas otra vez'} desde el ${fechaLarga(espera)}, con palabras distintas.`), pie(volver('principal'), boton('pp-calculo', 'Cómo se calcula', () => ir('#/calculo'), 'texto')));
   } else
     pintar('portada',
       h('h1', { class: 'titulo-grande' }, '¿Cuántas palabras conoces?'),
