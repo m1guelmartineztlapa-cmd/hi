@@ -4,10 +4,11 @@
 import { h, aviso, hoyLocal } from '../util.js';
 import { guardar, actualizarSesion } from '../store.js';
 import { leccion } from '../lecciones-datos.js';
-import { empezar, guardarAvance, rellenar } from '../lecciones.js';
+import { empezar, enCurso, guardarAvance, rellenar } from '../lecciones.js';
 import { ficha, nombreDe, Mayus } from '../alumno.js';
 import { tuya, taller } from '../tuyas.js';
-import { audioDe, retirar, terminarTuya, preparar } from '../taller.js';
+import { audioDe, ponerTuyos, retirar, terminarTuya, preparar } from '../taller.js';
+import { anotar, tanda } from '../generador.js';
 import { abrir, cuerpo, avanzarPaso, guardarTiempo, pasoExplicacion, pasoFrases, pasoHuecos, pasoCharla, leccionActual } from './leccion.js';
 import { reproductor, estilos as deEscucha } from './escucha.js';
 import * as oido from '../escucha.js';
@@ -33,13 +34,14 @@ export function leccionTuya(id) {
   if (!l) return void ir('#/lecciones');
   const fija = leccion(l.tema);
   y = { l, fija, a: audioDe(l), v: oido.velocidad() };
+  ponerTuyos(l, (enCurso(id) || {}).hueco);
   const av = empezar(id);
   // Para los pasos de siempre es una lección más: la regla y el nombre salen de la fija; las frases, los huecos y la charla, de esta.
   const vista = {
     ...fija,
     charla: l.charla || fija.charla,
     get frases() { return l.frases; },
-    get huecos() { return l.huecos.map((x) => ({ t: x.t, opciones: x.opciones, porques: { [x.opciones[1]]: x.porques[0], [x.opciones[2]]: x.porques[1] } })); },
+    get huecos() { return l.huecos.map((x) => ({ t: x.t, opciones: x.opciones, porques: { [x.opciones[1]]: x.porques[0], [x.opciones[2]]: x.porques[1] }, clave: x.clave })); },
   };
   oido.preparar(y.a, y.v);
   return abrir(vista, av, {
@@ -48,6 +50,7 @@ export function leccionTuya(id) {
     ejemplos: l.vistas.map((i) => ({ en: l.dialogo[i].en })),
     cabeza: `${fija.nivel} · ${l.banco ? 'Elegida' : 'Hecha'} para ti`,
     mala,
+    alContestar: (x, bien) => x.clave && anotar(x.clave, bien), // uno hecho sobre tus fallos: acertado, no vuelve
     final,
   });
 }
@@ -176,7 +179,8 @@ function final() {
     boton('volver-ruta', 'Ver mis lecciones', () => ir('#/lecciones'), 'secundario')
   );
   window.scrollTo(0, 0);
-  preparar({ aqui: location.hash }); // la siguiente se va escribiendo
+  const aqui = location.hash;
+  preparar({ aqui }).then(() => tanda({ aqui })); // la siguiente se va armando y, si falta, se piden los ejercicios sobre tus fallos
 }
 
 window.__hiTuya = () => y && { id: y.l.id, resp: (avance() || {}).resp, malas: taller().malas };

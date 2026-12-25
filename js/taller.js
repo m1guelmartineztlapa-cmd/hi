@@ -17,13 +17,14 @@ import { cargarLista, deLista } from './lista-palabras.js';
 import { MAPA, CHARLAS, CONVERSACIONES } from './mapa-curso.js';
 import { TIPICOS, partirEjemplo, porqueDeError, fabricar } from './errores-tipicos.js';
 import { taller, listas, queVuelven, encendida, programar, porMejorar } from './tuyas.js';
-import { pedirTurno, preguntar, tambienVale, conocida, presenteSuelto, parecida, otroIdioma, loDeLaApp, plana, texto, cuantas, cuerpo, lista, objeto, STR, NUM, SI } from './generador.js';
+import { pedirTurno, preguntar, pendientes, marcar, retirar as retirarSuyo, tambienVale, conocida, presenteSuelto, parecida, otroIdioma, loDeLaApp, plana, texto, cuantas, cuerpo, lista, objeto, STR, NUM, SI } from './generador.js';
 import * as diag from './diag.js';
 
 export const GUARDA = 2; // lecciones listas a la vez
 export const CADUCA = 14; // días
 /** Lo que lleva cada lección. */
 export const LLEVA = { frases: 3, huecos: 5 };
+export const TUYOS = 2; // de los 5 huecos, los que como mucho salen de tus fallos
 
 // ---------- El diálogo que toca ----------
 const INTERES = { viajes: 'viajar', comida: 'comer', trabajo: 'equipo', compras: 'comprar', salud: 'medico', amigos: 'gente' };
@@ -113,6 +114,28 @@ export async function alMomento(tema, hoy = hoyLocal()) {
   t.listas = [...listas(hoy), l];
   guardar();
   return l.id;
+}
+
+// ---------- Tus fallos, dentro de la lección ----------
+/**
+ * Al abrirla: hasta 2 de los 5 huecos se cambian por los que la app ya hizo sobre tus fallos (generador.js), y quedan guardados en la lección.
+ * Se pone al abrirla, no al armarla, porque se arma hasta 14 días antes. visto: por qué hueco vas; los que ya viste no cambian.
+ * Uno tuyo que mientras tanto hiciste en «En silencio» o quitaste deja su sitio al del banco.
+ */
+export function ponerTuyos(l, visto = 0, hoy = hoyLocal()) {
+  const tocan = pendientes({ hoy, tema: l.tema, en: 'leccion' }).filter((e) => e.tipo === 'hueco');
+  const sigue = (x) => tocan.some((e) => e.clave === x.clave);
+  l.huecos = l.huecos.map((x, i) => (x.clave && i >= visto && !sigue(x) ? x.banco : x));
+  const van = [...l.dialogo, ...l.frases, ...l.huecos.map((x) => ({ en: rellenar(x.t, x.opciones[0]) }))].map((x) => plana(x.en));
+  const nuevos = tocan.filter((e) => !van.some((u) => parecida(u, plana(e.en))));
+  for (const i of [1, 3]) {
+    const banco = l.huecos[i];
+    if (!banco || banco.clave || i <= visto && visto || !nuevos.length || l.huecos.filter((x) => x.clave).length >= TUYOS) continue;
+    const { clave, t, buena, porques } = nuevos.shift();
+    l.huecos[i] = { t, opciones: [buena, ...Object.keys(porques)], porques: Object.values(porques), clave, banco };
+  }
+  l.huecos.forEach((x, i) => x.clave && i >= visto && marcar(x.clave, 'leccion', hoy));
+  guardar();
 }
 
 /** «Vívela con Zuri»: la escena es la de esa meta, escrita por una persona. */
@@ -439,6 +462,7 @@ export function terminarTuya(l, pct, datos, hoy = hoyLocal()) {
 export function retirar(l, tipo, i) {
   const [x] = l[tipo].splice(i, 1);
   if (!x) return;
+  if (x.clave) retirarSuyo(x.clave); // uno hecho sobre tus fallos: tampoco sale en «En silencio»
   const en = x.q || x.en || rellenar(x.t, x.opciones[0]);
   const t = taller();
   t.malas = [...t.malas, plana(en)].slice(-100);

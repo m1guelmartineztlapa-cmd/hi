@@ -1,6 +1,7 @@
 // Fase 7C: ejercicios hechos para ti. Gemini los escribe sobre tu foco del día y tus errores recientes, el código los revisa
 // y una segunda petición los resuelve sin ver la respuesta: lo que no coincide se tira. Como mucho una tanda al día, en
-// segundo plano, y nunca durante una charla. Se carga al entrar en «En silencio», no al abrir la app.
+// segundo plano, y nunca durante una charla. Se carga unos segundos después de abrir Inicio si falta la de hoy, al entrar en «En silencio»
+// y en las lecciones hechas para ti (hasta 2 de sus 5 huecos salen de aquí: ponerTuyos, en taller.js).
 // También lleva la cuenta de las peticiones de fondo del día (lecciones, lectura, fichas de palabras y esto): 5 entre todas.
 import { db, guardar, modoDemo, norm } from './store.js';
 import { hoyLocal } from './util.js';
@@ -333,8 +334,9 @@ export function filtro2(cand, r) {
 }
 
 // ---------- La tanda del día ----------
-const enCharla = () => /^#\/(?:charla|leccion|reto|repaso|examen|ubicacion|resumen)/.test((globalThis.location && location.hash) || '');
+const enCharla = () => /^#\/(?:charla|leccion|reto|repaso|examen|ubicacion|resumen|escucha)/.test((globalThis.location && location.hash) || '');
 let enMarcha = false;
+const TE_FUISTE = new Set(['cancelado', 'red']);
 
 export async function preguntar(body, ocupado = enCharla) {
   const ctrl = new AbortController();
@@ -348,10 +350,14 @@ export async function preguntar(body, ocupado = enCharla) {
   }
 }
 
-/** Pide, filtra y guarda los de hoy. Si te vas a una charla a la mitad, lo ya escrito se revisa la próxima vez. */
-export async function tanda({ hoy = hoyLocal(), activo = ACTIVO } = {}) {
+/**
+ * Pide, filtra y guarda los de hoy. Si te vas a una charla a la mitad, lo ya escrito se revisa la próxima vez; si aún no había llegado
+ * nada, se intenta otra vez con la petición que queda. aqui: la pantalla final de una lección, que ya no es practicar.
+ */
+export async function tanda({ hoy = hoyLocal(), activo = ACTIVO, aqui = null } = {}) {
   const g = datos();
-  if (!activo || enMarcha || modoDemo() || navigator.onLine === false || enCharla() || (g.dia === hoy && !g.crudos)) return 0;
+  const ocupado = () => enCharla() && location.hash !== aqui;
+  if (!activo || enMarcha || modoDemo() || navigator.onLine === false || ocupado() || (g.dia === hoy && !g.crudos)) return 0;
   enMarcha = true;
   try {
     await cargarLista();
@@ -359,18 +365,19 @@ export async function tanda({ hoy = hoyLocal(), activo = ACTIVO } = {}) {
       if (!medido(foco(hoy).id)) return 0;
       const enc = encargo(hoy);
       if (!pedirTurno('generador', hoy, activo)) return 0;
-      Object.assign(g, { dia: hoy, crudos: null });
+      const escrito = await preguntar(cuerpoCrear(enc), ocupado);
+      g.dia = hoy;
       guardar();
-      const { buenos, fuera } = filtro1(await preguntar(cuerpoCrear(enc)), enc);
+      const { buenos, fuera } = filtro1(escrito, enc);
       diag.registrar(`ejercicios para ti: ${buenos.length} pasan las reglas, ${fuera.length} no`);
       if (buenos.length < MINIMO) return 0;
       g.crudos = buenos;
       guardar();
     }
     // Si ayer quedaron escritos sin revisar (te fuiste a una charla o Google estaba saturado), hoy solo se revisan.
-    if (enCharla() || !pedirTurno('generador', hoy, activo)) return 0;
+    if (ocupado() || !pedirTurno('generador', hoy, activo)) return 0;
     g.dia = hoy;
-    const { buenos } = filtro2(g.crudos, await preguntar(cuerpoResolver(g.crudos)));
+    const { buenos } = filtro2(g.crudos, await preguntar(cuerpoResolver(g.crudos), ocupado));
     g.crudos = null;
     if (buenos.length >= MINIMO) g.lista = [...g.lista, ...buenos.map(({ n, ...e }) => ({ ...e, id: `${hoy}-${e.tipo[0]}${n}`, dia: hoy }))].slice(-GUARDA);
     guardar();
@@ -378,6 +385,7 @@ export async function tanda({ hoy = hoyLocal(), activo = ACTIVO } = {}) {
     return buenos.length >= MINIMO ? buenos.length : 0;
   } catch (e) {
     diag.registrar('ejercicios para ti: hoy no salieron', { error: e });
+    if (!TE_FUISTE.has(e && e.tipo)) (g.dia = hoy), guardar(); // si Google está saturado o se acabó el límite, no se insiste hasta mañana
     return 0;
   } finally {
     enMarcha = false;
@@ -385,10 +393,13 @@ export async function tanda({ hoy = hoyLocal(), activo = ACTIVO } = {}) {
 }
 
 // ---------- En la práctica ----------
-/** Los tuyos que tocan: de una estructura o de cualquiera, los más nuevos primero. Lo que aciertas no vuelve; lo que fallas, sí. */
-export function pendientes({ hoy = hoyLocal(), tema = null, activo = ACTIVO } = {}) {
+/**
+ * Los tuyos que tocan: de una estructura o de cualquiera, los más nuevos primero. Lo que aciertas no vuelve; lo que fallas, sí.
+ * en: quién los pide, 'silencio' o 'leccion'. El que hoy ya salió en un sitio no sale en el otro.
+ */
+export function pendientes({ hoy = hoyLocal(), tema = null, activo = ACTIVO, en = 'silencio' } = {}) {
   if (!activo) return [];
-  const tocan = datos().lista.filter((e) => !e.hecho && (!e.vuelve || e.vuelve <= hoy) && leccion(e.tema) && (!tema || e.tema === tema));
+  const tocan = datos().lista.filter((e) => !e.hecho && (!e.vuelve || e.vuelve <= hoy) && !(e.salio && e.salio.dia === hoy && e.salio.en !== en) && leccion(e.tema) && (!tema || e.tema === tema));
   return barajar(tocan, hoy)
     .sort((a, b) => b.dia.localeCompare(a.dia))
     .map((e) => {
@@ -410,6 +421,12 @@ export function mezclar(dela, tuyos) {
     if (i % 2 === 1 && van.length) out.push(van.shift());
   });
   return out;
+}
+
+/** Hoy ha salido ahí ('silencio' o 'leccion'). */
+export function marcar(clave, en, hoy = hoyLocal()) {
+  const e = datos().lista.find((x) => `g.${x.id}` === clave);
+  if (e) (e.salio = { dia: hoy, en }), guardar();
 }
 
 export function anotar(clave, bien, hoy = hoyLocal()) {

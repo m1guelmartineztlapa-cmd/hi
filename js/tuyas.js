@@ -21,6 +21,12 @@ export const ENCENDIDO = { A1: true, A2: true, B1: false };
 export const DE_GEMINI = { A1: false, A2: false, B1: false };
 /** ¿Le faltan los ejercicios de Gemini? */
 export const porMejorar = (l) => !!l.banco && !l.probada && !!DE_GEMINI[(leccion(l.tema) || {}).nivel];
+/** ¿Faltan los ejercicios de hoy sobre tus fallos (tanda, en generador.js)? Se mira aquí para no cargarlo si ya están o no puede pedir más. */
+export function faltaTanda(hoy) {
+  const g = db().generador || {};
+  const f = db().ajustes.fondo || {};
+  return (g.dia !== hoy || !!g.crudos) && !(f.dia === hoy && f.mias >= 2); // las dos de una tanda
+}
 export const VUELVE = [3, 10, 30];
 export const APRUEBA = 0.7;
 

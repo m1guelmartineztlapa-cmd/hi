@@ -65,7 +65,7 @@ export function leccion(param = '') {
   return abrir(l, av, { pasos: [[NOMBRE_PASO[0], pasoExplicacion], [NOMBRE_PASO[1], pasoFrases], [NOMBRE_PASO[2], pasoHuecos], [NOMBRE_PASO[3], pasoCharla]], final });
 }
 
-/** Pinta una lección. extra: { pasos: [[nombre, función]], final } y, en las hechas para ti, { tuya, ejemplos, cabeza, mala } (leccion-tuya.js). */
+/** Pinta una lección. extra: { pasos: [[nombre, función]], final } y, en las hechas para ti, { tuya, ejemplos, cabeza, mala, alContestar } (leccion-tuya.js). */
 export function abrir(l, av, extra) {
   x = { ...extra, viva: true, l, av, inicio: Date.now(), t0: segundosContados(), sesion: null, n: peldano.actual(), tutora: tutoraId(), terminada: false, ocupado: false, get grabando() { return micro.estado() === 'grabando'; } };
   ui = { cuerpo: h('div', { class: 'leccion-cuerpo' }) };
@@ -264,6 +264,7 @@ export function pasoHuecos() {
     if (!bien) ejercicio.porque = hu.porques ? hu.porques[op] : lec.porqueOpcion(l, i, op);
     const fallados = [...x.av.huecosFallados];
     apuntar(l.id, 'escrito', bien);
+    if (x.alContestar) x.alContestar(hu, bien);
     if (!bien) {
       // Error al banco de errores (como los de la charla): vuelve en el repaso hablado.
       registrarError({ categoria: `lección «${l.titulo}»`, dijiste: lec.rellenar(hu.t, op), mejor: completa, por_que: ejercicio.porque, importancia: 'media' });
@@ -284,12 +285,15 @@ export function pasoHuecos() {
     b.addEventListener('click', () => elegir(op, b));
     return b;
   });
+  const quitar = x.mala ? x.mala('huecos', i) : '';
+  // Uno hecho sobre tus fallos se marca igual que en «En silencio».
+  const paraTi = hu.clave && h('p', { class: 'sil-parati', id: 'para-ti' }, h('span', {}, 'Hecho para ti'), quitar);
   ui.cuerpo.replaceChildren(
     h('small', { class: 'suave', id: 'contador-huecos' }, `Frase ${i + 1} de ${l.huecos.length}`),
-    h('div', { class: 'tarjeta tarjeta-hueco' }, h('small', { class: 'suave' }, 'Elige la palabra que falta'), frase, hu.pista && h('small', { class: 'suave' }, `(${hu.pista})`)),
+    h('div', { class: 'tarjeta tarjeta-hueco' }, h('small', { class: 'suave' }, 'Elige la palabra que falta'), frase, hu.pista && h('small', { class: 'suave' }, `(${hu.pista})`), paraTi),
     h('div', { class: 'opciones-hueco', id: 'opciones-hueco' }, botones),
     pie,
-    x.mala ? x.mala('huecos', i) : ''
+    paraTi ? '' : quitar
   );
 }
 

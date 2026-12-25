@@ -20,7 +20,7 @@ import { mostrarCelebracion } from './celebracion.js';
 import * as actualizacion from './actualizar.js';
 import { copiaInterna } from './respaldo.js';
 import { aviso, hoyLocal } from './util.js';
-import { listas, hayNiveles, porMejorar } from './tuyas.js';
+import { listas, hayNiveles, porMejorar, faltaTanda } from './tuyas.js';
 import { alMostrar, moverPastilla, pantallaEncendida } from './movimiento.js';
 import './hojas.js'; // fase 3B: cerrar las hojas deslizando hacia abajo
 
@@ -96,7 +96,7 @@ function pintar() {
   document.querySelector('.hoja-fondo')?.remove(); // una hoja abierta no sobrevive al cambio de pantalla
   // Fase 2A: el tiempo de práctica solo corre en charla, reto (con «Dila tú»), repaso y (3A) lecciones.
   if (PRACTICAS.includes(raiz.dataset.ruta) && !PRACTICAS.includes(nombre)) setTimeout(conNube, 4000, 'trasPractica');
-  if (/^(?:inicio|lecciones|resumen)$/.test(nombre)) setTimeout(conTaller, 5000);
+  if (/^(?:inicio|lecciones|resumen)$/.test(nombre) || (PRACTICAS.includes(raiz.dataset.ruta) && !PRACTICAS.includes(nombre))) setTimeout(conTaller, 5000);
   pantallaEncendida(PRACTICAS.includes(nombre)); // que el iPhone no se apague a media charla
   if (PRACTICAS.includes(nombre)) practica.empezar(nombre);
   else practica.parar();
@@ -201,11 +201,16 @@ setTimeout(copiaInterna, 4000);
 function conNube(que) {
   if ((leerNube() || {}).activo) import('./nube.js').then((m) => m[que](PRACTICAS.includes(raiz.dataset.ruta))).catch(() => {});
 }
-// Fase 9A: las siguientes lecciones se dejan listas mientras no practicas. Si ya están, o si no queda nada que mejorar, no se carga nada.
-function conTaller() {
+// Fase 9A: mientras no practicas, se dejan listas las siguientes lecciones y se piden los ejercicios de hoy sobre tus fallos (una tanda al
+// día). Lo que ya está no carga nada.
+async function conTaller() {
+  const libre = () => !PRACTICAS.includes(raiz.dataset.ruta);
   const van = listas(hoyLocal());
-  const falta = van.length < 2 || (!modoDemo() && navigator.onLine !== false && van.some(porMejorar));
-  if (hayNiveles() && falta && !PRACTICAS.includes(raiz.dataset.ruta)) import('./taller.js').then((m) => m.preparar()).catch(() => {});
+  const pide = !modoDemo() && navigator.onLine !== false;
+  try {
+    if (libre() && hayNiveles() && (van.length < 2 || (pide && van.some(porMejorar)))) await (await import('./taller.js')).preparar();
+    if (libre() && pide && faltaTanda(hoyLocal())) await (await import('./generador.js')).tanda();
+  } catch { /* sin internet y sin lo guardado: la próxima vez */ }
 }
 setTimeout(conNube, 3000, 'alAbrir');
 document.addEventListener('visibilitychange', () => document.hidden || conNube('alAbrir'));

@@ -355,6 +355,7 @@ export class Sesion {
 
   _dar(e) {
     this.vistos.add(e.clave);
+    if (e.paraTi) gen.marcar(e.clave, 'silencio', this.plan.hoy); // hoy ya no sale en la lección
     return e;
   }
 
