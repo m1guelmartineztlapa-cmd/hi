@@ -74,10 +74,11 @@ function falta(recien = false) {
   const { nivel, vence } = porConfirmar();
   const u = pruebas().aMedias;
   const oido = u.confirma.eresp.length === 4;
+  const dicho = oido && u.confirma.habladas.every((_, i) => (u.confirma.dicho[i] || {}).texto);
   pintar('por-confirmar',
     h('h1', { class: 'titulo-grande', id: 'por-confirmar', dataset: { nivel } }, `${nivel} por confirmar`),
-    h('p', { class: 'pr-lema' }, `${recien ? 'Eso dice lo que escribiste' : 'Lo escrito ya está guardado'}. Para confirmarlo falta ${oido ? 'hablar: 2 respuestas cortas' : 'escuchar y hablar: un audio con 4 preguntas y 2 respuestas cortas'}. Tienes hasta el ${fechaLarga(vence)}.`),
-    pie(boton('confirmar-ubicacion', oido ? 'Hablar ahora' : 'Seguir ahora (4 min)', () => confirmar(u.confirma)), boton('luego-confirmar', 'Ahora no', () => ir('#/inicio'), 'texto')));
+    h('p', { class: 'pr-lema' }, `${recien ? 'Eso dice lo que escribiste' : 'Lo escrito ya está guardado'}. Para confirmarlo falta ${dicho ? 'corregir lo que dijiste, que ya está guardado' : oido ? 'hablar: 2 respuestas cortas' : 'escuchar y hablar: un audio con 4 preguntas y 2 respuestas cortas'}. Tienes hasta el ${fechaLarga(vence)}.`),
+    pie(boton('confirmar-ubicacion', dicho ? 'Corregir ahora' : oido ? 'Hablar ahora' : 'Seguir ahora (4 min)', () => confirmar(u.confirma)), boton('luego-confirmar', 'Ahora no', () => ir('#/inicio'), 'texto')));
 }
 /** Lleva a lo que falte. Sin clave o sin internet no hay quien corrija lo hablado: se dice antes de grabar nada. */
 function confirmar(c = pruebas().aMedias.confirma) {

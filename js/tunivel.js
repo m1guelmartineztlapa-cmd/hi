@@ -131,7 +131,7 @@ function tarjetaExamen() {
     h('p', { class: 'suave', id: 'tn-examen-texto' }, TEXTO[e.estado]),
     BOTON[e.estado] && h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'ir-examen', onclick: () => (location.hash = '#/examen') }, BOTON[e.estado]),
     sinUbicar && h('button', { type: 'button', class: `btn ${BOTON[e.estado] ? 'btn-secundario' : 'btn-principal'} btn-ancho`, id: 'ir-ubicacion', onclick: () => (location.hash = '#/ubicacion') }, u ? `Confirmar ${u.nivel} (4 min)` : pruebas().aMedias ? 'Seguir la prueba de ubicación' : 'Comprobar mi nivel (15 min)'),
-    e.faltan.includes('palabras') && !otraDePalabras() && h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'ir-palabras', onclick: () => (location.hash = '#/palabras/prueba') }, 'Medir mis palabras (3 min)'),
+    e.estado !== 'aprobado' && e.faltan.includes('palabras') && !otraDePalabras() && h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'ir-palabras', onclick: () => (location.hash = '#/palabras/prueba') }, 'Medir mis palabras (3 min)'),
     h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'ir-calculo', onclick: () => (location.hash = '#/calculo') }, 'Cómo se calcula')
   );
 }

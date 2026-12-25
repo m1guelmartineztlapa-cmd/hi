@@ -230,7 +230,7 @@ export const porComprobar = (hoy = hoyLocal()) =>
     .filter(([id, t]) => leccion(id) && t.dom && !t.est && diasEntre(t.dom, hoy) >= DIAS_ESTABLE && !(t.otra > hoy) && !hechaHoy(t, hoy))
     .sort(([, a], [, b]) => (a.dom < b.dom ? -1 : a.dom > b.dom ? 1 : 0))
     .map(([id]) => id);
-const hechaHoy = (t, hoy) => [t.escrito, t.hablado].some((x) => x && x.ultimo === hoy);
+const hechaHoy = (t, hoy) => !!t.escrito && t.escrito.ultimo === hoy;
 
 /**
  * Una sola vez: lo que ya había (práctica en silencio, huecos de las lecciones hechas y errores) pasa a la ficha.
@@ -284,8 +284,8 @@ export function apuntar(id, canal, bien, hoy = hoyLocal()) {
   const f = ficha();
   const t = (f.temas[id] = f.temas[id] || { escrito: VACIO(), hablado: VACIO() });
   const antes = estadoUno(id, hoy);
-  // La primera respuesta del día es la que dice si la recuerdas; las demás ya vienen ayudadas.
-  if (t.dom && !t.est && diasEntre(t.dom, hoy) >= DIAS_ESTABLE && !hechaHoy(t, hoy)) bien ? (t.est = hoy) : (t.otra = masDias(hoy, DIAS_OTRA));
+  // Dice si la recuerdas la primera respuesta escrita del día: las demás ya vienen ayudadas, y en voz alta a veces solo lees la frase.
+  if (canal === 'escrito' && t.dom && !t.est && diasEntre(t.dom, hoy) >= DIAS_ESTABLE && !hechaHoy(t, hoy)) bien ? (t.est = hoy) : (t.otra = masDias(hoy, DIAS_OTRA));
   const x = (t[canal] = t[canal] || VACIO());
   x.h = (x.h + (bien ? '1' : '0')).slice(-MEMORIA);
   if (x.ultimo !== hoy) x.dias++;

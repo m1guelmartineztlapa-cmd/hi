@@ -343,7 +343,7 @@ export class Sesion {
     for (let i = 0; grupos.some((g) => g[i]); i++) for (const g of grupos) if (g[i]) this.foco.push(g[i]);
     if (gen) this.foco = gen.mezclar(this.foco, gen.pendientes({ hoy, tema }).filter((e) => !this.vistos.has(e.clave)));
     // Las de comprobar, pronto y separadas. Si su estructura ya sale en este rato, basta con esa.
-    this.comprueba.splice(0).filter((e) => !this.foco.some((x) => x.tema === e.tema)).forEach((e, i) => this.foco.splice(1 + 3 * i, 0, e));
+    this.comprueba.splice(0).filter((e) => porComprobar(hoy).includes(e.tema) && !this.foco.some((x) => x.tema === e.tema)).forEach((e, i) => this.foco.splice(1 + 3 * i, 0, e));
   }
 
   /** El siguiente ejercicio, o null si ya no queda tiempo. */

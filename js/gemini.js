@@ -673,7 +673,7 @@ export async function pedir(body, { onEspera, onTexto, senal, limite = LIMITE_MS
     onEspera && onEspera(`Llegaste al límite gratis de Gemini por ahora. Reintento automático en ${s} s…`, s);
     await esperar(s * 1000);
     if (senal && senal.aborted) throw new ErrorGemini('cancelado', MENSAJES.cancelado);
-    return unaVez(body, { onTexto, senal });
+    return unaVez(body, { onTexto, senal, limite });
   }
 }
 

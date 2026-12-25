@@ -20,7 +20,7 @@ export function calculo() {
       p(`Hacen falta cuatro cosas a la vez: dominar el ${pct(DOMINADAS_PARA_ABRIR)} de las estructuras del nivel, usar bien al hablar el ${pct(USADAS_PARA_ABRIR)}, recordar semanas después el ${pct(ESTABLES_PARA_ABRIR)} y reconocer un mínimo de palabras.`),
       p(`El nivel lo da el examen: ${APRUEBA} de 100, con ${MINIMO_PARTE} o más en cada parte.`)),
     tarjeta('ca-estable', 'Recordar semanas después',
-      p(`Una estructura cuenta cuando la aciertas a la primera ${DIAS_ESTABLE} días o más después de dominarla. Si la fallas no pierdes nada: vuelve a los 7 días.`)),
+      p(`Una estructura cuenta cuando la aciertas a la primera, por escrito, ${DIAS_ESTABLE} días o más después de dominarla. Si la fallas no pierdes nada: vuelve a los 7 días.`)),
     tarjeta('ca-palabras', 'Tus palabras',
       p(`La prueba enseña ${REALES} palabras de las ${total} más usadas del inglés y ${FALSAS} inventadas. Lo que marcas de las inventadas se descuenta, porque también habrás marcado así alguna de verdad. Es una cuenta aproximada: por eso se enseña de 50 en 50. Se repite a los ${DIAS_PALABRAS} días.`),
       h('table', { class: 'ca-tabla' }, h('tbody', {}, Object.entries(PALABRAS).map(([nivel, n]) => h('tr', {}, h('th', { scope: 'row' }, `Examen de ${nivel}`), h('td', {}, mil(n)))))),
