@@ -1,6 +1,6 @@
 // Service worker: guarda la interfaz para que abra rápido y sin conexión.
 // Nunca guarda ni intercepta las llamadas a Gemini ni a la voz de Edge (son de otro dominio).
-const VERSION = 'hi-v4-2-0';
+const VERSION = 'hi-v4-3-0';
 const ARCHIVOS = [
   // lista:inicio (node dev/preparar.mjs)
   './',
@@ -9,6 +9,7 @@ const ARCHIVOS = [
   'js/tema.js',
   'js/app.js',
   'css/escucha.css',
+  'css/nivel.css',
   'css/taller.css',
   'js/actualizar.js',
   'js/alumno.js',
@@ -44,6 +45,7 @@ const ARCHIVOS = [
   'js/gemini.js',
   'js/generador.js',
   'js/grabadora.js',
+  'js/hablado.js',
   'js/hojas.js',
   'js/homofonos.js',
   'js/huellas.js',
@@ -62,6 +64,8 @@ const ARCHIVOS = [
   'js/oir-primero.js',
   'js/palabras-motor.js',
   'js/palabras-ngsl.js',
+  'js/palabras-todas.js',
+  'js/pantallas/calculo.js',
   'js/pantallas/charla.js',
   'js/pantallas/conversacion.js',
   'js/pantallas/escucha.js',
@@ -71,11 +75,14 @@ const ARCHIVOS = [
   'js/pantallas/leccion-tuya.js',
   'js/pantallas/leccion.js',
   'js/pantallas/lecciones.js',
+  'js/pantallas/marco.js',
   'js/pantallas/nube.js',
   'js/pantallas/onboarding.js',
+  'js/pantallas/oral.js',
   'js/pantallas/palabras.js',
   'js/pantallas/perfil.js',
   'js/pantallas/progreso.js',
+  'js/pantallas/prueba-palabras.js',
   'js/pantallas/prueba.js',
   'js/pantallas/repaso.js',
   'js/pantallas/resumen.js',
@@ -88,6 +95,7 @@ const ARCHIVOS = [
   'js/practica.js',
   'js/preguntas.js',
   'js/pronunciacion.js',
+  'js/prueba-palabras.js',
   'js/pruebas.js',
   'js/racha.js',
   'js/reconocimiento.js',
