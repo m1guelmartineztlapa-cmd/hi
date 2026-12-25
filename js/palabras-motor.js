@@ -119,16 +119,15 @@ const OJO = {
   'be right': `${SER} right(?! (?:back|there|here|now|away|next|on|in|at|after|before))`, 'would rather': "(?:would|\\w+'d) rather", 'had better': "(?:had|\\w+'d) better", 'go on': '(?:go|goes|went|gone|going) on(?! (?:a|an|the|my|vacation|holiday|foot))',
 };
 let patrones = null;
-function patronesDe() {
-  const irreg = {};
-  for (const x of `${IRREGULARES} ${TER}`.split(' ')) { const [f, en] = x.split(':'); (irreg[en] = irreg[en] || []).push(f); }
-  return EXTRAS.expr.map((p) => {
-    const en = llave(p.en);
-    const [uno, ...mas] = en.split(' ');
-    const verbo = uno === 'be' ? SER : p.clase === 'vp' || (VERBO.test(uno) && mas.length) ? `(?:${[...formas(uno), ...(irreg[uno] || [])].join('|')})` : uno;
-    const t = OJO[en] || [verbo, ...mas].join(' ').replace(/ (?:your|my)(?= )/, ' (?:my|your|his|her|our|their)').replace(/ myself$/, ' (?:my|your|him|her|our|them)sel(?:f|ves)');
-    return [new RegExp(`(?<![\\w'])(?:${t})(?![\\w'])`), p.en];
-  });
+const irreg = {};
+for (const x of `${IRREGULARES} ${TER}`.split(' ')) { const [f, en] = x.split(':'); (irreg[en] = irreg[en] || []).push(f); }
+/** Cómo se reconoce una expresión en un texto en minúsculas. También lo usa plan/fuentes/usadas/medir-expresiones.mjs para contarlas. */
+export function patronDe(p) {
+  const en = llave(p.en);
+  const [uno, ...mas] = en.split(' ');
+  const verbo = uno === 'be' ? SER : p.clase === 'vp' || (VERBO.test(uno) && mas.length) ? `(?:${[...formas(uno), ...(irreg[uno] || [])].join('|')})` : uno;
+  const t = OJO[en] || [verbo, ...mas].join(' ').replace(/ (?:your|my)(?= )/, ' (?:my|your|his|her|our|their)').replace(/ myself$/, ' (?:my|your|him|her|our|them)sel(?:f|ves)');
+  return new RegExp(`(?<![\\w'])(?:${t})(?![\\w'])`);
 }
 
 let deForma = null;
@@ -145,7 +144,7 @@ export function dichasEn(textos) {
     for (const p of mas) poner(norm(p.en), p.en);
     for (const x of IRREGULARES_2.split(' ')) { const [f, en] = x.split(':'); if (nuevas.has(en)) poner(f, nuevas.get(en).en); }
     for (const p of mas) for (const f of formas(norm(p.en))) poner(f, p.en);
-    patrones = patronesDe();
+    patrones = EXTRAS.expr.map((p) => [patronDe(p), p.en]);
   }
   const out = new Set();
   for (const f of textos.flatMap(frasesDe)) {
@@ -185,6 +184,9 @@ const CLASE = { noun: 'n', verb: 'v', adjective: 'adj', adverb: 'adv' };
 /** Clase de una palabra de tus charlas: la de su ficha o, si no tiene, la que parece por su español. */
 const claseDe = (v) => v.clase && (CLASE[v.clase] || v.clase) || (/^[a-záéíóúñ]+[aei]r(se)?\b/i.test(v.es || '') ? 'v' : 'n');
 
+/** Un número que siempre sale igual para el mismo texto (FNV-1a). */
+const sitio = (t) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };
+
 /**
  * Las dos opciones equivocadas de una palabra: de la misma clase, a ser posible del mismo tema, y con otro significado.
  * Siempre las mismas para cada palabra: así las que ves son las que se revisaron.
@@ -198,8 +200,9 @@ export function malas(v) {
   const iguales = nueva ? mismo : mismoSentido;
   const juntas = nueva ? parecidas2 : parecidas;
   const cerca = juntas.get(p ? norm(p.en) : raiz(v.en)) || new Set();
-  const sirve = (x) => x.clase === clase && norm(x.en) !== norm(v.en) && !cerca.has(norm(x.en)) && !iguales(x.es, v.es) && !(x.leccion && !/^(prep|conj|pron|det|num)$/.test(clase));
-  const todas = barajar(de.filter(sirve), `malas ${v.en}`);
+  const sirve = (x) => x.clase === clase && !(nueva && /^sex/.test(x.en)) && norm(x.en) !== norm(v.en) && !cerca.has(norm(x.en)) && !iguales(x.es, v.es) && !(x.leccion && !/^(prep|conj|pron|det|num)$/.test(clase));
+  // En las nuevas, cada pareja tiene su sitio fijo: descartar una opción no cambia las de las demás fichas.
+  const todas = nueva ? de.filter(sirve).map((x) => [sitio(`${v.en}|${x.en}`), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]) : barajar(de.filter(sirve), `malas ${v.en}`);
   const tema = p ? p.tema : v.tema;
   const out = [];
   for (const x of [...todas.filter((x) => tema && x.tema === tema), ...todas]) {

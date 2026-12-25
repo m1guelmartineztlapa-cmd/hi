@@ -91,7 +91,7 @@ trend|tendencia, moda|n|cambio|The direction in which things are changing.|Worki
 initial|inicial|adj|tiempo|First; when something starts.|My initial reaction was to say no.
 pleasure|placer, gusto|n|sentimiento|A happy feeling you get from something you enjoy.|It's a pleasure to meet you.
 suggestion|sugerencia|n|comunicacion|An idea that you give to someone.|Can I make a suggestion? Let's take a taxi.
-critical|crucial, crítico|adj|cualidad|Very, very important.|The next two days are critical for the project.
+critical|crucial, crítico|adj|cualidad|So important that what happens next depends on it.|The next two days are critical for the project.
 gather|reunir, reunirse|v|grupo|To come together in one place as a group.|We gather at my grandmother's house every Sunday.
 mostly|principalmente, en su mayoría|adv|grado|Almost all, or most of the time.|My friends are mostly from work.
 earth|la Tierra|n|naturaleza|The world we live on.|The earth moves around the sun.
@@ -139,7 +139,7 @@ district|distrito, zona|n|ciudad|One area of a city or country.|We live in the b
 broad|amplio, ancho|adj|cualidad|Very wide, or including many things.|The store has a broad range of products.
 tire|llanta, neumático|n|viaje|The black, round part of a car that touches the road.|We stopped because we had a flat tire.
 spring|primavera|n|tiempo|The season before summer.|The garden is full of flowers in spring.
-spirit|espíritu|n|sentimiento|The part of a person that is not the body.|Some people believe the spirit lives after death.
+spirit|espíritu|n|sentimiento|The part of a person that may live on after death.|Some people believe the spirit lives after death.
 lunch|almuerzo, comida del mediodía|n|comida|The food you eat in the middle of the day.|Let's have lunch at one o'clock.
 actual|real, verdadero|adj|cualidad|Real; not only an idea.|The actual price is higher than the one online.
 pool|alberca, piscina|n|ocio|A place full of water where you exercise or have fun.|The hotel has a big pool.
@@ -162,7 +162,7 @@ enable|permitir, hacer posible|v|accion|To make it possible for someone to do so
 afraid|asustado, con miedo|adj|sentimiento|Feeling fear.|Don't be afraid. The dog won't bite.
 active|activo|adj|cuerpo|Always moving or doing things.|My grandfather is 80, but he's very active.
 conclude|concluir|v|pensar|To decide something after thinking about all the facts.|What can we conclude from these results?
-religious|religioso|adj|persona|About what people believe and do in church.|My grandmother is very religious and goes to church every day.
+religious|religioso|adj|persona|Believing in what the church teaches.|My grandmother is very religious and goes to church every day.
 cancer|cáncer|n|salud|A serious disease that can grow in any part of the body.|Smoking can cause cancer.
 convince|convencer|v|comunicacion|To make someone believe or agree to something.|I couldn't convince him to come with us.
 vary|variar|v|cambio|To be different at different times or places.|Prices vary from store to store.
@@ -173,7 +173,7 @@ blow|soplar|v|movimiento|To send air out with force, like the wind.|Blow on your
 volume|volumen|n|tecnologia|How strong the sound of something is.|Turn down the volume, please. The baby is sleeping.
 location|ubicación, lugar|n|lugar|The place where something is.|This is the perfect location for a restaurant.
 invest|invertir|v|dinero|To put money into something to get more money later.|She wants to invest her money in a small business.
-proceed|proseguir, continuar|v|movimiento|To go forward, or to go on with something.|Please proceed to gate 12.
+proceed|avanzar, continuar|v|movimiento|To go forward, or to go on with something.|Please proceed to gate 12.
 wash|lavar|v|casa|To clean something with water.|Wash your hands before you eat.
 actor|actor|n|arte|A person who plays someone in a movie.|He's a famous actor from Mexico.
 glad|contento, alegre|adj|sentimiento|Happy about something.|I'm glad you could come to my party.
@@ -185,7 +185,7 @@ sum|suma|n|cantidad|The total you get when you add numbers.|The sum of five and 
 murder|asesinato|n|ley|The crime of killing someone.|He went to prison for murder.
 monitor|monitor|n|tecnologia|The screen of a computer.|I need a bigger monitor for my computer.
 soldier|soldado|n|trabajo|A person who fights for their country in a war.|My great-grandfather was a soldier in the war.
-finance|finanzas|n|dinero|How people and companies manage money.|She studied finance at college.
+finance|finanzas|n|dinero|How people and companies manage money.|She studied finance in college.
 hate|odiar|v|sentimiento|To not like something at all.|I hate getting up early.
 egg|huevo|n|comida|It is round and white, and baby birds come from it.|I usually have an egg for breakfast.
 concert|concierto|n|arte|When people play music for an audience.|We're going to a rock concert on Saturday.
@@ -199,7 +199,7 @@ wine|vino|n|comida|A red or white drink for adults.|Would you like a glass of wi
 camera|cámara|n|tecnologia|A machine that takes pictures.|My phone has a very good camera.
 swim|nadar|v|ocio|To move through water with your arms and legs.|I can't swim, so I never go in the pool.
 manufacture|fabricar|v|trabajo|To make things with machines, in large numbers.|They manufacture car parts in this town.
-theater|teatro|n|arte|A building where you watch a play or a movie.|We saw a great play at the theater last night.
+theater|teatro|n|arte|A building where you go to see a play.|We saw a great play at the theater last night.
 cycle|ciclo|n|tiempo|Events that happen again and again in the same order.|The seasons follow the same cycle every year.
 coffee|café|n|comida|A hot, black drink that people have in the morning.|I can't start my day without a cup of coffee.
 totally|totalmente|adv|grado|Completely.|I totally agree with you.
@@ -211,19 +211,19 @@ dear|querido, estimado|adj|comunicacion|A word used to begin a letter.|Dear Ms. 
 objective|objetivo|n|trabajo|Something you plan to do or achieve.|Our main objective is to finish before June.
 moreover|además|adv|conectores|Used to add one more important reason or fact.|The house is small. Moreover, it's very expensive.
 onto|a, sobre (con movimiento)|prep|lugar|To a position on top of something.|The cat jumped onto the table.
-historical|histórico|adj|tiempo|About people and things from the past.|We visited many historical places in Rome.
+historical|histórico|adj|tiempo|About people and things from the past.|This movie is based on historical facts.
 oppose|oponerse a|v|politica|To be against an idea or a plan.|Many people oppose the new law.
 branch|rama|n|naturaleza|A part of a tree that grows out from its center.|The bird is sitting on a branch of that tree.
 vehicle|vehículo|n|viaje|Something that carries people or things, like a car.|Is that your vehicle in front of the garage?
 scientist|científico|n|ciencia|A person whose job is to study the natural world.|She wants to be a scientist and study the stars.
 route|ruta, camino|n|viaje|The roads you take to get from one place to another.|What's the fastest route to the airport?
 bind|atar, unir|v|accion|To hold things together by putting something around them.|Use this string to bind the old newspapers.
-belong|pertenecer|v|dinero|To be someone's thing.|Does this jacket belong to you?
+belong|pertenecer|v|dinero|To be owned by someone.|Does this jacket belong to you?
 taste|sabor, gusto|n|comida|How food or drink feels when you eat or drink it.|I don't like the taste of this medicine.
 tonight|esta noche|adv|tiempo|On the evening or night of this day.|Do you want to watch a movie tonight?
 fashion|moda|n|arte|The style of clothes that is popular at a certain time.|She loves fashion and always wears the latest styles.
 danger|peligro|n|salud|When something bad could happen to you.|The firefighter put his life in danger to save the child.
-bomb|bomba|n|politica|Something that breaks suddenly and can kill many people.|The police found a bomb under the bridge.
+bomb|bomba|n|politica|Something that blows up suddenly and can kill a lot of people.|The police found a bomb under the bridge.
 army|ejército|n|politica|A large group of people who fight for their country.|My brother joined the army when he was eighteen.
 dangerous|peligroso|adj|cualidad|Not safe; able to kill you or cause pain.|It's dangerous to drive when you're tired.
 decrease|disminuir|v|cantidad|To become less or smaller in number.|Prices usually decrease after Christmas.
@@ -243,7 +243,7 @@ quote|citar|v|comunicacion|To say or write the exact words of another person.|Ca
 climb|escalar, subir|v|movimiento|To go up something, using your hands and feet.|The children like to climb trees.
 basically|básicamente|adv|conectores|Used to say the most important thing in a simple way.|Basically, we need more time and more money.
 violence|violencia|n|ley|When people attack or hit others.|There's too much violence in that movie.
-minister|ministro|n|politica|An important person in the government of a country.|The minister of education spoke to the teachers.
+minister|ministro|n|politica|A person who leads one part of a country's government.|The minister of education spoke to the teachers.
 mainly|principalmente|adv|grado|For the greatest part, but not completely.|The people here are mainly students.
 mouth|boca|n|cuerpo|The part of your face you use to eat and speak.|Don't talk with your mouth full.
 noise|ruido|n|cuerpo|A sound that you do not like.|What's that noise? I can't sleep.
@@ -255,15 +255,15 @@ familiar|conocido, familiar|adj|pensar|That you know because you have seen or he
 ignore|ignorar, no hacer caso|v|comunicacion|To act as if you do not see or hear someone.|Just ignore him. He only wants attention.
 destroy|destruir|v|accion|To damage something so much that nothing is left.|The fire could destroy the whole forest.
 affair|asunto|n|politica|An event or situation that people talk about.|The president's trip was a very public affair.
-civil|civil|adj|ley|About the people of a country, not the military.|They had a civil wedding at city hall.
+civil|civil|adj|ley|Done by the government or the law, not by a church.|They had a civil wedding at city hall.
 locate|localizar, ubicar|v|lugar|To find where something is.|The police are trying to locate the missing boy.
-citizen|ciudadano|n|politica|A person who has the legal right to live in a country.|She became an American citizen last year.
+citizen|ciudadano|n|politica|A person who belongs to a country and can vote there.|She became an American citizen last year.
 temperature|temperatura|n|ciencia|How hot or cold something is.|The temperature will drop to zero tonight.
 gold|oro|n|naturaleza|A very expensive material used to make rings.|She wears a gold ring on her finger.
 domestic|nacional, doméstico|adj|politica|Inside one country, not international.|Domestic flights leave from the other terminal.
 load|carga|n|trabajo|Something heavy that a person or a car carries.|The truck was carrying a heavy load of wood.
 belief|creencia|n|pensar|An idea that you are sure is true.|It's a common belief that cats have nine lives.
-troop|tropa|n|politica|A group of people who fight together in a war.|A troop of soldiers marched through the town.
+troop|tropa|n|politica|A group of people in the military, but not all of it.|A troop of soldiers marched through the town.
 technical|técnico|adj|tecnologia|About machines, computers or how things work.|We had a technical problem with the website.
 remind|recordar (a alguien)|v|comunicacion|To help someone not to forget something.|Please remind me to call the dentist.
 arrangement|arreglo, acuerdo|n|trabajo|A plan or agreement about how something will happen.|We have an arrangement: I cook and he cleans.
@@ -282,7 +282,7 @@ capacity|capacidad|n|cantidad|How much or how many something can hold.|The theat
 border|frontera|n|lugar|The line between two countries.|You need a passport to cross the border.
 shake|agitar, sacudir|v|movimiento|To move something quickly up and down or from side to side.|Shake the bottle before you open it.
 assessment|evaluación|n|estudio|When you study something and decide how good it is.|The teacher gave us an assessment of our work.
-shoe|zapato|n|objeto|You wear it on your foot.|I can't find my left shoe.
+shoe|zapato|n|objeto|You wear it on your foot to walk outside.|I can't find my left shoe.
 ought|debería (con «to»)|v|gramatica|Used with "to" to say what is right to do.|You ought to see a doctor about that.
 ad|anuncio|n|dinero|A picture or video that tries to sell you something.|I saw an ad for a cheap flight to Miami.
 fee|cuota, tarifa|n|dinero|Money you pay for a service.|There's a small fee to park here.
@@ -290,9 +290,9 @@ hall|pasillo, salón|n|casa|A long space with doors to different rooms.|The bath
 regulation|reglamento, norma|n|ley|An official rule.|It's a safety regulation to wear a helmet here.
 escape|escapar|v|movimiento|To get away from a bad place or person.|The dog tried to escape through the gate.
 studio|estudio|n|arte|A room where artists or television people work.|The band is recording a song in the studio.
-proper|adecuado, apropiado|adj|cualidad|Right or correct for the situation.|You need proper shoes for a mountain walk.
+proper|adecuado, apropiado|adj|cualidad|Right or correct for the situation.|You need proper shoes to walk in the mountains.
 relax|relajarse, descansar|v|sentimiento|To rest and stop worrying.|I just want to relax and read a book.
-tourist|turista|n|viaje|A person who visits a place on holiday.|The old town is always full of tourist buses.
+tourist|turista|n|viaje|A person who travels to visit a place for fun.|A tourist asked me how to get to the museum.
 component|componente, pieza|n|tecnologia|One of the parts of a machine or system.|This component of the engine is broken.
 afford|poder pagar|v|dinero|To have enough money to buy something.|We can't afford a new car this year.
 lawyer|abogado|n|ley|A person whose job is to help people with the law.|You should talk to a lawyer before you sign.
@@ -312,7 +312,7 @@ signal|señal|n|comunicacion|A sound, light or movement that tells you something
 finger|dedo (de la mano)|n|cuerpo|You have five on each hand.|I cut my finger with a knife.
 relevant|relevante, pertinente|adj|pensar|About the thing you are discussing.|Do you have any relevant experience for this job?
 explore|explorar|v|viaje|To travel around a place to learn about it.|Let's explore the old part of the city.
-leadership|liderazgo|n|trabajo|The ability to tell a group which way to go.|The team won thanks to her leadership.
+leadership|liderazgo|n|trabajo|The ability to make a group work well and follow you.|The team won thanks to her leadership.
 commitment|compromiso|n|sentimiento|When you promise to give your time to something.|Learning a language takes time and commitment.
 wake|despertar|v|cuerpo|To stop sleeping, or to make someone stop sleeping.|Don't wake the baby, please.
 necessarily|necesariamente|adv|pensar|Used with "not" to say something is possible, but not certain.|Expensive food isn't necessarily better.
@@ -343,7 +343,7 @@ investigate|investigar|v|ley|To try to find out the truth about something.|The p
 recommendation|recomendación|n|comunicacion|When you tell someone that something is good for them.|Do you have a recommendation for a good restaurant?
 rank|rango, posición|n|trabajo|Your position in an organization.|He left the army with the rank of captain.
 typical|típico|adj|cualidad|Normal for a person, a group or a place.|A typical breakfast here is eggs and beans.
-west|oeste|n|lugar|The direction where the light goes down in the evening.|California is on the west coast of the United States.
+west|oeste|n|lugar|The direction where the sun goes down in the evening.|They moved from the east to the west of the country.
 friendly|amable, amigable|adj|persona|Nice and kind to other people.|Everyone in this town is very friendly.
 resident|residente, habitante|n|lugar|A person who lives in a certain place.|Every resident of the building has a key.
 provision|suministro, provisión|n|accion|When people are given something they need.|The provision of clean water is the first goal.
@@ -353,7 +353,7 @@ export|exportar|v|dinero|To sell things to other countries.|Mexico and Peru expo
 entirely|totalmente, por completo|adv|grado|Completely; in every way.|That's an entirely different problem.
 strongly|firmemente, con fuerza|adv|grado|With a lot of force or feeling.|I strongly recommend this hotel.
 bridge|puente|n|ciudad|A road that goes over a river.|We crossed the bridge to the other side of the river.
-consist|consistir|v|cantidad|To be made of certain parts.|Our team will consist of four people.
+consist|constar (de), estar formado (por)|v|cantidad|To be made of certain parts.|Our team will consist of four people.
 graduate|graduarse|v|estudio|To finish your studies at a university.|My sister will graduate from college in May.
 brand|marca|n|dinero|The name of a product or the company that makes it.|What brand of phone do you have?
 moral|moral|adj|pensar|About what is right and wrong.|Helping others is a moral duty.
@@ -396,7 +396,7 @@ succeed|tener éxito, lograr|v|trabajo|To do what you were trying to do.|If you 
 identity|identidad|n|persona|Who a person is.|The police don't know the identity of the man.
 desk|escritorio|n|objeto|A table where you write or work.|Your book is on my desk.
 permit|permitir|v|ley|To allow something.|The rules don't permit phones in class.
-seriously|en serio, gravemente|adv|grado|In an important way, not for fun.|He takes his job very seriously.
+seriously|en serio, gravemente|adv|grado|In a way that shows you think something is important.|He takes his job very seriously.
 wild|salvaje, silvestre|adj|naturaleza|Living free in nature, not with people.|There are wild horses in these mountains.
 empty|vacío|adj|cantidad|With nothing inside.|My glass is empty. Can I have more water?
 commission|comisión|n|dinero|Extra money you get each time you sell something.|She earns a commission on every car she sells.
@@ -412,7 +412,7 @@ row|fila|n|lugar|A line of people or things next to each other.|Our seats are in
 youth|juventud|n|tiempo|The time of life when a person is young.|My grandfather was a great dancer in his youth.
 lock|cerrar con llave|v|casa|To close a door with a key.|Don't forget to lock the door when you leave.
 fuel|combustible|n|viaje|Gas, oil or another material that gives power to a car.|The plane stopped to get more fuel.
-expectation|expectativa|n|pensar|What you think or hope will happen.|The movie was better than every expectation I had.
+expectation|expectativa|n|pensar|What you think or hope will happen.|The expectation is that prices will fall next year.
 employment|empleo|n|trabajo|When you have a job.|She's looking for full-time employment.
 celebrate|celebrar, festejar|v|ocio|To do something fun on a special day.|Let's celebrate your birthday at the beach!
 sexual|sexual|adj|cuerpo|About sex.|The class teaches teenagers about sexual health.
@@ -433,7 +433,7 @@ relief|alivio|n|sentimiento|The good feeling when something bad ends or does not
 debt|deuda|n|dinero|Money that you must pay back to someone.|It took us five years to pay off our debt.
 honor|honor|n|sentimiento|Something special that makes you feel respected and very happy.|It's an honor to meet you, Mr. President.
 outcome|resultado, desenlace|n|cambio|What happens at the end of something.|We're waiting for the outcome of the election.
-blame|culpar, echar la culpa|v|comunicacion|To say that someone did something wrong.|Don't blame me! I wasn't even there.
+blame|culpar, echar la culpa|v|comunicacion|To say that something bad happened because of someone.|Don't blame me! I wasn't even there.
 explanation|explicación|n|comunicacion|What someone says to make something clear.|Thanks for the explanation. Now I understand.
 arise|surgir|v|cambio|To happen or appear, often about a problem.|Call me if any problems arise.
 musical|musical|adj|arte|About songs, or good at playing and singing them.|She comes from a very musical family.
@@ -458,7 +458,7 @@ anywhere|en cualquier lugar, en ningún lugar|adv|lugar|In any place.|I can't fi
 mental|mental|adj|salud|About your mind.|Exercise is good for your mental health.
 participant|participante|n|grupo|A person who takes part in an activity.|Each participant in the race gets a free T-shirt.
 vision|visión|n|cuerpo|The ability to see.|Carrots are good for your vision.
-personality|personalidad|n|persona|The things that make you who you are.|My two sons look the same, but each has his own personality.
+personality|personalidad|n|persona|The way a person usually thinks, feels and acts.|My two sons look the same, but each has his own personality.
 specifically|específicamente|adv|conectores|For one special reason, person or thing.|These shoes are made specifically for running.
 fat|grasa|n|comida|Something in food, like oil, that can make you gain weight.|This cheese has a lot of fat.
 entry|entrada|n|lugar|When you go into a place.|The sign says "No entry," so we can't go in.
@@ -467,12 +467,12 @@ chemical|sustancia química|n|ciencia|A material that is produced or used in sci
 capture|capturar|v|ley|To catch someone and not let them go.|The police finally managed to capture the thief.
 tip|propina|n|dinero|Extra money you give someone for good service.|We left a big tip for the waiter.
 discount|descuento|n|dinero|When you pay less than the normal price.|Students get a ten percent discount here.
-peak|cima, pico|n|naturaleza|The highest point of something, like very high land.|There's snow on the peak all year.
+peak|cima, pico|n|naturaleza|The top of a mountain, the highest place you can reach there.|There's snow on the peak all year.
 chairman|presidente (de un consejo)|n|trabajo|The person who leads a meeting or a company.|The chairman opened the meeting with a short speech.
 proportion|proporción|n|cantidad|One part of a group, compared with the total.|A large proportion of our students work part-time.
 ear|oreja, oído|n|cuerpo|You hear with it.|He said something in my ear, but I couldn't hear it.
 disappear|desaparecer|v|cambio|To go away so that nobody can see you.|The sun is going to disappear behind the mountains.
-shout|gritar|v|comunicacion|To say something with a very big voice.|You don't have to shout. I can hear you!
+shout|gritar|v|comunicacion|To say something so that even people far away can hear you.|You don't have to shout. I can hear you!
 yard|patio, jardín|n|casa|The land around a house.|The kids are playing in the yard.
 constant|constante|adj|tiempo|Happening all the time without stopping.|The constant noise from the street drives me crazy.
 significantly|considerablemente|adv|grado|A lot; enough to notice.|Prices have increased significantly this year.
@@ -482,7 +482,7 @@ instruction|instrucción|n|comunicacion|Words that tell you how to do something.
 intelligence|inteligencia|n|pensar|The ability to learn and understand things.|Dolphins are famous for their intelligence.
 ideal|ideal|adj|cualidad|The best possible.|This is the ideal place for a picnic.
 folk|gente|n|persona|People.|Country folk usually get up early.
-surely|seguramente|adv|pensar|Used when you think something must be true.|Surely you're not going out in this rain!
+surely|seguramente|adv|pensar|Used when you think something must be true.|Surely there's a better way to do this.
 guard|guardia|n|ley|A person who protects a place or a person.|There's a guard at the door of the bank.
 cat|gato|n|naturaleza|A small animal that lives with people and catches mice.|My cat sleeps on my bed every night.
 somewhat|algo, un poco|adv|grado|A little.|I was somewhat surprised by his answer.
@@ -544,7 +544,7 @@ via|por, a través de|prep|movimiento|By way of; through.|We flew to Madrid via 
 legislation|legislación, leyes|n|ley|A group of laws.|Congress passed new legislation to protect workers.
 county|condado|n|lugar|A part of a state with its own local government.|They live in a small county in Texas.
 unlike|a diferencia de|prep|conectores|Different from.|Unlike my sister, I hate shopping.
-mobile|móvil|adj|tecnologia|Easy to move or carry from place to place.|You can also see the menu on the mobile app.
+mobile|móvil|adj|tecnologia|Made to be used on a phone.|You can also see the menu on the mobile app.
 assistant|asistente, ayudante|n|trabajo|A person whose job is to help someone important.|My assistant will send you the documents.
 implement|poner en práctica, implementar|v|trabajo|To make a plan or idea start working.|The school will implement the new rules in September.
 chart|gráfica, tabla|n|estudio|A drawing that shows information with lines and numbers.|This chart shows our sales for the last five years.
@@ -588,7 +588,7 @@ critic|crítico|n|arte|A person who writes opinions about movies or books.|The f
 variable|variable|adj|cambio|That often changes.|The weather here is very variable in April.
 enormous|enorme|adj|cantidad|Very, very big.|They live in an enormous house with ten bedrooms.
 sweet|dulce|adj|comida|Like food that has a lot of sugar in it.|This cake is too sweet for me.
-permanent|permanente, fijo|adj|tiempo|That continues for a very long time or for always.|She finally has a permanent job.
+permanent|permanente, fijo|adj|tiempo|That never ends, or continues for a very long time.|She finally has a permanent job.
 emotion|emoción, sentimiento|n|sentimiento|A strong feeling, like love or fear.|He spoke with a lot of emotion about his mother.
 pursue|perseguir, dedicarse a|v|trabajo|To try to achieve something over a long time.|She moved to New York to pursue a career in music.
 tall|alto|adj|cuerpo|Higher than most people or things.|He's so tall that he can touch the ceiling.
@@ -662,11 +662,11 @@ discipline|disciplina|n|estudio|When you control yourself and follow the rules.|
 disappoint|decepcionar|v|sentimiento|To make someone unhappy because something was not as good as expected.|I don't want to disappoint my parents.
 boss|jefe|n|trabajo|The person who tells you what to do at work.|My boss gave me the day off.
 assumption|suposición|n|pensar|Something you think is true, but you have no proof.|You're making an assumption. You don't know that.
-freeze|congelar, congelarse|v|comida|To become hard because of the cold, like water.|Put the meat in the bag before you freeze it.
+freeze|congelar|v|comida|To make something so cold that it becomes hard.|Put the meat in the bag before you freeze it.
 extreme|extremo|adj|grado|Very great, or not normal at all.|Few animals can live in this extreme heat.
 passage|pasaje, fragmento|n|estudio|A short part of a book or a speech.|Read the passage and answer the questions.
 reputation|reputación, fama|n|persona|What most people think about someone or something.|This doctor has a very good reputation.
-forth|hacia adelante (back and forth)|adv|movimiento|Forward, or out from a place.|He walked back and forth while he waited for news.
+forth|hacia adelante (de un lado a otro)|adv|movimiento|Forward, or out from a place.|He walked back and forth while he waited for news.
 negotiation|negociación|n|trabajo|When two sides talk to try to reach an agreement.|After a long negotiation, they agreed on a price.
 mechanism|mecanismo|n|tecnologia|The parts of a machine that work together.|The mechanism inside this old clock still works.
 coat|abrigo|n|objeto|You wear it over your clothes when it is cold.|Take your coat. It's cold outside.
@@ -701,9 +701,9 @@ emergency|emergencia|n|salud|A serious situation that needs help right now.|In a
 educational|educativo|adj|estudio|That helps you learn something.|The kids watch educational programs about animals.
 distinguish|distinguir|v|pensar|To see the difference between two things.|I can't distinguish one twin from the other.
 substantial|considerable, sustancial|adj|cantidad|Large in amount.|She got a substantial increase in her pay.
-nearby|cerca, cercano|adv|lugar|Not far away.|Is there a gas station nearby?
+nearby|cerca|adv|lugar|Not far away.|Is there a gas station nearby?
 manufacturer|fabricante|n|trabajo|A company that makes products to sell.|If it breaks, call the manufacturer.
-slide|deslizar, deslizarse|v|movimiento|To move easily along a flat surface.|Slide the box across the floor. It's too heavy to lift.
+slide|deslizar, deslizarse|v|movimiento|To move, or to push something, easily along a flat surface.|Slide the box across the floor. It's too heavy to lift.
 valuable|valioso|adj|dinero|Worth a lot of money, or very useful.|This painting is very valuable.
 personally|personalmente|adv|comunicacion|Used to give your own opinion.|Personally, I prefer the blue one.
 breast|pecho, seno|n|cuerpo|One of the two parts of a woman's body that produce milk.|The pain in her left breast worried the doctor.
@@ -716,10 +716,10 @@ climate|clima|n|naturaleza|The weather that a place usually has.|Costa Rica has 
 shirt|camisa|n|objeto|You wear it on the top part of your body.|He's wearing a white shirt and a blue tie.
 exception|excepción|n|pensar|Something that does not follow the rule.|The store closes at six, but Friday is an exception.
 corporation|corporación, gran empresa|n|trabajo|A very big company.|He works for a large American corporation.
-chip|papa frita (de bolsa)|n|comida|A dry, flat, round piece of food that breaks easily.|He ate every chip in the bag!
+chip|papa frita (de bolsa)|n|comida|A flat, dry piece of potato that you buy ready to eat.|He ate every chip in the bag!
 winner|ganador|n|ocio|The person who comes first in a race or game.|And the winner is... number seven!
 encounter|encontrarse con, enfrentar|v|accion|To have a problem you did not expect.|Call us if you encounter any problems.
-brown|café, marrón|adj|arte|The color of the ground, trees and many dogs.|She has brown eyes and black hair.
+brown|café, marrón|adj|arte|The color of wood and of dry ground in a field.|She has brown eyes and black hair.
 breathe|respirar|v|cuerpo|To take air into your body and let it out.|Open the window. I can't breathe in here!
 excuse|excusa, pretexto|n|comunicacion|A reason you give for doing something wrong.|He's late every day, and he always has an excuse.
 partly|en parte|adv|grado|To some degree, but not completely.|The accident was partly my fault.
@@ -747,7 +747,7 @@ swing|columpiarse, balancearse|v|movimiento|To move forward and back while hangi
 illness|enfermedad|n|salud|A health problem.|He missed a month of school because of his illness.
 journalist|periodista|n|comunicacion|A person who writes for a newspaper or magazine.|She's a journalist for a national newspaper.
 sudden|repentino, súbito|adj|tiempo|That happens quickly, when you do not expect it.|There was a sudden change in the weather.
-advertisement|anuncio publicitario|n|dinero|Words or pictures that try to sell you a product.|I found this job in a newspaper advertisement.
+advertisement|anuncio publicitario|n|dinero|Words or pictures that try to sell you a product.|I saw your advertisement for the car in the newspaper.
 consistent|constante, consecuente|adj|cualidad|Always the same in quality or behavior.|You have to be consistent if you want good results.
 originally|originalmente, al principio|adv|tiempo|At the start, before things changed.|This hotel was originally a school.
 aside|a un lado|adv|lugar|To one side, out of the way.|He stepped aside to let her pass.
@@ -788,7 +788,7 @@ protein|proteína|n|comida|Something in fish, milk and other food that your body
 bike|bicicleta, bici|n|viaje|You ride it with your legs, and it has no engine.|I ride my bike to school every day.
 distribute|distribuir, repartir|v|accion|To give things to many people or places.|Volunteers distribute food to poor families.
 intellectual|intelectual|adj|pensar|About thinking and ideas, not the body.|Chess is an intellectual game.
-derive|derivar, obtener|v|cambio|To get something from something else.|Many English words derive from Latin.
+derive|derivar, provenir|v|cambio|To come from something else that existed before.|Many English words derive from Latin.
 crucial|crucial, decisivo|adj|cualidad|So important that everything depends on it.|These first minutes are crucial to save his life.
 unemployment|desempleo|n|trabajo|When people cannot find a job.|Unemployment is very high in this region.
 wheel|rueda|n|viaje|A round thing that turns under a car.|The wheel came off my suitcase at the airport.
@@ -806,18 +806,18 @@ exhibit|exhibir, exponer|v|arte|To show art in public.|The gallery will exhibit 
 minor|menor, de poca importancia|adj|grado|Small and not very serious.|It's only a minor problem. We can fix it today.
 hunt|cazar|v|ocio|To follow animals to catch or kill them.|Lions usually hunt at night.
 storm|tormenta|n|naturaleza|Very bad weather with a lot of wind and water.|The storm knocked down three trees.
-thick|grueso, espeso|adj|cualidad|Wide from one side to the other.|It's a thick book with almost a thousand pages.
+thick|grueso, espeso|adj|cualidad|With a lot of space between its front and its back.|It's a thick book with almost a thousand pages.
 achievement|logro|n|trabajo|Something good that you did after a lot of work.|Running a marathon at seventy is a great achievement.
 negotiate|negociar|v|trabajo|To talk to someone to try to reach an agreement.|You can negotiate the price at this market.
 dominate|dominar|v|politica|To have more power than all the others.|Two big companies dominate the market.
 supplier|proveedor|n|trabajo|A company that sells products to a store or business.|Our bread supplier comes every morning at six.
 prize|premio|n|ocio|What you win in a game or competition.|The first prize is a trip to Paris.
 typically|normalmente, por lo general|adv|tiempo|In most cases; usually.|A class typically lasts fifty minutes.
-peer|igual, compañero|n|grupo|A person of your same age or position.|She's a doctor too, so treat her as a peer.
+peer|igual, compañero|n|grupo|A person with the same age or position as you.|She's a doctor too, so treat her as a peer.
 pension|pensión|n|dinero|Money you get every month after you stop working.|My grandparents live on a small pension.
 wing|ala|n|naturaleza|The part of an animal's body that lets it fly.|The bird can't fly because it has a broken wing.
 acquisition|adquisición|n|dinero|When a company buys another one.|The acquisition of the smaller company cost ten million dollars.
-laughter|risa, risas|n|sentimiento|The sound people make when they hear a good story.|I could hear laughter coming from the next room.
+laughter|risa, risas|n|sentimiento|The sound that people make when they hear something very funny.|I could hear laughter coming from the next room.
 deeply|profundamente|adv|grado|Very much, about feelings.|She was deeply sorry for what she had done.
 recognition|reconocimiento|n|comunicacion|When people thank you in public for your good work.|He never got any recognition for his work.
 electricity|electricidad, luz|n|tecnologia|The power that makes lights and computers work.|There was a storm, and now we have no electricity.
@@ -831,15 +831,15 @@ proof|prueba|n|ley|Something that shows that a fact is true.|Do you have any pro
 soil|tierra, suelo|n|naturaleza|The top part of the ground, where plants grow.|These plants need rich, dark soil.
 smart|inteligente, listo|adj|persona|Quick to learn and understand things.|She's so smart that she finished school at fifteen.
 layer|capa|n|cantidad|An amount of something that covers a surface.|There was a thin layer of snow on the car.
-upset|molesto, disgustado|adj|sentimiento|Not happy because something bad happened.|She's upset because she lost her phone.
-tooth|diente|n|cuerpo|One of the hard, white things you use to eat.|The dentist says I have a bad tooth.
+upset|molesto, disgustado|adj|sentimiento|Not happy, and a little angry, because something bad happened.|She's upset because she lost her phone.
+tooth|diente|n|cuerpo|One of the hard, white things inside your mouth for eating.|The dentist says I have a bad tooth.
 representation|representación|n|politica|When someone speaks or acts for a group.|Women want more representation in the government.
 preparation|preparación|n|trabajo|The work you do before something to be ready for it.|A big wedding takes months of preparation.
 dispute|disputa, conflicto|n|ley|A serious argument between two people or groups.|The neighbors had a dispute about the wall between their houses.
 agenda|orden del día, agenda|n|trabajo|A list of things to discuss in a meeting.|What's the first point on the agenda today?
 emphasis|énfasis|n|comunicacion|Special attention that you give to something.|This school puts a lot of emphasis on languages.
 edition|edición|n|arte|One version of a book, magazine or newspaper.|I have the first edition of this book.
-silver|plata|n|naturaleza|An expensive, light material used to make rings.|He gave her a pair of silver earrings.
+silver|plata|n|naturaleza|White material used to make rings; it costs less than gold.|He gave her a pair of silver earrings.
 entertainment|entretenimiento|n|ocio|Movies, music and other things people enjoy.|There's food, music and entertainment for the whole family.
 honest|honesto, sincero|adj|persona|Always telling the truth.|Be honest with me. Do you like my new haircut?
 undertake|emprender, encargarse de|v|trabajo|To agree to do a big job and start it.|Few companies can undertake a project of this size.
@@ -895,7 +895,7 @@ secondary|secundario|adj|grado|Less important than something else.|Money is seco
 welfare|bienestar|n|salud|The health and good life of a person or group.|Parents worry about the welfare of their children.
 recruit|reclutar, contratar|v|trabajo|To find new people for a company or an army.|We need to recruit more nurses for the hospital.
 exclude|excluir|v|grupo|To not let someone or something be part of a group.|Don't exclude your little brother. Let him play too.
-string|cuerda, hilo|n|objeto|A long piece of material used to close a bag or box.|Tie the box with a piece of string.
+string|cuerda, hilo|n|objeto|A long piece of material that you use to tie things.|Tie the box with a piece of string.
 cloud|nube|n|naturaleza|A white or dark thing above you that brings rain.|There isn't a single cloud in the sky.
 persuade|persuadir, convencer|v|comunicacion|To make someone do something by giving good reasons.|Can you persuade your dad to let you come?
 inspire|inspirar|v|sentimiento|To make someone want to do or create something.|Great teachers inspire their students to learn more.
@@ -933,7 +933,7 @@ vital|vital, imprescindible|adj|cualidad|Necessary for life or for success.|The 
 fascinate|fascinar|v|sentimiento|To interest someone very, very much.|Stories about space fascinate my son.
 external|externo|adj|lugar|On or from the outside.|This cream is only for external use.
 spare|de repuesto, de sobra|adj|cantidad|Extra; kept in case you need it.|There's a spare tire in the back of the car.
-whenever|cuando sea que, siempre que|conj|tiempo|At any time; every time that.|You can call me whenever you want.
+whenever|siempre que, en cualquier momento que|conj|tiempo|At any time; every time that.|You can call me whenever you want.
 depression|depresión|n|salud|When someone feels so bad for months that they need help.|He's seeing a doctor for his depression.
 guilty|culpable|adj|ley|When you did something against the law.|The judge said he was guilty of the crime.
 underlie|subyacer, ser la base de|v|pensar|To be the real cause or base of something.|What are the reasons that underlie this decision?
@@ -947,7 +947,7 @@ obligation|obligación|n|ley|Something you must do.|You're under no obligation t
 sir|señor (al dirigirse a él)|n|persona|A formal word you say when you speak to a man.|Excuse me, sir. Is this your umbrella?
 evaluate|evaluar|v|estudio|To study something and decide how good it is.|Teachers evaluate their students twice a year.
 anger|enojo, ira|n|sentimiento|The strong feeling that makes you want to shout or hit.|He couldn't hide his anger when he heard the lie.
-pub|pub, bar|n|ocio|A kind of bar with old style where people drink and talk.|We had a drink at an old pub near the river.
+pub|pub, bar|n|ocio|A British kind of bar where people drink, eat and talk.|We had a drink at an old pub near the river.
 perception|percepción|n|pensar|The way you see or understand something.|There's a perception that the city is dangerous.
 naturally|naturalmente|adv|cualidad|In a normal way, without help from people.|Her hair is naturally curly.
 currency|moneda, divisa|n|dinero|The money that a country uses.|The peso is the currency of Mexico.
@@ -982,7 +982,7 @@ steel|acero|n|naturaleza|A very hard, strong material used in cars and tall buil
 cake|pastel|n|comida|A special food that people cut and share at a party.|She made a chocolate cake for my birthday.
 transform|transformar|v|cambio|To change something completely.|A little paint can transform a room.
 wound|herida|n|salud|A cut in the body, made in a fight or accident.|The nurse cleaned the wound on his arm.
-restriction|restricción|n|ley|A rule that limits what you can do.|There's a speed restriction near the school.
+restriction|restricción|n|ley|A rule that limits what you can do.|There's an age restriction for this movie. Children can't see it.
 foundation|base, cimientos|n|casa|The strong part under a building that holds it up.|The house has a solid concrete foundation.
 designer|diseñador|n|arte|A person who decides how clothes or other things will look.|He's a famous designer of women's shoes.
 strain|presión, tensión|n|sentimiento|Pressure from too much work or worry.|She's under a lot of strain at work.
@@ -1022,7 +1022,7 @@ agricultural|agrícola|adj|trabajo|About farms and growing food.|This is an agri
 competitor|competidor|n|trabajo|A person or company that tries to do better than yours.|Our biggest competitor has lower prices.
 alcohol|alcohol|n|comida|What is in beer and other drinks that are only for adults.|The restaurant doesn't sell alcohol.
 festival|festival|n|ocio|Several days of music, movies or art for the public.|There's a jazz festival in the park this weekend.
-vegetable|verdura|n|comida|A part of a plant that you cook and eat with fish.|Carrots are my favorite vegetable.
+vegetable|verdura|n|comida|Food from a plant, often green, that you eat with dinner.|Carrots are my favorite vegetable.
 van|camioneta, furgoneta|n|viaje|A car with a lot of space for people or things.|We rented a van to move all our furniture.
 confident|seguro de sí mismo|adj|persona|Sure that you can do something well.|She's very confident when she speaks in public.
 planet|planeta|n|ciencia|A very large, round thing in space, like our world.|Mars is called the red planet.
@@ -1064,7 +1064,7 @@ efficiency|eficiencia|n|trabajo|When work is done well, without losing time.|New
 dirty|sucio|adj|casa|Not clean.|Put your dirty clothes in the washing machine.
 statistic|estadística (dato)|n|cantidad|A number that shows a fact about a group.|Here's a surprising statistic: half of us sleep badly.
 regularly|con regularidad|adv|tiempo|Often, with the same amount of time between each time.|You should visit the dentist regularly.
-resort|centro turístico|n|viaje|A place with hotels where people go on holiday.|We stayed at a beach resort in Cancún.
+resort|centro turístico|n|viaje|A place by the sea with hotels, restaurants and many activities.|We stayed at a beach resort in Cancún.
 iron|hierro|n|naturaleza|A strong, hard material that comes from the ground.|The old gate is made of iron.
 broadcast|transmitir (por radio o TV)|v|comunicacion|To send out a show on radio or television.|They will broadcast the game live on Channel 5.
 membership|membresía, afiliación|n|grupo|When you are part of a club or an organization.|My gym membership costs thirty dollars a month.
@@ -1097,7 +1097,7 @@ desert|desierto|n|naturaleza|Very dry land where almost nothing grows.|It almost
 mate|pareja, compañero|n|naturaleza|The partner of an animal.|The bird sings to find a mate.
 occasionally|de vez en cuando|adv|tiempo|Sometimes, but not often.|We occasionally eat out on Sundays.
 shareholder|accionista|n|dinero|A person who owns a small part of a company.|Every shareholder can vote at the meeting.
-bowl|tazón, plato hondo|n|comida|A deep, round thing you eat hot food from.|I eat a bowl of cereal every morning.
+bowl|tazón, plato hondo|n|comida|A deep, round thing for food that has a lot of liquid.|I eat a bowl of cereal every morning.
 discovery|descubrimiento|n|ciencia|Something new that someone finds or learns.|The discovery of this drug saved many lives.
 resistance|resistencia|n|politica|When people fight against something.|There was a lot of resistance to the new law.
 bath|baño (de tina)|n|casa|When you sit in water to clean your whole body.|I like to take a hot bath before bed.
@@ -1112,7 +1112,7 @@ approval|aprobación|n|trabajo|When someone says yes to your plan.|We need the b
 grab|agarrar|v|movimiento|To take something quickly with your hand.|Grab your coat and let's go!
 entitle|dar derecho a|v|ley|To give someone the right to have or do something.|This card will entitle you to a free drink.
 lend|prestar|v|dinero|To give something to someone who will give it back later.|Can you lend me your pen, please?
-involvement|participación, implicación|n|grupo|When you take part in something.|The police are studying his involvement in the crime.
+involvement|participación, implicación|n|grupo|When you are part of something, like a plan or a crime.|The police are looking into his involvement in the crime.
 exposure|exposición|n|salud|When something reaches you and can affect you.|Too much exposure to the sun is bad for your skin.
 conventional|convencional, tradicional|adj|cualidad|Normal, or done in the way that most people do it.|They didn't want a conventional wedding, so they got married on a boat.
 digital|digital|adj|tecnologia|That uses computers and numbers.|I prefer paper books to digital ones.
@@ -1126,18 +1126,18 @@ advocate|defensor|n|politica|A person who speaks in public in favor of an idea.|
 establishment|establecimiento|n|lugar|A place of business, such as a shop or restaurant.|Smoking isn't allowed in this establishment.
 summary|resumen|n|estudio|A few sentences with only the main ideas.|Write a short summary of the story.
 rough|áspero|adj|cualidad|With a surface that does not feel flat or nice.|His hands are rough from working on the farm.
-pen|pluma, bolígrafo|n|estudio|You write with it.|Do you have a pen? I need to sign this.
+pen|pluma, bolígrafo|n|estudio|You write with it, and you cannot easily remove the marks.|Do you have a pen? I need to sign this.
 recovery|recuperación|n|salud|When someone gets better after a disease.|The doctors are happy with her quick recovery.
 seal|sellar, cerrar bien|v|accion|To close something so that no air or water can enter.|Seal the envelope before you mail it.
-tube|tubo|n|objeto|A long, round thing with space inside for water or air.|I need a new tube of toothpaste.
-tower|torre|n|ciudad|A very high building that is not wide.|You can see the whole city from the tower.
+tube|tubo|n|objeto|A long, round thing with space inside for water or air.|The nurse put a tube in his nose to help him breathe.
+tower|torre|n|ciudad|A building that goes up very high but is not wide.|You can see the whole city from the tower.
 characterize|caracterizar|v|persona|To be a quality that you always notice in someone or something.|Bright colors characterize her paintings.
 specify|especificar|v|comunicacion|To say exactly what you want or need.|Please specify the size and color you want.
 exact|exacto|adj|cantidad|Completely correct, with no more and no less.|I don't remember the exact date.
 spin|girar, dar vueltas|v|movimiento|To turn around and around very fast.|Watch the dancer spin on one foot!
 operator|operador|n|trabajo|A person who controls a machine.|He works as a crane operator at the port.
 infant|bebé|n|familia|A very young child.|She was carrying an infant in her arms.
-dig|cavar|v|accion|To take ground out to make a deep space.|The dog likes to dig in the garden.
+dig|cavar|v|accion|To make a hole in the ground and take things out.|The dog likes to dig in the garden.
 drag|arrastrar|v|movimiento|To pull something heavy along the ground.|Don't drag the chair. Lift it.
 mount|subirse a, montar|v|movimiento|To get up on a horse.|She helped the boy mount the horse.
 wrap|envolver|v|accion|To cover something with paper, like a present.|Can you help me wrap this gift?
@@ -1170,7 +1170,7 @@ historian|historiador|n|estudio|A person who studies the past.|A historian told 
 cousin|primo, prima|n|familia|The child of your mother's or father's brother or sister.|My cousin and I are the same age.
 visual|visual|adj|cuerpo|About seeing.|She uses pictures and other visual aids in class.
 stupid|estúpido, tonto|adj|persona|Not thinking well, or showing that you did not think.|That was a stupid mistake. I'm sorry.
-keen|entusiasta, muy interesado|adj|sentimiento|Very interested in something, and wanting to do it.|He's a keen photographer and takes his camera everywhere.
+keen|entusiasta, muy interesado|adj|sentimiento|Very interested in something, and wanting to do it.|I'm not very keen on the idea of moving.
 ethnic|étnico|adj|grupo|About a group with the same culture, language or history.|People from many ethnic groups live in this city.
 twin|gemelo, gemela|n|familia|One of two children born to the same mother at one time.|My twin and I look exactly the same.
 clinical|clínico|adj|salud|About treating patients.|The new drug is in clinical trials.
@@ -1180,13 +1180,13 @@ segment|segmento, parte|n|cantidad|One of the parts of something, like a show or
 custom|costumbre|n|familia|Something that people in a culture usually do.|It's a custom in Japan to take off your shoes.
 adapt|adaptarse|v|cambio|To change so that you can live well in a new situation.|It took me a year to adapt to life in Canada.
 sand|arena|n|naturaleza|What you walk on next to the sea.|The children are playing in the sand.
-cap|gorra|n|objeto|A flat, soft thing that you wear on your head.|He always wears a baseball cap.
+cap|gorra|n|objeto|You wear it on your head to keep light off your eyes.|He always wears a baseball cap.
 prompt|provocar, motivar|v|accion|To cause something to happen or make someone act.|What could prompt him to leave such a good job?
 charm|encanto|n|persona|What makes people like someone very quickly.|He isn't handsome, but he has a lot of charm.
 react|reaccionar|v|sentimiento|To do or feel something because of what just happened.|How did your mom react to the news?
 lecture|conferencia, clase|n|estudio|A long talk that a university teacher gives.|I fell asleep during the history lecture.
 venture|proyecto empresarial, aventura|n|trabajo|A new business that may go well or not.|Their new business venture is a small hotel.
-compound|compuesto|n|ciencia|Something formed by two or more parts.|Water is a compound of hydrogen and oxygen.
+compound|compuesto|n|ciencia|Something made when two or more simple materials join together.|Water is a compound of hydrogen and oxygen.
 rescue|rescatar|v|salud|To save someone from a bad situation.|A helicopter came to rescue the climbers.
 mess|desorden, desastre|n|casa|When a room is dirty or nothing is in its place.|Your room is a mess! Clean it now.
 preference|preferencia|n|pensar|When you like one thing more than another.|We have tea and coffee. Do you have a preference?
@@ -1206,12 +1206,12 @@ resist|resistir, resistirse a|v|accion|To stop yourself from doing something you
 capability|capacidad|n|accion|The power or skill to do something.|This phone has the capability to work under water.
 absolute|absoluto, total|adj|grado|Complete.|I have absolute trust in my doctor.
 correspond|corresponder|v|pensar|To match something, or be about the same.|The numbers on the map correspond to the list below.
-stroke|derrame cerebral|n|salud|When blood suddenly stops reaching part of the head.|After his stroke, he had to learn to speak again.
+stroke|derrame cerebral|n|salud|When blood suddenly stops reaching a part of someone's brain.|After his stroke, he had to learn to speak again.
 dare|atreverse|v|sentimiento|To do something even when you feel fear.|I didn't dare to ask him his age.
 barrier|barrera|n|lugar|Something that stops people from passing.|The police put a barrier across the road.
 rid|librar, deshacer (de)|v|accion|To remove something bad from a place.|We need to rid the house of mice.
 divorce|divorcio|n|familia|When a husband and wife legally end their life together.|After the divorce, he moved to another city.
-ruin|arruinar|v|cambio|To damage something completely.|Don't let the rain ruin our day!
+ruin|arruinar|v|cambio|To damage something so much that it is no good anymore.|Don't let the rain ruin our day!
 bury|enterrar|v|accion|To put something, or a dead person, in the ground.|Dogs like to bury bones in the yard.
 counsel|asesorar, aconsejar|v|comunicacion|To help someone by listening and giving advice.|Her job is to counsel young people with problems.
 tendency|tendencia|n|persona|When someone often does something in a certain way.|He has a tendency to talk too much.
@@ -1219,7 +1219,7 @@ frequent|frecuente|adj|tiempo|Happening often.|There are frequent buses to the a
 motor|motor|n|tecnologia|The part of a small machine that makes it move.|The washing machine needs a new motor.
 survival|supervivencia|n|salud|When someone continues to live after a bad situation.|Water is necessary for survival.
 counter|mostrador, barra|n|casa|A long, flat table in a store, where you pay.|Please pay at the counter.
-possess|poseer|v|dinero|To have or own something.|He doesn't possess a car or a house.
+possess|poseer|v|dinero|To have or own something.|Very few people possess such a talent for music.
 permission|permiso|n|ley|When someone says that you can do something.|You need permission to leave class early.
 valley|valle|n|naturaleza|Low land between high areas, often with a river.|There's a small village in the valley.
 float|flotar|v|movimiento|To stay on top of the water and not go down.|Wood can float on water, but iron can't.
@@ -1238,7 +1238,7 @@ acceptable|aceptable|adj|cualidad|Good enough, or allowed.|It's not acceptable t
 journal|diario, revista científica|n|estudio|A book where you write about your life every day.|She writes in her journal every night before bed.
 coal|carbón|n|naturaleza|A black material from the ground that people use for heat.|The old trains used coal.
 measurement|medida, medición|n|cantidad|A number that says how long, high or wide something is.|Check every measurement before you cut the wood.
-random|al azar, aleatorio|adj|accion|Without any plan, order or pattern.|The police stopped cars in a random order.
+random|al azar, aleatorio|adj|accion|Without any plan, order or pattern.|The computer picks a random number for each player.
 successfully|con éxito|adv|trabajo|In the way that you wanted, with a good result.|She successfully finished her first marathon.
 depress|deprimir|v|sentimiento|To make someone feel very bad and without hope.|Rainy days always depress me.
 illustration|ilustración|n|arte|A drawing in a book.|There's a beautiful illustration on every page of this book.
@@ -1331,8 +1331,8 @@ automatically|automáticamente|adv|tecnologia|Without anyone doing anything.|The
 scholar|erudito, académico|n|estudio|A person who has studied a subject for many years.|She's a scholar of ancient Greek history.
 psychological|psicológico|adj|salud|About the mind and how people think and feel.|His pain is psychological, not physical.
 dramatically|drásticamente|adv|cambio|Very much and very suddenly.|Prices have risen dramatically since January.
-stake|lo que está en juego, participación|n|dinero|Something that you can win or lose.|There's a lot at stake in tomorrow's game.
-creature|criatura, ser vivo|n|naturaleza|Any living thing that can move, but not a plant.|A strange creature lives at the bottom of the lake.
+stake|lo que está en juego, participación|n|dinero|What you could lose if something goes wrong.|There's a lot at stake in tomorrow's game.
+creature|criatura, ser vivo|n|naturaleza|Any living thing that can move, real or from a story.|A strange creature lives at the bottom of the lake.
 partnership|sociedad, asociación|n|trabajo|When two people or companies work together.|The two sisters started a business partnership.
 participation|participación|n|grupo|When you take part in an activity.|Your grade depends on your participation in class.
 clause|cláusula|n|ley|One part of a legal document.|Read every clause of the contract before you sign.
@@ -1342,15 +1342,15 @@ fancy|elegante, de lujo|adj|cualidad|Expensive and very special.|He took her to 
 poetry|poesía|n|arte|Writing with short lines and beautiful words, often about feelings.|She loves reading love poetry.
 chat|charlar, platicar|v|comunicacion|To talk with a friend about nothing serious.|We chat on the phone almost every night.
 clothing|ropa|n|objeto|The things you wear.|They sell women's clothing on the second floor.
-evolve|evolucionar|v|cambio|To change little by little over a long time.|Languages evolve every day.
-sake|bien (for the sake of: por)|n|persona|For the good of someone, or because of them.|They stayed together for the sake of their children.
+evolve|evolucionar|v|cambio|To change little by little over a long time.|Languages evolve slowly as people use them in new ways.
+sake|bien, beneficio (de alguien)|n|persona|For the good of someone, or because of them.|They stayed together for the sake of their children.
 shelf|estante, repisa|n|casa|A long, flat board on a wall where you put books.|The cups are on the top shelf.
 boost|aumentar, dar un impulso a|v|cambio|To make something increase or get better.|This new product will boost our sales.
-tail|cola|n|naturaleza|The part at the back of an animal that moves.|The dog moves its tail when it's happy.
+tail|cola|n|naturaleza|The part at the back of an animal that moves.|The cat has a long black tail.
 possession|posesión, pertenencia|n|dinero|Something that you own.|This ring is her most valuable possession.
 abortion|aborto|n|salud|When a woman decides not to have the baby she is carrying.|Abortion is legal in some countries.
 curious|curioso|adj|pensar|Wanting to know or learn about something.|Children are curious about everything.
-wooden|de madera|adj|objeto|That comes from a tree, like some tables.|We bought an old wooden table.
+wooden|de madera|adj|objeto|Made from the hard part of a tree, like some tables.|We bought an old wooden table.
 boom|auge|n|dinero|When business suddenly grows very quickly.|The country is in the middle of an oil boom.
 tale|cuento, relato|n|arte|A story, often for children.|My grandfather told us a tale about a magic fish.
 democratic|democrático|adj|politica|When people choose their government by voting.|It was the country's first democratic election.
@@ -1359,9 +1359,9 @@ consequently|por consiguiente|adv|conectores|Because of that.|He never studied; 
 pot|olla|n|comida|You put food and water in it to cook on the fire.|Put the beans in a big pot with water.
 cow|vaca|n|naturaleza|A large farm animal that gives us milk to drink.|The cow is eating grass in the field.
 strengthen|fortalecer|v|cuerpo|To make something stronger.|This exercise will strengthen your legs.
-whilst|mientras (británico)|conj|conectores|While. You see this word in old or very formal writing.|Please don't talk whilst I'm speaking.
+whilst|mientras (británico)|conj|conectores|While; people in the United States almost never say it.|Please don't talk whilst I'm speaking.
 constraint|limitación, restricción|n|ley|Something that limits what you can do.|Time is our biggest constraint. We only have two days.
-fold|doblar (papel o tela)|v|casa|To close paper or clothes so that they are smaller.|Fold the letter and put it in the envelope.
+fold|doblar (papel o tela)|v|casa|To turn one part of paper or clothes over the other part.|Fold the letter and put it in the envelope.
 bin|bote, contenedor|n|casa|A large container where you keep or throw away things.|Put the empty bottles in the blue bin.
 undergo|someterse a, pasar por|v|salud|To have something difficult happen to you, like an operation.|She has to undergo an operation on her knee.
 potentially|potencialmente|adv|pensar|Used for something that could happen but has not happened.|This is a potentially dangerous situation.
@@ -1373,7 +1373,7 @@ pride|orgullo|n|sentimiento|The good feeling when you or your family do somethin
 intense|intenso|adj|grado|Very strong.|The heat was so intense that we stayed inside.
 inquiry|investigación, consulta|n|ley|When the government tries to find out the truth.|There will be an official inquiry into the accident.
 resign|renunciar, dimitir|v|trabajo|To tell your company that you are leaving your job.|The minister had to resign after the scandal.
-craft|artesanía, manualidad|n|arte|Something beautiful that you make with your hands.|She sells every craft she makes at the market.
+craft|artesanía, manualidad|n|arte|Something beautiful that you make with your hands.|The kids made a craft with paper and glue at school.
 strict|estricto|adj|ley|Making sure that people always follow the rules.|My parents were very strict. I had to be home by nine.
 concrete|concreto, cemento|n|casa|A hard, gray material used to make buildings and floors.|The walls of the garage are made of concrete.
 shell|concha, caparazón|n|naturaleza|The hard outside part of some sea animals and eggs.|I found a beautiful shell on the beach.
@@ -1391,7 +1391,7 @@ shelter|refugio|n|casa|A safe place where you can stay in bad weather.|They foun
 mere|simple, mero|adj|grado|Only; nothing more than.|She was a mere child when she left her country.
 carbon|carbono|n|ciencia|Something found in all living things and in the air cars produce.|All plants and animals contain carbon.
 regulate|regular|v|ley|To control something with rules.|The government wants to regulate the price of medicine.
-cheese|queso|n|comida|A white or light food made from milk, often sold in pieces.|I'd like a sandwich with ham and cheese.
+cheese|queso|n|comida|A white food made from milk, often sold in pieces.|I'd like a sandwich with ham and cheese.
 trigger|desencadenar, provocar|v|accion|To make something happen suddenly.|Some foods can trigger a headache.
 pipe|tubo, tubería|n|casa|A long, round thing that carries water or gas.|There's no water because a pipe is broken.
 destruction|destrucción|n|cambio|When something is damaged so much that it no longer exists.|The storm caused a lot of destruction.
@@ -1407,7 +1407,7 @@ menu|menú, carta|n|comida|A list of the food you can order in a restaurant.|Cou
 species|especie|n|naturaleza|A group of plants or animals of the same type.|This species of bird lives only in Mexico.
 moon|luna|n|naturaleza|The big, round light you see at night.|There's a full moon tonight.
 presumably|probablemente, supongo que|adv|pensar|Used when you think that something is probably true.|She isn't answering, so presumably she's asleep.
-bless|bendecir|v|persona|To ask for good things from above for someone.|God bless you and your family!
+bless|bendecir|v|persona|To protect someone and give them good things, as God does.|God bless you and your family!
 airline|aerolínea|n|viaje|A company that flies people from city to city.|Which airline are you flying with?
 amendment|enmienda, modificación|n|ley|A change to a law.|They voted for an amendment to the constitution.
 grandmother|abuela|n|familia|The mother of your mother or father.|My grandmother makes the best tamales.
@@ -1434,7 +1434,7 @@ narrative|narración, relato|n|arte|The way that someone tells a story.|The narr
 tissue|pañuelo de papel|n|salud|A piece of paper you need when you have a cold.|Do you have a tissue? I have a cold.
 barely|apenas|adv|grado|Almost not; only just.|He spoke so softly that I could barely hear him.
 invent|inventar|v|tecnologia|To make something that did not exist before.|They want to invent a car that can fly.
-tourism|turismo|n|viaje|The business of hotels, trips and people on holiday.|The island lives mainly from tourism.
+tourism|turismo|n|viaje|The business of hotels, trips and people who travel for fun.|The island lives mainly from tourism.
 pro|profesional, experto|n|ocio|A person who gets paid to play a sport.|He plays golf like a pro.
 stair|escalón, peldaño|n|casa|One of the steps you walk on to go up.|The boy sat on the bottom stair and waited.
 hesitate|dudar, vacilar|v|pensar|To stop for a moment because you are not sure.|If you have any questions, don't hesitate to call me.
@@ -1445,7 +1445,7 @@ firmly|firmemente|adv|accion|In a strong and sure way.|Hold the rope firmly and 
 interior|interior|n|lugar|The inside part of something.|The interior of the car is black.
 stomach|estómago|n|cuerpo|The part of your body where food goes.|I ate too much, and now my stomach hurts.
 nowhere|en ningún lugar|adv|lugar|In no place.|He had nowhere to sleep that night.
-pray|rezar, orar|v|persona|To speak in your mind to someone above, or in church.|They pray before every meal.
+pray|rezar, orar|v|persona|To talk to God, in your mind or with your voice.|They pray before every meal.
 championship|campeonato|n|ocio|A competition to find the best team or player.|Our school won the state championship.
 servant|sirviente|n|trabajo|A person who works in a rich family's house.|In the old days, a servant lived in this small room.
 immigrant|inmigrante|n|politica|A person who came to live in this country from another one.|His father was an immigrant from Italy.
@@ -1459,12 +1459,12 @@ bias|prejuicio, parcialidad|n|pensar|When you are not fair because you prefer on
 differently|de otra manera|adv|cualidad|Not in the same way.|If I could start again, I'd do it differently.
 catalog|catálogo|n|dinero|A book that shows everything a store sells.|I ordered these shoes from a catalog.
 continuous|continuo|adj|tiempo|Without any stop or space in between.|We had three days of continuous rain.
-golden|dorado|adj|arte|With the color of the most expensive rings.|She has long, golden hair.
+golden|dorado|adj|arte|Having the same warm, yellow color as many expensive rings.|She has long, golden hair.
 stamp|estampilla, timbre|n|comunicacion|A small picture that you stick on a letter to send it.|How much is a stamp for a letter to Spain?
 guideline|pauta, directriz|n|ley|Official advice about how to do something.|This guideline explains how to store the medicine.
 envelope|sobre|n|comunicacion|A paper cover that you put a letter in.|Write the address on the front of the envelope.
 knife|cuchillo|n|comida|You use it to cut food.|Be careful with that knife! It's very sharp.
-biological|biológico|adj|ciencia|About living things.|She met her biological parents when she was thirty.
+biological|biológico|adj|ciencia|About living things.|Getting older is a natural biological process.
 consume|consumir|v|comida|To eat, drink or use something.|Big cars consume a lot of gas.
 luxury|lujo|n|dinero|Something expensive that is nice but that you do not need.|A vacation in Europe is a luxury for us.
 weekly|semanal|adj|tiempo|That happens once every seven days.|We have a weekly meeting on Mondays.
@@ -1548,7 +1548,7 @@ monthly|mensual|adj|tiempo|That happens once every four weeks or so.|The monthly
 comprise|comprender, constar de|v|cantidad|To have certain parts or members.|The group will comprise five doctors and two nurses.
 stir|revolver, remover|v|comida|To move food or a drink around with a spoon.|Stir the soup so it doesn't burn.
 excitement|emoción, entusiasmo|n|sentimiento|The happy feeling before something great happens.|The kids couldn't sleep because of the excitement.
-sigh|suspirar|v|sentimiento|To let air out with a long sound because you are bored.|I heard her sigh when she saw the dirty dishes.
+sigh|suspirar|v|sentimiento|To let air out with a long sound because you are unhappy.|I heard her sigh when she saw the dirty dishes.
 pregnancy|embarazo|n|familia|The nine months before a baby is born.|She didn't drink any coffee during her pregnancy.
 experimental|experimental|adj|ciencia|New and still being tested.|Doctors are trying an experimental drug on him.
 institutional|institucional|adj|politica|About a large organization, like a university or a hospital.|The problem needs institutional change, not just good ideas.
@@ -1556,13 +1556,13 @@ slice|rebanada, tajada|n|comida|A flat piece that you cut from a larger piece of
 wander|vagar, pasear sin rumbo|v|movimiento|To walk around without any plan.|I love to wander through the old streets.
 empire|imperio|n|politica|Many countries that are controlled by one king or country.|The Roman Empire lasted for hundreds of years.
 subsequently|posteriormente|adv|tiempo|Later; after something else.|He left school and subsequently opened his own business.
-gentle|gentil, suave|adj|persona|Kind, and never using too much force.|Be gentle with the baby.
+gentle|delicado, suave|adj|persona|Kind, and never using too much force.|Be gentle with the baby.
 attendance|asistencia|n|estudio|The number of times you are present in class.|Attendance is important if you want to pass this course.
 ownership|propiedad, posesión|n|ley|The legal right to have something as yours.|The ownership of the land is not clear.
 qualification|requisito, título|n|trabajo|An exam or skill that you need for a job.|A driver's license is a basic qualification for this job.
-suspend|suspender|v|ley|To stop something for a time.|The school can suspend students who fight.
+suspend|suspender|v|ley|To stop something for a time.|They had to suspend the game because of the rain.
 functional|funcional|adj|cualidad|Working well and useful, not only beautiful.|The furniture is simple but functional.
-voluntary|voluntario|adj|trabajo|That you do because you want to, without pay.|She does voluntary work at a hospital.
+voluntary|voluntario|adj|trabajo|That you do because you want to, without pay.|This work is voluntary, so nobody gets paid.
 pale|pálido|adj|arte|With very little color.|You look pale. Are you sick?
 stain|mancha|n|casa|A mark on clothes that is difficult to clean.|There's a wine stain on my white shirt.
 athlete|atleta, deportista|n|ocio|A person who runs or plays sports in competitions.|He's a great athlete and runs ten miles a day.
@@ -1576,11 +1576,11 @@ alongside|junto a|prep|lugar|Next to; along the side of.|The road runs alongside
 unite|unir, unirse|v|grupo|To join together to do something as one group.|We must unite to save our school.
 gently|con suavidad|adv|accion|In a kind way, without much force.|She gently touched the baby's face.
 compute|calcular, computar|v|ciencia|To find a number with a machine.|This program can compute the distance between two cities.
-wipe|limpiar (con un trapo), secar|v|casa|To clean something with a piece of paper or material.|Wipe the table before you set the plates.
+wipe|limpiar (con un trapo), secar|v|casa|To clean something with a piece of paper or material.|Please wipe the table before we eat.
 weird|raro, extraño|adj|cualidad|Not normal, and a little difficult to understand.|I had a weird dream about a talking fish.
 gaze|mirar, contemplar|v|cuerpo|To look at something for a long time, with love or wonder.|We used to lie on the grass and gaze at the stars.
 fade|desvanecerse, desteñirse|v|cambio|To lose color or become less strong little by little.|These jeans will fade if you wash them in hot water.
-cough|toser|v|salud|To push air out suddenly because you have a cold.|The smoke made me cough.
+cough|toser|v|salud|To push air out hard with a short, dry sound.|The smoke made me cough.
 hypothesis|hipótesis|n|ciencia|An idea that explains something but has not been proved.|We need an experiment to test our hypothesis.
 royal|real (de la realeza)|adj|politica|About a family that leads a country without any election.|The royal family lives in this palace.
 theoretical|teórico|adj|pensar|About ideas, not about practice.|This is only a theoretical question.
@@ -1601,12 +1601,12 @@ faithfully|fielmente|adv|sentimiento|In a way that people can always trust.|He s
 autumn|otoño|n|tiempo|The season after summer, when trees lose their leaves.|The trees turn red and yellow in autumn.
 cheek|mejilla, cachete|n|cuerpo|The part of your face on each side, below your eyes.|She kissed him on the cheek.
 attachment|archivo adjunto|n|tecnologia|A document that you send with an email.|Please open the attachment and sign the form.
-holder|titular, poseedor|n|dinero|A person who has something, like a card or a record.|Only the card holder can sign here.
+holder|titular, poseedor|n|dinero|A person who has something, like a card or a record.|She's the world record holder in the long jump.
 solar|solar|adj|ciencia|About the star that gives us light and heat.|We have solar panels on our roof.
 grin|sonrisa amplia|n|sentimiento|A very big smile.|He came home with a big grin on his face.
 rose|rosa|n|naturaleza|A flower, often red, that people give to someone they love.|He gave her a red rose on their first date.
 noun|sustantivo|n|gramatica|A word that names a person, a place or a thing.|"House" is a noun, and "eat" is a verb.
-fortunate|afortunado|adj|sentimiento|Having good things that others do not have.|We're fortunate to live so close to the beach.
+fortunate|afortunado|adj|sentimiento|Having good things happen to you by chance.|We're fortunate to live so close to the beach.
 alright|bien, de acuerdo|adj|cualidad|Okay.|Is everything alright? You look worried.
 lazy|flojo, perezoso|adj|persona|Not wanting to work or do anything.|He's so lazy that he never makes his bed.
 hello|hola|adv|comunicacion|The first word you say when you answer the phone.|Hello? Who's calling, please?
