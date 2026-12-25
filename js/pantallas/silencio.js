@@ -16,6 +16,7 @@ import { temaDe, apuntarCorreccion, porqueDe, Mayus } from '../alumno.js';
 import { cuantoEspanol, porQue, explicacion, veredicto, siguiente } from '../explicar.js';
 import { quieto, RESORTE, SUAVE } from '../movimiento.js';
 import { hoyEnMeta, segmentos } from '../componentes.js';
+import { inicial, esExpresion } from '../repaso.js';
 import { leccion as datosLeccion } from '../lecciones-datos.js';
 import { barajar, cargarBanco } from '../lecciones.js';
 import { tutora } from '../tutoras.js';
@@ -81,9 +82,10 @@ function porqueFase(f) {
   const { repaso, focos } = x.plan;
   if (f.id === 'repaso') {
     const e = repaso.filter((r) => r.tipo === 'error').length;
-    const nuevas = repaso.filter((r) => r.tipo === 'nueva').length;
-    const v = repaso.length - e - nuevas;
-    const partes = [e && `${e} ${e === 1 ? 'error tuyo' : 'errores tuyos'}`, v && `${v} ${v === 1 ? 'palabra' : 'palabras'}`, nuevas && `${nuevas} ${nuevas === 1 ? 'palabra nueva' : 'palabras nuevas'}`].filter(Boolean);
+    const extra = (repaso.find((r) => r.tipo === 'nueva' && r.item.ref.extra) || {}).item;
+    const nuevas = repaso.filter((r) => r.tipo === 'nueva').length - (extra ? 1 : 0);
+    const v = repaso.length - e - nuevas - (extra ? 1 : 0);
+    const partes = [e && `${e} ${e === 1 ? 'error tuyo' : 'errores tuyos'}`, v && `${v} ${v === 1 ? 'palabra' : 'palabras'}`, nuevas && `${nuevas} ${nuevas === 1 ? 'palabra nueva' : 'palabras nuevas'}`, extra && (esExpresion(extra) ? 'una expresión' : 'una de la vida diaria')].filter(Boolean);
     return partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes.join('');
   }
   if (f.id === 'foco') return (focos[0] ? `${Mayus(focos[0].nombre)}. ${porqueDe(focos[0].id)}` : 'Lo que sigue en tu nivel.') + ['', ' Y una de hace semanas.', ' Y dos de hace semanas.'][x.plan.comprueba.length];
@@ -390,7 +392,7 @@ function nueva(e) {
     h(
       'div',
       { class: 'tarjeta sil-tarjeta palabra-nueva', id: 'palabra-nueva' },
-      etiqueta(e, 'Palabra nueva'),
+      etiqueta(e, esExpresion(p) ? 'Expresión nueva' : 'Palabra nueva'),
       h('div', { class: 'pn-palabra' }, h('p', { class: 'sil-pide', id: 'pn-en', lang: 'en' }, e.en), h('button', { type: 'button', class: 'btn-oir', id: 'pn-oir', 'aria-label': `Oír «${e.en}»`, onclick: oir }, icono('sonido'))),
       h('p', { class: 'pn-es', id: 'pn-es' }, e.es),
       p.def && h('p', { class: 'pn-def', id: 'pn-def', lang: 'en' }, p.def),
@@ -416,7 +418,7 @@ function vocab(e) {
     ayudado = true;
     ayuda.replaceWith(h('p', { class: 'suave', id: 'palabra-es' }, e.es));
   } }, 'En español');
-  const tarjeta = h('div', { class: 'tarjeta sil-tarjeta' }, etiqueta(e, enIngles ? 'What’s the word?' : e.nueva ? 'A ver si la sabes. ¿Cómo se dice?' : 'Tu palabra. ¿Cómo se dice?'), pide, e.ejemplo && h('p', { class: 'suave', lang: 'en' }, e.ejemplo), ayuda);
+  const tarjeta = h('div', { class: 'tarjeta sil-tarjeta' }, etiqueta(e, enIngles ? 'What’s the word?' : e.nueva ? 'A ver si la sabes. ¿Cómo se dice?' : `Tu ${esExpresion(e.item) ? 'expresión' : 'palabra'}. ¿Cómo se dice?`), pide, e.ejemplo && h('p', { class: 'suave', lang: 'en' }, e.ejemplo), ayuda);
   const pista = () => (ficha && ficha.def) || e.porque || null; // para pensarla en inglés: su definición o tu ejemplo
   const fin = (bien, es, nota) => cerrar(e, bien, { completa: e.en, es, en: pista(), nota, noCuenta: ayudado });
   if (e.modo === 'elegir') {
@@ -425,9 +427,9 @@ function vocab(e) {
     return [tarjeta, opciones(e.opciones, e.en, (_, bien) => fin(bien, significan)), pieVacio()];
   }
   const c = campoEscribir((t) => {
-    const r = cerebro.comparar(t, e.en);
+    const r = cerebro.comparar(t, [e.en, e.en.replace('-', '')]); // «tshirt»
     fin(r.bien, `${e.en} = ${e.es}`, notaDedazo(r));
-  }, { corto: true, marcador: `Empieza con «${e.en[0]}»…` });
+  }, { corto: true, marcador: /\s/.test(e.en) ? inicial(e.en) : `Empieza con «${e.en[0]}»…` });
   return [tarjeta, c.form, pieVacio(...c.controles)];
 }
 

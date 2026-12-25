@@ -173,7 +173,7 @@ function deVocab(x, { escribir = false } = {}) {
 function distractores(x) {
   if (!x.enLista && x.ref.ficha) return x.ref.ficha.parecidas;
   // Una expresión de varias palabras necesita otras expresiones: las sueltas se descartarían sin pensar.
-  const deLista = /\s/.test(x.modelo) ? [] : lista.malas({ ...x.datos, clase: x.datos.clase || x.ref.clase });
+  const deLista = /\s/.test(x.modelo) && !x.enLista ? [] : lista.malas({ ...x.datos, clase: x.datos.clase || x.ref.clase });
   if (deLista.length === 2) return deLista;
   const otras = (db().vocabulario || []).filter((v) => v && v.en && v.es && norm(v.en) !== norm(x.modelo));
   const misma = x.ref.clase ? otras.filter((v) => v.clase === x.ref.clase) : [];
@@ -401,7 +401,7 @@ export class Sesion {
     if (!bien) return this.presentada(e.nueva);
     repaso.yaLaSabe(e.item, this.plan.hoy);
     this.sabidas = (this.sabidas || 0) + 1;
-    const otra = repaso.otraNueva([...this.vistos].filter((c) => c.startsWith('v:')).map((c) => c.slice(2).replace(/:nueva$/, '')).concat(this.repaso.filter((x) => x.tipo === 'nueva').map((x) => x.en)));
+    const otra = repaso.otraNueva([...this.vistos].filter((c) => c.startsWith('v:')).map((c) => c.slice(2).replace(/:nueva$/, '')).concat(this.repaso.filter((x) => x.tipo === 'nueva').map((x) => x.en)), e.item.ref.extra);
     if (otra) this.repaso.unshift(presentacion(otra));
   }
 

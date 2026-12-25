@@ -45,7 +45,7 @@ export function empezar(hoy = hoyLocal()) {
 
 /**
  * Cierra la prueba. Las que no conoces y la app enseña pasan al principio de tus palabras nuevas (repaso.js). Las que dices que conoces
- * no se dan por aprendidas. Si no vale, no cambia nada más. Devuelve { fecha, n, h, f, marcadas: [inventadas], nuevas: [reales] }.
+ * no se dan por aprendidas. Si no vale, no cambia nada más. Devuelve { fecha, n, h, f, marcadas: [inventadas], nuevas: [reales], pasan, primeras: ¿solo pasan las que están entre las 1.200 primeras? }.
  */
 export function cerrar(hoy = hoyLocal()) {
   const p = pruebas().palabras;
@@ -53,8 +53,10 @@ export function cerrar(hoy = hoyLocal()) {
   const r = contar(Object.fromEntries(palabras.map((w, i) => [w, dichas[i] === '1'])));
   const nuevas = palabras.filter((w, i) => dichas[i] === '0' && !inventada.has(w));
   if (r.n !== null) {
+    // Fase 9C: con A2 comprobado o más, cualquiera de las 2.809. Antes, solo las 1.200 primeras: que no te toque la 2.500 antes que la 700.
+    const hasta = ['A2', 'B1', 'B2'].includes((pruebas().comprobado || {}).nivel) ? TODAS.length : TOTAL;
     const deLeccion = new Set(DE_LECCIONES.split(' '));
-    p.faltan = nuevas.filter((w) => TODAS.indexOf(w) < TOTAL && !deLeccion.has(w)).sort((a, b) => TODAS.indexOf(a) - TODAS.indexOf(b));
+    p.faltan = nuevas.filter((w) => TODAS.indexOf(w) < hasta && !deLeccion.has(w)).sort((a, b) => TODAS.indexOf(a) - TODAS.indexOf(b));
     for (const w of p.faltan) if (db().dichas) delete db().dichas[w]; // la habías dicho en alguna charla, pero no la reconoces
   }
   const hecha = { fecha: hoy, n: r.n, h: Math.round(r.h * 100) / 100, f: r.f, palabras };
@@ -63,5 +65,5 @@ export function cerrar(hoy = hoyLocal()) {
   p.dos = 1; // datos de la 4.4.0 en adelante: ver nivel.js
   p.curso = null;
   guardar();
-  return { ...hecha, marcadas: palabras.filter((w, i) => dichas[i] === '1' && inventada.has(w)), nuevas, pasan: r.n === null ? [] : p.faltan };
+  return { ...hecha, marcadas: palabras.filter((w, i) => dichas[i] === '1' && inventada.has(w)), nuevas, pasan: r.n === null ? [] : p.faltan, primeras: nuevas.some((w) => TODAS.indexOf(w) >= TOTAL && !p.faltan.includes(w)) };
 }

@@ -3,7 +3,8 @@
 import { h } from '../util.js';
 import { db } from '../store.js';
 import { estadoPalabra, topeVocab, nuevasAlDia } from '../repaso.js';
-import { cargada, cargarLista, cuantasLlevo, ver, yaDichas, TOTAL, EN_LECCIONES } from '../lista-palabras.js';
+import { soloPalabras, mil } from '../nivel.js';
+import { cargada, cargarLista, avance, ver, yaDichas, EN_LECCIONES } from '../lista-palabras.js';
 import * as voz from '../voz.js';
 import { icono } from '../iconos.js';
 import { ir } from '../app.js';
@@ -40,7 +41,7 @@ export function palabras() {
 function pantalla() {
   const lista = [...(db().vocabulario || [])].reverse(); // las más nuevas arriba
   const n = resumenPalabras();
-  const llevo = cuantasLlevo(db().vocabulario || []);
+  const { n: llevo, de, sigue, extras } = avance(db().vocabulario || []);
   const cuerpo = h('div', { id: 'lista-palabras-caja' });
   const pintar = () => {
     const vis = lista.filter((v) => filtro === 'todas' || estadoPalabra(v) === filtro);
@@ -88,11 +89,12 @@ function pantalla() {
     h(
       'div',
       { class: 'tarjeta llevo-lista', id: 'llevo-lista' },
-      h('p', {}, h('strong', { id: 'n-llevo' }, String(llevo)), ` de las ${TOTAL.toLocaleString('es-MX')} palabras más usadas del inglés`),
-      h('div', { class: 'llevo-barra', role: 'img', 'aria-label': `${llevo} de ${TOTAL}` }, h('i', { style: `width:${Math.max(llevo ? 1.5 : 0, (100 * llevo) / TOTAL)}%` })),
-      h('small', { class: 'suave' }, `Otras ${EN_LECCIONES} (como «the» o «with») te las enseñan las lecciones.${dichas ? ` Y ${dichas} ya ${dichas === 1 ? 'la dices' : 'las dices'} en tus charlas: no ${dichas === 1 ? 'te sale' : 'te salen'} como ${dichas === 1 ? 'nueva' : 'nuevas'}.` : ''}`)
+      h('p', {}, h('strong', { id: 'n-llevo' }, mil(llevo)), ` de las ${mil(de)} palabras más usadas del inglés`),
+      h('div', { class: 'llevo-barra', role: 'img', 'aria-label': `${llevo} de ${de}` }, h('i', { style: `width:${Math.max(llevo ? 1.5 : 0, (100 * llevo) / de)}%` })),
+      extras && h('p', { id: 'llevo-extras' }, extras),
+      h('small', { class: 'suave' }, `${sigue}Otras ${EN_LECCIONES} (como «the» o «with») te las enseñan las lecciones.${dichas ? ` Y ${dichas} ya ${dichas === 1 ? 'la dices' : 'las dices'} en tus charlas: no ${dichas === 1 ? 'te sale' : 'te salen'} como ${dichas === 1 ? 'nueva' : 'nuevas'}.` : ''}`)
     ),
-    h('p', { class: 'suave pequeno' }, `Con tu meta, cada día salen hasta ${topeVocab()} (${nuevasAlDia() === 1 ? '1 nueva' : `${nuevasAlDia()} nuevas`} como mucho), en voz alta o en silencio. Vuelven a 1, 3, 7 y 14 días; al acertar en la de 14 días, queda dominada.`),
+    h('p', { class: 'suave pequeno' }, `Con tu meta, cada día salen hasta ${topeVocab()} (${nuevasAlDia() === 1 ? '1 nueva' : `${nuevasAlDia()} nuevas`} como mucho${soloPalabras() ? '' : ', más una de la vida diaria o una expresión'}), en voz alta o en silencio. Vuelven a 1, 3, 7 y 14 días; al acertar en la de 14 días, queda dominada.`),
     h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'repasar-todas', disabled: porRepasar === 0, onclick: () => (voz.desbloquear(false), ir('#/repaso/palabras')) }, icono('mic'), `Repasar todas (${porRepasar})`),
     cuerpo
   );

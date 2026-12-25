@@ -9,8 +9,8 @@ import * as diag from '../diag.js';
 import { revisar } from '../repeticion.js';
 import { alinear } from '../pronunciacion.js';
 import { fraseColoreada, botonEscucharme } from '../ui-pronunciacion.js';
-import { pendientes, registrar, vocabPendiente, cuantosPendientes, guardarNueva, yaLaSabe, otraNueva, RONDA } from '../repaso.js';
-import { cargada, cargarLista } from '../lista-palabras.js';
+import { pendientes, registrar, vocabPendiente, cuantosPendientes, guardarNueva, yaLaSabe, otraNueva, inicial, esExpresion, RONDA } from '../repaso.js';
+import { cargada, cargarLista, oida } from '../lista-palabras.js';
 import { temaDe, apuntar } from '../alumno.js';
 import { anotarForma } from '../formas.js';
 import { icono } from '../iconos.js';
@@ -104,7 +104,7 @@ function pintarItem() {
           h('small', { class: 'suave' }, it.practica ? 'Tus palabras · práctica libre' : 'Tus palabras'),
           h('h2', { id: 'palabra-es' }, it.es || '(sin traducción)'),
           h('p', { class: 'suave' }, '¿Cómo se dice en inglés? Dilo en voz alta.'),
-          it.ejemplo && h('p', { class: 'ejemplo-hueco', id: 'ejemplo-repaso' }, it.enLista ? it.ejemplo.replace('____', `${it.modelo[0]}____`) : it.ejemplo), // la primera letra distingue «big» de «large»
+          it.ejemplo && h('p', { class: 'ejemplo-hueco', id: 'ejemplo-repaso' }, it.enLista ? it.ejemplo.replace('____', inicial(it.modelo)) : it.ejemplo), // la primera letra distingue «big» de «large»
           h('button', { type: 'button', class: 'btn-mini', id: 'ayuda-repaso', onclick: () => ((r.ayuda = true), voz.hablarDespacio(it.modelo), (ui.solucion.hidden = false)) }, 'No me acuerdo: oírla'),
           (ui.solucion = h('p', { class: 'bien', hidden: true }, it.modelo))
         )
@@ -142,7 +142,7 @@ function pintarNueva(it, n) {
   const p = it.de;
   const oir = () => voz.hablarDespacio(p.modelo, 0.85);
   ui.cuerpo.replaceChildren(
-    h('small', { class: 'suave', id: 'contador-repaso' }, 'Palabra nueva'),
+    h('small', { class: 'suave', id: 'contador-repaso' }, esExpresion(p) ? 'Expresión nueva' : 'Palabra nueva'),
     h(
       'div',
       { class: 'tarjeta tema-reto palabra-nueva', id: 'palabra-nueva' },
@@ -169,15 +169,16 @@ function comprobada(it, bien, n) {
   yaLaSabe(it);
   yo.resultados.push({ modelo: it.modelo, es: it.es, tipo: 'vocab', bien: true, sabida: true, dominado: true });
   const j = yo.items.findIndex((x, k) => k > n && x.tipo === 'vocab' && x.modelo === it.modelo);
-  const otra = yo.resultados.filter((x) => x.sabida).length < RONDA ? otraNueva(yo.items.map((x) => x.modelo)) : null;
+  const otra = yo.resultados.filter((x) => x.sabida).length < RONDA ? otraNueva(yo.items.map((x) => x.modelo), it.ref.extra) : null;
   if (j >= 0) otra ? (yo.items[j] = otra) : (yo.items.splice(j, 1), yo.total--);
   if (otra) yo.items.splice(n + 1, 0, { tipo: 'nueva', de: otra, modelo: otra.modelo });
 }
 
 const tocarMic = () => micro.conBoton(ui.mic, 'Otra vez', { segundos: 20, alTerminar: revisarDicho });
 
-function revisarDicho({ texto, audio }) {
+function revisarDicho({ texto: oido, audio }) {
   const yo = r;
+  const texto = yo.items[yo.i].tipo === 'vocab' ? oida(oido) : oido;
   const n = yo.i;
   if (!texto) {
     ui.resultado.replaceChildren(h('p', { class: 'suave' }, 'No te entendí. Habla un poco más fuerte y prueba otra vez.'), botonEscucharme(audio));
