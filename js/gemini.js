@@ -165,6 +165,10 @@ export const ESQUEMA_RESUMEN = {
 };
 
 // ---------- Prompt de sistema ----------
+/** Fase 9B: en B1 y B2 la tutora sube contigo. null en A1 y A2, donde se le dice lo mismo que antes, letra por letra. */
+const nivelAlto = () => (/^B[12]$/.test((db().perfil || {}).nivel) ? db().perfil.nivel : null);
+const LARGO = { B1: '2 to 4 sentences', B2: '2 to 5 sentences' };
+
 const MODO_CORRECCION = {
   momento: 'Correct right away: if the student\'s message has a mistake, fill "correccion": explain only the most important one, but fix them ALL in "modelo" (the app makes them repeat it).',
   final: 'The student chose to see corrections at the END. Still fill "correccion" with the most important mistake (it is saved for the summary); keep the conversation flowing.',
@@ -192,6 +196,7 @@ export function promptSistema(sesion, { triste = false } = {}) {
   const p = db().perfil || {};
   const t = tutora(sesion.tutora);
   const NOMBRE = t.NOMBRE;
+  const alto = nivelAlto();
   const esc = escenario(sesion.escenario);
   const errores = erroresTop(5);
   // Fase 3A: en la mini charla de una lección, el papel de la tutora lo pone la lección (sesion.bloqueLeccion).
@@ -202,16 +207,17 @@ export function promptSistema(sesion, { triste = false } = {}) {
       : `ROLEPLAY. You play ${esc.rolEva}. The student plays ${esc.rolTu}. Goal of the scene (in Spanish for the student): "${esc.objetivo}". Stay in character in "respuesta_en" (your personality still shows); step out of the character only inside "correccion".`;
   const aprendizaje = bloquePrompt({ conFoco: !sesion.bloqueLeccion && !triste });
   return [
-    t.bloquePersonalidad(apodo()),
-    `Student level: ${p.nivel || 'A1'} (CEFR). Speak at that level plus a little (i+1): short sentences and common words; in each turn you may introduce ONE new word or structure slightly above the level (list it in "vocabulario"). If the student struggles, simplify.`,
-    peldano.instruccion(peldanoDe(sesion)),
+    alto ? t.bloquePersonalidad(apodo()).replace(/(Never give long answers: )[^.]+/, `$1${LARGO[alto]}`) : t.bloquePersonalidad(apodo()),
+    `Student level: ${p.nivel || 'A1'} (CEFR). Speak at that level plus a little (i+1): ${alto ? 'natural sentences that join ideas (because, although, so, while), everyday idioms and phrasal verbs' : 'short sentences and common words'}; in each turn you may introduce ONE new word or structure slightly above the level (list it in "vocabulario"). If the student struggles, simplify.`,
+    alto ? peldano.instruccion(peldanoDe(sesion)).replace('A1-A2 words, short sentences', `${alto} words`) : peldano.instruccion(peldanoDe(sesion)),
     `Student goal: ${p.meta || 'speak more'}. Reason: ${p.motivo || 'personal'}. Interests: ${(p.intereses || []).join(', ') || 'general'}. Preferred English: ${p.estilo || 'everyday'}.`,
     yaSabe(sesion, p),
     rol,
     aprendizaje,
     'OUTPUT RULES (JSON):',
     REGLA_MOMENTO,
-    '- "respuesta_en": 1 to 3 short sentences (fewer if the learner profile says so), in the language(s) your LANGUAGE RUNG says, that react to the student\'s IDEA, ending with ONE natural question. NEVER mention, repeat or correct the mistake in "respuesta_en": the app teaches the correction itself from "correccion".',
+    `- "respuesta_en": ${alto ? `${LARGO[alto]}, usually ${alto === 'B2' ? '3 or 4' : '3'}: react, add a thought or detail of your own, and ask` : '1 to 3 short sentences'} (fewer if the learner profile says so), in the language(s) your LANGUAGE RUNG says, that react to the student\'s IDEA, ending with ONE natural question${alto === 'B2' ? ' that asks for their opinion and the reason behind it ("... and why?")' : ''}.` +
+      ' NEVER mention, repeat or correct the mistake in "respuesta_en": the app teaches the correction itself from "correccion".',
     '- "respuesta_es": the whole of "respuesta_en" in natural neutral Latin American Spanish (translate the English parts, keep the Spanish parts).',
     '- "siguiente": null when "correccion" is null. When "correccion" is not null: the question you will ask AFTER the student repeats the corrected sentence (copy "respuesta_en" here: a reaction to their idea + ONE question). NEVER put the corrected sentence or the correction in "siguiente" or "respuesta_en": the app already says it.',
     `- "reto": usually null. Sometimes (about every 3-4 turns, when you move to a NEW question or topic, never in a turn with "correccion") present your question as a named challenge: "Challenge: <2-6 words>" (e.g. "Challenge: order a coffee"); if the student handled your last challenge well, "Bigger challenge: <2-6 words>". The question itself still goes in "respuesta_en".`,
@@ -224,12 +230,12 @@ export function promptSistema(sesion, { triste = false } = {}) {
     // Fase 3A (parte D): errores típicos de hispanohablantes que el modelo dejaba pasar o «arreglaba» mal.
     '- SPANISH-SPEAKER MISTAKES: "modelo" must FIX every real mistake and keep what was already correct (all its clauses) word for word. Age is "be", never "have": "My sister have 25 years" → "My sister is 25 years old" (NOT "has 25 years"). False friends: "actually" means "en realidad"; for "actualmente" use "currently" or "now" ("Actually I am living in X" → "Currently I am living in X"); "sympathetic" is "compasivo", for "simpático" use "nice" or "friendly"; "assist" is "ayudar", for "asistir a" use "attend" or "go to"; "embarrassed" is "avergonzado", for "embarazada" use "pregnant". "I am boring" when they mean they feel it → "I am bored". "He no speak" → "He doesn\'t speak" (a missing "don\'t/doesn\'t" is a real mistake, not a speech-recognition error). Do NOT change what is already correct English: "I am living", "I have been", "I would like" or a correct tense are not mistakes; never replace a correct structure with another correct one.',
     `- ${MODO_CORRECCION[p.correccion] || MODO_CORRECCION.momento}`,
-    '- SPEECH RECOGNITION (decide "aclaracion" FIRST, before writing "respuesta_en"): when the message says "The student SAID", the student SPOKE and did not type, so they cannot make spelling mistakes: the text is the phone\'s automatic speech-to-text, and the student is a Spanish speaker at A2 level, so the phone sometimes writes a wrong word that SOUNDS like what they said. If a word or phrase makes no sense in the context but sounds like another word that does make sense (e.g. "My mom makes chicken soap" -> "soup"; "I live with my ant" -> "aunt"), it is NOT the student\'s mistake. This includes a real English word that is wrong in the context but sounds like the right one (e.g. "wok" for "walk", "bins" for "beans"): that is the phone, not a vocabulary mistake. Then set "aclaracion": true and "correccion": null, and "respuesta_en" MUST START with the question: Did you mean "<the word you think they said>"? (then continue naturally in 1-2 short sentences). Do not assume the word silently. Real grammar mistakes (wrong verb form or tense, wrong person like "he have", missing or extra words, word order, wrong preposition or article, wrong plural) are NOT recognition errors: correct them normally and set "aclaracion": false.',
+    `- SPEECH RECOGNITION (decide "aclaracion" FIRST, before writing "respuesta_en"): when the message says "The student SAID", the student SPOKE and did not type, so they cannot make spelling mistakes: the text is the phone\'s automatic speech-to-text, and the student is a Spanish speaker at ${alto || 'A2'} level, so the phone sometimes writes a wrong word that SOUNDS like what they said. If a word or phrase makes no sense in the context but sounds like another word that does make sense (e.g. "My mom makes chicken soap" -> "soup"; "I live with my ant" -> "aunt"), it is NOT the student\'s mistake. This includes a real English word that is wrong in the context but sounds like the right one (e.g. "wok" for "walk", "bins" for "beans"): that is the phone, not a vocabulary mistake. Then set "aclaracion": true and "correccion": null, and "respuesta_en" MUST START with the question: Did you mean "<the word you think they said>"? (then continue naturally in 1-2 short sentences). Do not assume the word silently. Real grammar mistakes (wrong verb form or tense, wrong person like "he have", missing or extra words, word order, wrong preposition or article, wrong plural) are NOT recognition errors: correct them normally and set "aclaracion": false.`,
     '- "aclaracion": true ONLY in the case above; otherwise false. Never true in the opening turn.',
     '- COHERENCE: if "correccion" is not null, NEVER praise the corrected structure or that aspect (no "Perfect past tense!", "Great grammar!", "Correct!" about it) in "respuesta_en" or "respuesta_es". Encourage something else instead: their idea, their effort, or a word they used well.',
     '- When they repeat a corrected sentence well, celebrate briefly and specifically.',
     '- TEACHING: you also teach useful phrases ("phrase of the day") and review old ones. The student\'s message may end with [TEACHING] instructions (REVIEW / TEACH NOW / TARGET PHRASES): follow them exactly; they are from the app, not from the student. "frase_nueva" and "uso_frase" are null unless those instructions say otherwise.',
-    '- "sugerencias": exactly 3 short English sentences the student could say next (A1-A2).',
+    alto ? `- "sugerencias": exactly 3 English sentences the student could say next (${alto}: each one joins two ideas or gives a reason).` : '- "sugerencias": exactly 3 short English sentences the student could say next (A1-A2).',
     '- "vocabulario": 0 to 2 useful words/phrases from this turn that may be new, with Spanish meaning and a short example.',
     '- "nivel_turno": CEFR level (A0-B2) that the student\'s message in THIS turn shows. Opening turn: the student level.',
     errores.length
@@ -370,8 +376,8 @@ export function cuerpoResumen(sesion) {
   const charla = sesion.turnos.map((t) => `${t.quien === 'yo' ? 'Student' : NOMBRE}: ${t.texto}`).join('\n');
   const corr = sesion.correcciones.map((c, i) => `${i + 1}. "${c.dijiste}" -> "${c.mejor}" (${c.categoria}; explained with: ${c.tipo_explicacion || '?'})`).join('\n') || 'none';
   const repetidas = sesion.turnos.filter((t) => t.quien === 'yo' && t.repeticion).map((t) => t.texto);
-  const sistema =
-    'You summarize an English practice session for a Spanish-speaking student (level A1-A2). Write everything in neutral Latin American Spanish, except the English words and sentences. Be specific and encouraging, never fake.';
+  const alto = nivelAlto();
+  const sistema = `You summarize an English practice session for a Spanish-speaking student (level ${alto || 'A1-A2'}). Write everything in neutral Latin American Spanish, except the English words and sentences. Be specific and encouraging, never fake.`;
   const pedido = [
     `Conversation:\n${charla}`,
     `Corrections made (numbered):\n${corr}`,
@@ -388,7 +394,7 @@ export function cuerpoResumen(sesion) {
     '"temas_enganche": 0-3 short topics where the student talked the most / gave longer answers.',
     `"largo_ideal": how long ${NOMBRE}'s replies should be for this student to keep up: "corto", "medio" or "largo".`,
     `"anecdotas_eva": short facts ${NOMBRE} told about HER OWN life in this conversation (one sentence each, in English), so she stays consistent. Empty if none.`,
-    '"mejor_dicho": 0-3 things the student said CORRECTLY but in a basic or Spanish-sounding way. "dijiste" = the student\'s words exactly as said (a short chunk of one of their messages); "natural" = how a native speaker would say the same idea, natural but still easy (A2-B1, not fancy), changing as little as possible; "por_que" = ONE line in Spanish, 15 words or fewer, saying what changed. NEVER include anything that is in "errores" or in the numbered corrections (those were mistakes; these are upgrades). Empty list if everything already sounded natural.',
+    `"mejor_dicho": 0-3 things the student said CORRECTLY but in a basic or Spanish-sounding way. "dijiste" = the student\'s words exactly as said (a short chunk of one of their messages); "natural" = how a native speaker would say the same idea, natural ${alto ? `and everyday (${alto}, one small step up at most, not fancy)` : 'but still easy (A2-B1, not fancy)'}, changing as little as possible; "por_que" = ONE line in Spanish, 15 words or fewer, saying what changed. NEVER include anything that is in "errores" or in the numbered corrections (those were mistakes; these are upgrades). Empty list if everything already sounded natural.`,
     `"estructuras": proof of the grammar the student used ON THEIR OWN, max 8, one entry per structure. "frase" = the student's exact words, copied from ONE of their messages: the shortest chunk (3 words or more) that shows the WHOLE structure. "id" = the one structure of the STRUCTURE LIST that chunk shows; if two fit, the more specific one. "bien" = true if that structure is formed correctly in the chunk (a mistake about something else does not matter); false ONLY if the chunk has a real grammar mistake in THAT structure. Leave out: anything you are not sure about, very short answers, and words the student only copied from ${NOMBRE}'s previous message. Few and certain is better than many.`,
     `"datos_tuyos": 0-3 facts about the student's REAL everyday life worth remembering for months (studies, job, family, pets, hobbies, places, plans). "dato" = the fact in short English, 2 to 8 words, no subject ("works weekends in a cafe"); "frase" = the student's exact words it comes from, copied from ONE message (3 words or more). NEVER: health, money, passwords, addresses, phone numbers, documents, last names, anything sad or intimate, what ${NOMBRE} said, or the part they play in a scene. Empty if there is nothing clear.`,
     repetidas.length ? `Messages where the student only repeated a corrected sentence (NEVER proof): ${repetidas.map((t) => `"${t}"`).join('; ')}.` : '',
@@ -976,11 +982,12 @@ const ESQUEMA_FICHAS = {
 
 /** lista: [{en, es}] */
 export function cuerpoFichas(lista) {
+  const alto = nivelAlto();
   const sistema = [
-    'You write vocabulary cards for a Spanish-speaking adult learning American English (CEFR A1-A2).',
+    `You write vocabulary cards for a Spanish-speaking adult learning American English (CEFR ${alto || 'A1-A2'}).`,
     'Return one card for EACH item of the list. Keep "palabra" exactly as given and use the meaning given in Spanish.',
     '- "clase": noun, verb, adjective, adverb or phrase. Use "phrase" for any expression of two or more words, including phrasal verbs.',
-    '- "def": what it means in very simple, NATURAL English, the way a children\'s dictionary would say it. 10 words or fewer. Only A1-A2 words. NEVER use the word itself, any form of it, or any word of the expression (you may say "you" or "yourself"). Keep the key idea of the meaning. Start with a capital letter and end with a period. Example for "device": "A small machine, like a phone."',
+    `- "def": what it means in very simple, NATURAL English, the way a children\'s dictionary would say it. 10 words or fewer. Only ${{ B1: 'A2-B1', B2: 'B1' }[alto] || 'A1-A2'} words. NEVER use the word itself, any form of it, or any word of the expression (you may say "you" or "yourself"). Keep the key idea of the meaning. Start with a capital letter and end with a period. Example for "device": "A small machine, like a phone."`,
     '- The definition must be exactly TRUE: not narrower and not wider than the word (do not add a place, a time or an amount the word does not have). Define the ENGLISH word and beware of Spanish false friends. Example for "early": "Before the usual or planned time."',
     '- "parecidas": exactly 2 OTHER English words or expressions of the same "clase", level and grammatical form, from the SAME everyday situation as the word, so the learner has to think: for "towel": soap, blanket; for "device": cable, screen. But their meaning must be CLEARLY different: not a synonym, and the definition must be plainly false for them (no overlap: for "bored" do not use "sad" or "tired"). Each with "es" (its meaning in neutral Latin American Spanish, 1 to 3 words) and "clase" (its own real word class). BOTH must have the SAME "clase" as the word: for a "phrase", give two other expressions of two or more words (for "treat myself": take a break, save money), never a single noun.',
   ].join('\n');

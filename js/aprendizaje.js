@@ -281,7 +281,8 @@ export function bloquePrompt({ conFoco = true } = {}) {
   }
   const callada = paraTutora();
   if (callada) l.push(callada);
-  if (a.largo && ver('largo')) {
+  // En B1 y B2, a quien sigue bien las largas no se le acortan.
+  if (a.largo && ver('largo') && !(a.largo.ideal === 'largo' && /^B/.test((db().perfil || {}).nivel))) {
     const L = { corto: '1-2 VERY short sentences, simple words', medio: '2 short sentences', largo: '2-3 short sentences' };
     l.push(`- Reply length: ${L[a.largo.ideal]} (student averages ${Math.round(a.largo.promedio)} words per turn).`);
   }
