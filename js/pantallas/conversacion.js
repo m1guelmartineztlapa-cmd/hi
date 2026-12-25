@@ -2,7 +2,7 @@
 // Se carga al tocar la tarjeta de Lecciones. 0 peticiones.
 import { h, aviso } from '../util.js';
 import { guardar } from '../store.js';
-import { taller } from '../tuyas.js';
+import { taller, verTaller } from '../tuyas.js';
 import { CONVERSACIONES } from '../mapa-curso.js';
 import { peligro } from '../serio.js';
 import { tarjetaAyuda } from '../ayuda.js';
@@ -24,7 +24,7 @@ export const LETRAS = 60;
 export function abrirConversacion() {
   if (!document.querySelector('link[href$="css/taller.css"]')) document.head.append(h('link', { rel: 'stylesheet', href: new URL('../../css/taller.css', import.meta.url).href }));
   document.querySelector('.hoja-fondo')?.remove();
-  const t = taller();
+  const t = verTaller();
   let van = t.conv.filter((c) => CONVERSACIONES[c]);
   const cerrar = () => {
     fondo.classList.add('saliendo');
@@ -48,10 +48,10 @@ export function abrirConversacion() {
   const guardarla = () => {
     const suya = mia.value.replace(/\s+/g, ' ').trim().slice(0, LETRAS);
     if (peligro(suya)) return ayuda.replaceChildren(tarjetaAyuda()); // eso no es una conversación que practicar: es pedir ayuda
-    Object.assign(t, { conv: van, mia: suya, dice: [...van.map((c) => CONVERSACIONES[c][0]), suya && `«${suya}»`].filter(Boolean).join(' · ') });
+    Object.assign(taller(), { conv: van, mia: suya, dice: [...van.map((c) => CONVERSACIONES[c][0]), suya && `«${suya}»`].filter(Boolean).join(' · ') });
     guardar();
     fondo.remove();
-    aviso(t.dice ? 'Listo. Tus próximas lecciones irán de eso.' : 'Sin elegir, uso tus intereses.');
+    aviso(verTaller().dice ? 'Listo. Tus próximas lecciones irán de eso.' : 'Sin elegir, uso tus intereses.');
     ir('#/lecciones');
   };
   const fondo = h('div', { class: 'hoja-fondo', onclick: (e) => e.target === fondo && cerrar() },

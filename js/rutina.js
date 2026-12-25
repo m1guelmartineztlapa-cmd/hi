@@ -10,7 +10,7 @@ import { ESCENARIOS } from './datos.js';
 import { hecha } from './lecciones.js';
 import { foco } from './alumno.js';
 import { leccion } from './lecciones-datos.js';
-import { taller, tocaHoy, apuntarClase, listas } from './tuyas.js';
+import { verTaller, tocaHoy, apuntarClase, listas } from './tuyas.js';
 
 export { METAS, META_POR_DEFECTO, metaMinutos } from './meta.js';
 
@@ -160,7 +160,7 @@ export function estadoHoy(hoy = hoyLocal()) {
   });
   const completa = pasos.every((p) => p.hecho);
   // Fase 9A: la lección hecha para ti puede quedar lista después de abrir la app: entra en su paso si aún no has empezado la fija.
-  const hechaHoy = taller().hechas.find((l) => l.id === r.hoy.tuya);
+  const hechaHoy = verTaller().hechas.find((l) => l.id === r.hoy.tuya);
   let tuya = listas(hoy).find((l) => l.id === r.hoy.tuya) || null;
   if (!tuya && !hechaHoy && toca.tuya && !leccionCompleta && hay('leccion') && ((d.lecciones || {}).enCurso || {}).id !== f.id) (tuya = toca.tuya), (r.hoy.tuya = tuya.id), guardar();
   if (completa && !r.dias.includes(hoy)) {

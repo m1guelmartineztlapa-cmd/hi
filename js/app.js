@@ -191,6 +191,9 @@ actualizacion.vigilar(() => {
   return enPestana && !document.querySelector('.hoja-fondo, .celebra-fondo') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
 });
 
+// La lección es lo que más se abre: se trae sin prisa, para que entre al momento también si luego te quedas sin internet.
+setTimeout(() => navigator.onLine !== false && import('./pantallas/leccion.js').catch(() => {}), 2000);
+
 // Copia interna de tus datos, una al día y sin estorbar al arranque.
 setTimeout(copiaInterna, 4000);
 

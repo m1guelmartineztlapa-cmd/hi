@@ -18,21 +18,24 @@ export const ENCENDIDO = { A1: true, A2: true, B1: false };
 export const VUELVE = [3, 10, 30];
 export const APRUEBA = 0.7;
 
-export function taller() {
-  const d = db();
-  const t = (d.taller = d.taller && typeof d.taller === 'object' ? d.taller : {});
+const entero = (t) => {
   for (const k of ['listas', 'hechas', 'malas', 'conv']) if (!Array.isArray(t[k])) t[k] = [];
-  if (!t.agenda) t.agenda = {};
+  if (!t.agenda || typeof t.agenda !== 'object') t.agenda = {};
   return t;
-}
+};
+const hay = () => (db().taller && typeof db().taller === 'object' ? db().taller : {});
+/** Para mirar: una copia con todas sus partes. Tus datos no cambian con solo abrir la app. */
+export const verTaller = () => entero({ ...hay() });
+/** Para escribir. */
+export const taller = () => entero((db().taller = hay()));
 export const encendida = (id) => !!ENCENDIDO[(leccion(id) || {}).nivel];
 export const hayNiveles = () => Object.values(ENCENDIDO).some(Boolean);
 const aMedias = () => ((db().lecciones || {}).enCurso || {}).id;
 /** Las que se pueden abrir hoy. La que tienes a medias no caduca. */
-export const listas = (hoy) => taller().listas.filter((l) => encendida(l.tema) && (l.vence >= hoy || l.id === aMedias()));
-export const tuya = (id) => taller().listas.find((l) => l.id === id) || null;
+export const listas = (hoy) => verTaller().listas.filter((l) => encendida(l.tema) && (l.vence >= hoy || l.id === aMedias()));
+export const tuya = (id) => verTaller().listas.find((l) => l.id === id) || null;
 /** Estructuras a las que ya les toca volver, primero las que fallaste y después las más atrasadas. */
-export const queVuelven = (hoy) => Object.entries(taller().agenda).filter(([id, a]) => a.vuelve && a.vuelve <= hoy && encendida(id)).map(([id, a]) => ({ id, ...a })).sort((a, b) => !!b.mal - !!a.mal || (a.vuelve < b.vuelve ? -1 : 1));
+export const queVuelven = (hoy) => Object.entries(verTaller().agenda).filter(([id, a]) => a.vuelve && a.vuelve <= hoy && encendida(id)).map(([id, a]) => ({ id, ...a })).sort((a, b) => !!b.mal - !!a.mal || (a.vuelve < b.vuelve ? -1 : 1));
 
 /**
  * Qué toca hoy: { tipo: 'nueva' | 'repaso' | 'practica', tuya: la lección hecha para ti o null }. Sin una lista sale la fija (tuya: null).
@@ -40,7 +43,7 @@ export const queVuelven = (hoy) => Object.entries(taller().agenda).filter(([id, 
  * vuelve (y si aún no está escrita, primero lo que vuelve). Si ya la hiciste, un día lección y otro práctica en silencio.
  */
 export function tocaHoy(foco, hoy) {
-  const t = taller();
+  const t = verTaller();
   const c = t.clase && (t.clase.fecha === hoy ? t.clase.previa : t.clase);
   // Una lección que tocaba y no hiciste no cuenta: vuelve a tocar.
   const hiciste = (f) => t.hechas.some((x) => x.fecha === f) || Object.values((db().lecciones || {}).hechas || {}).some((x) => x.fecha === f);

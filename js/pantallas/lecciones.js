@@ -13,7 +13,7 @@ import { segmentos, grupo, fila } from '../componentes.js';
 import { comenta, fraseLecciones } from '../anfitriona.js';
 import { hoyLocal } from '../util.js';
 import { estadoHoy } from '../rutina.js';
-import { taller, listas, hayNiveles } from '../tuyas.js';
+import { verTaller, listas, hayNiveles } from '../tuyas.js';
 
 const NOMBRE_PASO = ['Explicación', 'Decir en voz alta', 'Huecos', 'Mini charla'];
 
@@ -66,7 +66,7 @@ export function lecciones() {
         ? h('div', { class: 'tarjeta', id: 'ruta-completa' }, h('h2', {}, '¡Terminaste la ruta A1-B2!'), h('p', { class: 'suave' }, 'Puedes repetir cualquier lección cuando quieras.'))
         : h('div', { class: 'tarjeta', id: 'ruta-al-dia' }, h('h2', {}, 'Vas al día'), h('p', { class: 'suave' }, r.hechas === r.total ? 'Tu siguiente lección se está preparando. Mientras, practica en silencio.' : 'Ya hiciste todas las lecciones abiertas. Practícalas en silencio y se abrirán las siguientes.')),
     grupo('', [
-      hayNiveles() && fila({ id: 'conversacion', ico: 'charla', tono: 'morado', titulo: taller().dice ? 'Quieres dominar' : '¿Qué conversación quieres dominar?', detalle: taller().dice || 'Elige y tus lecciones irán de eso', alTocar: () => import('./conversacion.js').then((m) => m.abrirConversacion()) }),
+      hayNiveles() && fila({ id: 'conversacion', ico: 'charla', tono: 'morado', titulo: verTaller().dice ? 'Quieres dominar' : '¿Qué conversación quieres dominar?', detalle: verTaller().dice || 'Elige y tus lecciones irán de eso', alTocar: () => import('./conversacion.js').then((m) => m.abrirConversacion()) }),
       fila({ id: 'ir-escucha', ico: 'comprension', tono: 'menta', titulo: 'Escucha', detalle: 'Un audio corto y tres preguntas', alTocar: () => ir('#/escucha') }),
     ]),
     NIVELES_LECCION.map((nivel) =>
