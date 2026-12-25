@@ -17,8 +17,8 @@ const FIN = '  // lista:fin';
 export function lista() {
   const css = [...leer('index.html').matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
   const zuri = readdirSync(join(RAIZ, 'modelos/zuri')).filter((f) => f.endsWith('.webp')).map((f) => `modelos/zuri/${f}`);
-  // Fase 7C: las 1.200 palabras se cargan al usarlas, pero también se guardan para tenerlas sin internet.
-  const contenido = ['js/correcciones.js', 'js/palabras-motor.js', 'js/palabras-ngsl.js', 'js/lecturas-a1a2.js', 'js/ejercicios.js', 'js/ejercicios-a1.js', 'js/ejercicios-a2.js', 'js/dialogos-a1.js', 'js/dialogos-a2.js', 'js/generador.js', 'js/audios.js', 'css/escucha.css', 'js/sobre-ti.js', 'css/taller.css', 'css/nivel.css', 'js/hablado.js'];
+  // Fase 7C: las palabras se cargan al usarlas, pero también se guardan para tenerlas sin internet. 9C: el resto de la lista y las extras.
+  const contenido = ['js/correcciones.js', 'js/palabras-motor.js', 'js/palabras-ngsl.js', 'js/palabras-ngsl-2.js', 'js/palabras-diario.js', 'js/lecturas-a1a2.js', 'js/ejercicios.js', 'js/ejercicios-a1.js', 'js/ejercicios-a2.js', 'js/dialogos-a1.js', 'js/dialogos-a2.js', 'js/generador.js', 'js/audios.js', 'css/escucha.css', 'js/sobre-ti.js', 'css/taller.css', 'css/nivel.css', 'js/hablado.js'];
   // Las pruebas de nivel se cargan solo al abrirlas, pero se guardan en el teléfono: funcionan sin internet.
   const sueltos = ['js/pantallas/prueba.js', 'js/pantallas/ubicacion.js', 'js/pantallas/examen.js', 'js/pantallas/prueba-palabras.js', 'js/pantallas/calculo.js', 'js/pantallas/semana.js', 'js/pantallas/nube.js', 'js/pantallas/escucha.js', 'js/pantallas/reto.js', 'js/pantallas/leccion.js', 'js/pantallas/leccion-tuya.js', 'js/pantallas/conversacion.js'].flatMap((f) => [f, ...modulosDeArranque(f)]);
   const modulos = [...new Set([...modulosDeArranque(), ...sueltos, ...contenido])].filter((f) => f !== 'js/app.js').sort();
