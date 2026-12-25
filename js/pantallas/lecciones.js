@@ -5,7 +5,7 @@
 import { h } from '../util.js';
 import { LECCIONES, NIVELES_LECCION, leccion } from '../lecciones-datos.js';
 import { estado, apertura, resumenRuta, enCurso, PASOS, indice, porqueSiguiente } from '../lecciones.js';
-import { mapa } from '../alumno.js';
+import { mapa, nombreDe, Mayus } from '../alumno.js';
 import { ir } from '../app.js';
 import { desbloquear } from '../voz.js';
 import { icono, macizo } from '../iconos.js';
@@ -13,7 +13,7 @@ import { segmentos, grupo, fila } from '../componentes.js';
 import { comenta, fraseLecciones } from '../anfitriona.js';
 import { hoyLocal } from '../util.js';
 import { estadoHoy } from '../rutina.js';
-import { verTaller, listas, hayNiveles } from '../tuyas.js';
+import { verTaller, listas, hayNiveles, seArma } from '../tuyas.js';
 
 const NOMBRE_PASO = ['Explicación', 'Decir en voz alta', 'Huecos', 'Mini charla'];
 
@@ -44,7 +44,7 @@ export function lecciones() {
       ? h(
           'button',
           { type: 'button', class: 'ficha leccion-actual', id: 'leccion-tuya', dataset: { id: mia.id }, onclick: () => (desbloquear(false), ir(`#/leccion/${mia.id}`)) },
-          h('span', { class: 'ficha-arriba' }, macizo('leccion'), h('small', {}, `Hecha para ti · ${leccion(mia.tema).nivel}`)),
+          h('span', { class: 'ficha-arriba' }, macizo('leccion'), h('small', {}, `${mia.banco ? 'Elegida' : 'Hecha'} para ti · ${leccion(mia.tema).nivel}`)),
           h('strong', { class: 'titulo-leccion', lang: 'en' }, mia.titulo),
           h('small', {}, `Para ${mia.metaEs}`),
           h('p', { class: 'porque-leccion', id: 'porque-leccion' }, porqueSiguiente(leccion(mia.tema))),
@@ -54,12 +54,12 @@ export function lecciones() {
       : sig
       ? h(
           'button',
-          { type: 'button', class: 'ficha leccion-actual', id: 'leccion-actual', onclick: () => abrirVistaPrevia(sig.id) },
-          h('span', { class: 'ficha-arriba' }, macizo('leccion'), h('small', {}, `Lección ${indice(sig.id) + 1} · ${sig.nivel}`)),
-          h('strong', { class: 'titulo-leccion' }, sig.titulo),
+          { type: 'button', class: 'ficha leccion-actual', id: 'leccion-actual', onclick: () => (seArma(sig.id) ? (desbloquear(false), ir(`#/leccion/para-${sig.id}`)) : abrirVistaPrevia(sig.id)) },
+          h('span', { class: 'ficha-arriba' }, macizo('leccion'), h('small', {}, seArma(sig.id) ? `Elegida para ti · ${sig.nivel}` : `Lección ${indice(sig.id) + 1} · ${sig.nivel}`)),
+          h('strong', { class: 'titulo-leccion' }, seArma(sig.id) ? Mayus(nombreDe(sig.id)) : sig.titulo),
           h('small', {}, sig.estructura),
           h('p', { class: 'porque-leccion', id: 'porque-leccion' }, porqueSiguiente(sig)),
-          segmentos(curso && curso.id === sig.id ? curso.paso / 4 : 0, 4),
+          segmentos(curso && curso.id === sig.id ? curso.paso / 4 : 0, seArma(sig.id) ? 5 : 4),
           h('span', { class: 'btn btn-principal btn-chico' }, curso && curso.id === sig.id ? `Seguir (paso ${curso.paso + 1} de 4)` : 'Empezar')
         )
       : r.hechas === r.total && !hayNiveles()

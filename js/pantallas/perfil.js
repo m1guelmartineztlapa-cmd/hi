@@ -423,7 +423,7 @@ function temaSabe() {
     const li = h('li', { dataset: { dato } }, h('span', { lang: 'en' }, dato), h('button', { type: 'button', class: 'btn-mini', 'aria-label': `Olvidar «${dato}»`, onclick: () => import('../sobre-ti.js').then((m) => (m.olvidarDato(dato), li.remove(), aviso('Olvidado. No volverá.'))) }, 'Olvidar'));
     return li;
   });
-  const vida = h('div', { class: 'tarjeta', id: 'sobre-ti' }, h('h3', {}, 'Lo que le has contado'), h('p', { class: 'suave pequeno' }, 'Te pregunta por esto y tus lecciones se parecen a ti. Nada de salud, dinero ni datos privados.'), h('ul', { class: 'lista-sabe' }, cuentas.length ? cuentas : h('li', { class: 'suave' }, 'Aún nada. Cuéntale de tu día en una charla libre.')));
+  const vida = h('div', { class: 'tarjeta', id: 'sobre-ti' }, h('h3', {}, 'Lo que le has contado'), h('p', { class: 'suave pequeno' }, 'Te pregunta por esto y lo usa en tus ejercicios. Nada de salud, dinero ni datos privados.'), h('ul', { class: 'lista-sabe' }, cuentas.length ? cuentas : h('li', { class: 'suave' }, 'Aún nada. Cuéntale de tu día en una charla libre.')));
   return [`Lo que ${tutora().NOMBRE} sabe de ti`, h('p', { class: 'suave sub-intro' }, 'Lo usa para elegir qué practicar contigo, cómo explicarte y qué tan largo responder. Se actualiza al terminar cada sesión.'), ficha, vida, h('div', { class: 'tarjeta', id: 'sabe' }, lista)];
 }
 

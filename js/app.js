@@ -201,9 +201,11 @@ setTimeout(copiaInterna, 4000);
 function conNube(que) {
   if ((leerNube() || {}).activo) import('./nube.js').then((m) => m[que](PRACTICAS.includes(raiz.dataset.ruta))).catch(() => {});
 }
-// Fase 9A: la siguiente lección a tu medida se escribe mientras no practicas. Con dos listas, sin clave o sin internet, no se carga nada.
+// Fase 9A: las siguientes lecciones se dejan listas mientras no practicas. Si ya están, o si no queda nada que mejorar, no se carga nada.
 function conTaller() {
-  if (hayNiveles() && !modoDemo() && navigator.onLine !== false && listas(hoyLocal()).length < 2 && !PRACTICAS.includes(raiz.dataset.ruta)) import('./taller.js').then((m) => m.preparar()).catch(() => {});
+  const van = listas(hoyLocal());
+  const falta = van.length < 2 || (!modoDemo() && navigator.onLine !== false && van.some((l) => l.banco && !l.probada));
+  if (hayNiveles() && falta && !PRACTICAS.includes(raiz.dataset.ruta)) import('./taller.js').then((m) => m.preparar()).catch(() => {});
 }
 setTimeout(conNube, 3000, 'alAbrir');
 document.addEventListener('visibilitychange', () => document.hidden || conNube('alAbrir'));

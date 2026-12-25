@@ -1,11 +1,10 @@
 // Fase 9A: tus lecciones, la parte ligera (se carga con la app). Qué lecciones hechas para ti hay guardadas, cuál toca hoy y cuándo
-// vuelve cada estructura. Quien las escribe es taller.js, que solo se carga al preparar una.
+// vuelve cada estructura. Quien las arma es taller.js, que solo se carga al preparar una.
 // db().taller = {
-//   listas: [lección, …],                       // listas para abrir, 2 como mucho; caducan a los 14 días
-//   crudo,                                      // escrita y sin revisar (te fuiste a practicar o Google estaba saturado)
-//   hechas: [{id, tema, titulo, fecha, pct, huella}],
-//   agenda: { 'a2-04': {paso, mal, vuelve, metas} }, // cuándo vuelve cada estructura y qué metas ya salieron
-//   tiradas: {id: fecha},                       // estructuras cuya última lección no pasó los filtros: esperan unos días
+//   listas: [lección, …],                       // listas para abrir; caducan a los 14 días. banco: con los ejercicios de siempre · crudo:
+//                                               // escritos por Gemini y sin revisar · probada: ya se intentó mejorar
+//   hechas: [{id, tema, meta, titulo, fecha, pct}],
+//   agenda: { 'a2-04': {paso, mal, vuelve, metas} }, // cuándo vuelve cada estructura y qué diálogos suyos ya oíste, en orden
 //   malas: [frase], conv: ['viajar'], mia: '',  // lo que quitaste con «Esta está mal» y lo que quieres dominar
 //   clase: {fecha, tipo, previa: {fecha, tipo}}, // qué tocó el último día y el anterior: 'nueva', 'repaso' o 'practica'
 // }
@@ -13,8 +12,10 @@ import { db, guardar } from './store.js';
 import { sumarDias } from './racha.js';
 import { leccion } from './lecciones-datos.js';
 
-/** Niveles encendidos: 100 piezas leídas a mano y 95 bien (plan/capturas-hi/fase-9/). B1 está escrito pero sin medir a 100: apagado. */
+/** Niveles con sus diálogos escritos y leídos (dialogos-a1.js, dialogos-a2.js). B1 aún no los tiene: ahí siguen las lecciones fijas. */
 export const ENCENDIDO = { A1: true, A2: true, B1: false };
+/** Niveles en los que Gemini escribe las frases y los huecos: 100 piezas leídas y 95 bien en las dos lecturas (plan/capturas-hi/fase-9/). En los demás, los del banco. */
+export const DE_GEMINI = { A1: true, A2: true, B1: false };
 export const VUELVE = [3, 10, 30];
 export const APRUEBA = 0.7;
 
@@ -31,6 +32,8 @@ export const taller = () => entero((db().taller = hay()));
 export const encendida = (id) => !!ENCENDIDO[(leccion(id) || {}).nivel];
 export const hayNiveles = () => Object.values(ENCENDIDO).some(Boolean);
 const aMedias = () => ((db().lecciones || {}).enCurso || {}).id;
+/** ¿Se arma al tocarla? Sí, si su nivel tiene diálogos y no la dejaste a medias en su versión fija. */
+export const seArma = (id) => encendida(id) && aMedias() !== id;
 /** Las que se pueden abrir hoy. La que tienes a medias no caduca. */
 export const listas = (hoy) => verTaller().listas.filter((l) => encendida(l.tema) && (l.vence >= hoy || l.id === aMedias()));
 export const tuya = (id) => verTaller().listas.find((l) => l.id === id) || null;
@@ -38,9 +41,10 @@ export const tuya = (id) => verTaller().listas.find((l) => l.id === id) || null;
 export const queVuelven = (hoy) => Object.entries(verTaller().agenda).filter(([id, a]) => a.vuelve && a.vuelve <= hoy && encendida(id)).map(([id, a]) => ({ id, ...a })).sort((a, b) => !!b.mal - !!a.mal || (a.vuelve < b.vuelve ? -1 : 1));
 
 /**
- * Qué toca hoy: { tipo: 'nueva' | 'repaso' | 'practica', tuya: la lección hecha para ti o null }. Sin una lista sale la fija (tuya: null).
- * Lo que fallaste ayer va primero (tres días seguidos como mucho). Si la del foco está sin hacer, toca esa, alternada con lo que
- * vuelve (y si aún no está escrita, primero lo que vuelve). Si ya la hiciste, un día lección y otro práctica en silencio.
+ * Qué toca hoy: { tipo: 'nueva' | 'repaso' | 'practica', tema, tuya: la lección ya armada o null }. Si no está armada, se arma al abrirla
+ * (alMomento, en taller.js). En los niveles sin diálogos propios tuya es siempre null y sale la lección fija.
+ * Lo que fallaste ayer va primero (tres días seguidos como mucho). Si la del foco está sin hacer, toca esa, alternada con lo que vuelve.
+ * Si ya la hiciste, un día lección y otro práctica en silencio.
  */
 export function tocaHoy(foco, hoy) {
   const t = verTaller();
@@ -49,14 +53,14 @@ export function tocaHoy(foco, hoy) {
   const hiciste = (f) => t.hechas.some((x) => x.fecha === f) || Object.values((db().lecciones || {}).hechas || {}).some((x) => x.fecha === f);
   const antes = c && (c.tipo === 'practica' || hiciste(c.fecha)) ? c.tipo : null;
   const van = listas(hoy);
-  const de = (id) => van.find((l) => l.tema === id);
+  const sale = (tipo, tema) => ({ tipo, tema, tuya: van.find((l) => l.tema === tema) || null });
   const vuelven = queVuelven(hoy);
-  const mal = vuelven.find((x) => x.mal && x.mal < 3 && de(x.id));
-  if (mal) return { tipo: 'repaso', tuya: de(mal.id) };
-  const rep = vuelven.find((x) => de(x.id));
-  if (!((db().lecciones || {}).hechas || {})[foco]) return rep && (antes === 'nueva' || !de(foco)) ? { tipo: 'repaso', tuya: de(rep.id) } : { tipo: 'nueva', tuya: de(foco) || null };
-  const una = (rep && de(rep.id)) || de(foco) || van[0];
-  return una && antes !== 'nueva' && antes !== 'repaso' ? { tipo: 'repaso', tuya: una } : { tipo: 'practica', tuya: null };
+  const mal = vuelven.find((x) => x.mal && x.mal < 3);
+  if (mal) return sale('repaso', mal.id);
+  const [rep] = vuelven;
+  if (!((db().lecciones || {}).hechas || {})[foco]) return rep && antes === 'nueva' ? sale('repaso', rep.id) : sale('nueva', foco);
+  const una = rep ? rep.id : encendida(foco) && foco;
+  return una && antes !== 'nueva' && antes !== 'repaso' ? sale('repaso', una) : { tipo: 'practica', tema: foco, tuya: null };
 }
 export function apuntarClase(tipo, hoy) {
   const t = taller();

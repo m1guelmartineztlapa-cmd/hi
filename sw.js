@@ -26,6 +26,8 @@ const ARCHIVOS = [
   'js/datos.js',
   'js/demo.js',
   'js/diag.js',
+  'js/dialogos-a1.js',
+  'js/dialogos-a2.js',
   'js/ejercicios-a1.js',
   'js/ejercicios-a2.js',
   'js/ejercicios.js',

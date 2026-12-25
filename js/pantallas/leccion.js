@@ -50,6 +50,8 @@ export function leccion(param = '') {
   salirDeLeccion();
   const [id, modo] = String(param).split('/');
   if (/^t-/.test(id)) return alAbrir(() => import('./leccion-tuya.js').then((m) => m.estilos.then(() => m)), (m) => m.leccionTuya(id))(); // fase 9A: hecha para ti
+  // «para-a1-03»: la de esa estructura, armada al momento. Se cambia la dirección sin dejar paso atrás.
+  if (/^para-/.test(id)) return alAbrir(() => import('../taller.js').then((m) => m.alMomento(id.slice(5))), (suya) => void location.replace(`#/leccion/${suya || id.slice(5)}`))();
   const l = datosLeccion(id);
   if (!l) return void ir('#/lecciones');
   if (modo === 'prueba') return alAbrir(() => import('./prueba.js'), (m) => m.prueba(id))(); // «Ya me lo sé»

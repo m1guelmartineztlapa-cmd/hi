@@ -10,7 +10,8 @@ import { desbloquear } from '../voz.js';
 import { LISTA as TUTORAS, tutora, tutoraId, elegirTutora } from '../tutoras.js';
 import { icono, macizo } from '../iconos.js';
 import { estadoHoy } from '../rutina.js';
-import { foco } from '../alumno.js';
+import { foco, nombreDe, Mayus } from '../alumno.js';
+import { seArma } from '../tuyas.js';
 import { tocaSemana } from '../semana.js';
 import { comprobado, ofrecerUbicacion, posponerUbicacion, estadoExamen, pruebas } from '../nivel.js';
 import { escenario } from '../datos.js';
@@ -183,11 +184,11 @@ function tarjetaRutina() {
     repaso: e.quedan ? `${e.quedan} ${e.quedan === 1 ? 'cosa' : 'cosas'} por repasar` : 'Hoy no toca nada',
     charla: e.charla === 'libre' ? 'De lo que quieras' : escenario(e.charla).nombre,
     reto: 'Un minuto sin parar',
-    leccion: e.leccion.titulo, // fase 3A; 7B: la del foco de hoy
+    leccion: seArma(e.leccion.id) ? Mayus(nombreDe(e.leccion.id)) : e.leccion.titulo, // fase 3A; 7B: la del foco de hoy; 9A: si aún no está armada, de qué va
     practica: `Practica: ${e.foco.nombre}`,
     escucha: 'Un audio y tres preguntas',
   };
-  const ACCION = { repaso: () => ir('#/repaso'), charla: () => (desbloquear(true), ir(`#/charla/${e.charla}`)), reto: () => (desbloquear(false), ir('#/reto')), leccion: () => (desbloquear(false), ir(`#/leccion/${e.leccion.id}`)), practica: () => ir(`#/silencio/${e.foco.id}`), escucha: () => ir('#/escucha') };
+  const ACCION = { repaso: () => ir('#/repaso'), charla: () => (desbloquear(true), ir(`#/charla/${e.charla}`)), reto: () => (desbloquear(false), ir('#/reto')), leccion: () => (desbloquear(false), ir(`#/leccion/${seArma(e.leccion.id) ? 'para-' : ''}${e.leccion.id}`)), practica: () => ir(`#/silencio/${e.foco.id}`), escucha: () => ir('#/escucha') };
   const siguiente = e.pasos.find((p) => !p.hecho);
   return h(
     'div',

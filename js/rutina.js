@@ -159,7 +159,7 @@ export function estadoHoy(hoy = hoyLocal()) {
     return { ...p, hechos, hecho };
   });
   const completa = pasos.every((p) => p.hecho);
-  // Fase 9A: la lección hecha para ti puede quedar lista después de abrir la app: entra en su paso si aún no has empezado la fija.
+  // Fase 9A: la lección hecha para ti puede quedar armada después de abrir la app: entra en su paso si aún no has empezado la fija.
   const hechaHoy = verTaller().hechas.find((l) => l.id === r.hoy.tuya);
   let tuya = listas(hoy).find((l) => l.id === r.hoy.tuya) || null;
   if (!tuya && !hechaHoy && toca.tuya && !leccionCompleta && hay('leccion') && ((d.lecciones || {}).enCurso || {}).id !== f.id) (tuya = toca.tuya), (r.hoy.tuya = tuya.id), guardar();
@@ -168,5 +168,5 @@ export function estadoHoy(hoy = hoyLocal()) {
     r.dias = r.dias.slice(-400);
     guardar();
   }
-  return { meta, pasos, total, completa, quedan, dias: r.dias.length, charla: charlaPropuesta(d.sesiones, hoy), foco: f, tuya, leccion: tuya || hechaHoy || leccion(f.id) };
+  return { meta, pasos, total, completa, quedan, dias: r.dias.length, charla: charlaPropuesta(d.sesiones, hoy), foco: f, tuya, leccion: tuya || hechaHoy || leccion(toca.tema) };
 }
