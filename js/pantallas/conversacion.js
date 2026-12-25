@@ -49,11 +49,19 @@ export function abrirConversacion() {
   const guardarla = () => {
     const suya = mia.value.replace(/\s+/g, ' ').trim().slice(0, LETRAS);
     if (peligro(suya)) return ayuda.replaceChildren(tarjetaAyuda()); // eso no es una conversación que practicar: es pedir ayuda
+    const antes = JSON.stringify([t.conv, t.mia || '']);
     Object.assign(taller(), { conv: van, mia: suya, dice: [...van.map((c) => CONVERSACIONES[c][0]), suya && `«${suya}»`].filter(Boolean).join(' · ') });
     guardar();
     fondo.remove();
     aviso(verTaller().dice ? 'Listo. Cuando haya una escena de eso, saldrá primero.' : 'Sin elegir, uso tus intereses.');
     ir('#/lecciones');
+    // Las que ya estaban armadas y no has abierto se arman otra vez con lo que acabas de elegir. Es un momento: se repinta al acabar.
+    if (JSON.stringify([van, suya]) !== antes)
+      import('../taller.js').then(async (m) => {
+        await m.rehacer();
+        if (location.hash === '#/lecciones' && !document.querySelector('.hoja-fondo')) ir('#/lecciones');
+        m.preparar();
+      }).catch(() => {});
   };
   const fondo = h('div', { class: 'hoja-fondo', onclick: (e) => e.target === fondo && cerrar() },
     h('div', { class: 'hoja hoja-conv', id: 'hoja-conversacion', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'conv-titulo' },

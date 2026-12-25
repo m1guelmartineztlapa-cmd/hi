@@ -90,7 +90,10 @@ export async function conBanco(tema, hoy = hoyLocal()) {
   const ds = await dialogosDe(tema);
   if (!ds || !encendida(tema)) return null;
   const t = taller();
-  const id = `t-${hoy.replaceAll('-', '')}-${tema}-${t.hechas.length + t.listas.length}`;
+  let n = t.hechas.length + t.listas.length;
+  const conN = () => `t-${hoy.replaceAll('-', '')}-${tema}-${n}`;
+  while ([...t.hechas, ...t.listas].some((x) => x.id === conN())) n++; // al rehacerlas hay menos listas, y el número podría repetirse
+  const id = conN();
   const oidos = (t.agenda[tema] || {}).metas || [];
   const meta = elegirDialogo(ds, oidos, conversaciones().suyas, id);
   const d = ds[meta];
@@ -135,6 +138,7 @@ export function ponerTuyos(l, visto = 0, hoy = hoyLocal()) {
     l.huecos[i] = { t, opciones: [buena, ...Object.keys(porques)], porques: Object.values(porques), clave, banco };
   }
   l.huecos.forEach((x, i) => x.clave && i >= visto && marcar(x.clave, 'leccion', hoy));
+  l.abierta = hoy;
   guardar();
 }
 
@@ -381,6 +385,29 @@ async function dejarListas(hoy) {
     if (l) t.listas.push(l);
   }
   guardar();
+}
+
+/**
+ * Cambiaste lo que quieres dominar: las que aún no has abierto se arman otra vez, con esas escenas primero. La que tienes empezada y la de
+ * hoy, si ya la abriste, se quedan. No pide nada a nadie.
+ */
+export async function rehacer(hoy = hoyLocal()) {
+  const t = taller();
+  const deHoy = ((db().rutina || {}).hoy || {}).tuya;
+  const antes = t.listas;
+  t.listas = antes.filter((l) => empezada(l) || (l.id === deHoy && l.abierta));
+  guardar();
+  if (enMarcha) return; // se están armando ahora mismo; si falta alguna, se arma al volver a Inicio o al tocarla
+  enMarcha = true;
+  try {
+    await dejarListas(hoy);
+  } catch (e) {
+    t.listas = antes; // sin los diálogos a mano, mejor las de antes que ninguna
+    guardar();
+    throw e;
+  } finally {
+    enMarcha = false;
+  }
 }
 
 const EN_PRACTICA = /^#\/(?:charla|leccion|reto|repaso|examen|ubicacion|silencio|escucha)/;
