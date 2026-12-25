@@ -1,6 +1,7 @@
 // La ficha del alumno: lo único que la app sabe de cada estructura. De aquí leen lecciones, rutina, charla, silencio y Progreso.
 // db().alumno = {
-//   temas: { 'a2-04': { escrito: {h, dias, ultimo}, hablado: {h, dias, ultimo, diasBien, ultimoBien} } },
+//   temas: { 'a2-04': { escrito: {h, dias, ultimo}, hablado: {h, dias, ultimo, diasBien, ultimoBien},
+//     dom: el día que la dominaste por primera vez, est: el día que quedó estable, otra: cuándo se comprueba otra vez, si fallaste } },
 //   avances: [{id, a, fecha}],   // cuándo pasó cada estructura a 'camino', 'dominada' o 'usada'
 //   foco: {id, desde, revisado, h, motivo}, cola: [ids],   // la estructura del día y las que esperan turno
 //   abiertas: [ids], migrado
@@ -8,6 +9,7 @@
 // h es la lista de las últimas 8 respuestas ('1' bien, '0' mal). No pinta nada.
 import { db, guardar, NIVELES } from './store.js';
 import { hoyLocal } from './util.js';
+import { sumarDias as masDias } from './racha.js';
 import { LECCIONES, leccion } from './lecciones-datos.js';
 import { palabras, claves } from './repeticion.js';
 import { seVe } from './huellas.js';
@@ -15,6 +17,9 @@ import { seVe } from './huellas.js';
 const MEMORIA = 8;
 const DIAS_FOCO = 3;
 const DIAS_OLVIDO = 60;
+/** Fase 9B: es estable cuando la aciertas a la primera 21 días o más después de dominarla. Fallar no quita nada: vuelve a los 7. */
+export const DIAS_ESTABLE = 21;
+const DIAS_OTRA = 7;
 
 /** Cada estructura dicha en dos o tres palabras (los títulos de las lecciones son frases de ejemplo). */
 export const NOMBRES = {
@@ -208,8 +213,24 @@ export function ficha() {
   f.avances = f.avances || [];
   f.cola = f.cola || [];
   f.abiertas = f.abiertas || [];
+  if (!f.fechadas) {
+    // Fase 9B, una sola vez: desde cuándo dominas cada una. Si no quedó apuntado, desde hoy.
+    const hoy = (f.fechadas = hoyLocal());
+    const err = erroresPorTema();
+    for (const [id, t] of Object.entries(f.temas)) {
+      const a = f.avances.find((x) => x.id === id && x.a === 'dominada');
+      if (a || (leccion(id) && estadoUno(id, hoy, err).estado === 'dominada')) t.dom = a ? a.fecha : hoy;
+    }
+  }
   return f;
 }
+/** Las que ya toca comprobar y hoy no has practicado, las que dominas desde hace más tiempo primero. */
+export const porComprobar = (hoy = hoyLocal()) =>
+  Object.entries(ficha().temas)
+    .filter(([id, t]) => leccion(id) && t.dom && !t.est && diasEntre(t.dom, hoy) >= DIAS_ESTABLE && !(t.otra > hoy) && !hechaHoy(t, hoy))
+    .sort(([, a], [, b]) => (a.dom < b.dom ? -1 : a.dom > b.dom ? 1 : 0))
+    .map(([id]) => id);
+const hechaHoy = (t, hoy) => [t.escrito, t.hablado].some((x) => x && x.ultimo === hoy);
 
 /**
  * Una sola vez: lo que ya había (práctica en silencio, huecos de las lecciones hechas y errores) pasa a la ficha.
@@ -263,6 +284,8 @@ export function apuntar(id, canal, bien, hoy = hoyLocal()) {
   const f = ficha();
   const t = (f.temas[id] = f.temas[id] || { escrito: VACIO(), hablado: VACIO() });
   const antes = estadoUno(id, hoy);
+  // La primera respuesta del día es la que dice si la recuerdas; las demás ya vienen ayudadas.
+  if (t.dom && !t.est && diasEntre(t.dom, hoy) >= DIAS_ESTABLE && !hechaHoy(t, hoy)) bien ? (t.est = hoy) : (t.otra = masDias(hoy, DIAS_OTRA));
   const x = (t[canal] = t[canal] || VACIO());
   x.h = (x.h + (bien ? '1' : '0')).slice(-MEMORIA);
   if (x.ultimo !== hoy) x.dias++;
@@ -276,6 +299,7 @@ export function apuntar(id, canal, bien, hoy = hoyLocal()) {
   const avance = (a) => f.avances.push({ id, a, fecha: hoy });
   if (ahora.usada && !antes.usada) avance('usada');
   if (ahora.estado !== antes.estado && (ahora.estado === 'dominada' || (ahora.estado === 'camino' && antes.estado !== 'dominada'))) avance(ahora.estado);
+  if (ahora.estado === 'dominada' && !t.dom) t.dom = hoy;
   f.avances = f.avances.slice(-160);
   guardar();
 }
@@ -358,7 +382,7 @@ function estadoUno(id, hoy, err = erroresPorTema()) {
         ? `${aciertos(escrito.h)} de tus últimas ${escrito.h.length}, en ${escrito.dias} días distintos`
         : estado === 'camino' ? (h.length ? `Aciertas ${bien} de ${h.length}` : 'Lección hecha: falta afianzarla') : 'Aún no la practicas';
   const ultimo = [escrito.ultimo, hablado.ultimo].filter(Boolean).sort().pop() || null;
-  return { id, nivel: l.nivel, titulo: l.titulo, nombre: nombreDe(id), estructura: l.estructura, estado, usada: esUsada(hablado), pct, porque, bien, total: h.length, veces: e ? e.veces : 0, vivo, error: e ? e.ejemplo : null, ultimo };
+  return { id, nivel: l.nivel, titulo: l.titulo, nombre: nombreDe(id), estructura: l.estructura, estado, usada: esUsada(hablado), estable: !!historial(id).est, pct, porque, bien, total: h.length, veces: e ? e.veces : 0, vivo, error: e ? e.ejemplo : null, ultimo };
 }
 
 /** Todas las estructuras con su estado: 'cuesta' | 'camino' | 'dominada' | 'nueva', si ya la usas al hablar, y el porqué en español. */

@@ -86,7 +86,7 @@ function porqueFase(f) {
     const partes = [e && `${e} ${e === 1 ? 'error tuyo' : 'errores tuyos'}`, v && `${v} ${v === 1 ? 'palabra' : 'palabras'}`, nuevas && `${nuevas} ${nuevas === 1 ? 'palabra nueva' : 'palabras nuevas'}`].filter(Boolean);
     return partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes.join('');
   }
-  if (f.id === 'foco') return focos[0] ? `${Mayus(focos[0].nombre)}. ${porqueDe(focos[0].id)}` : 'Lo que sigue en tu nivel';
+  if (f.id === 'foco') return (focos[0] ? `${Mayus(focos[0].nombre)}. ${porqueDe(focos[0].id)}` : 'Lo que sigue en tu nivel.') + ['', ' Y una de hace semanas.', ' Y dos de hace semanas.'][x.plan.comprueba.length];
   if (f.id === 'lectura') return 'Una historia corta a tu nivel, con tres preguntas';
   return `Tres o cuatro frases. ${tutora().NOMBRE} te las corrige`;
 }
@@ -108,7 +108,7 @@ async function completarFichas() {
   const r = await gemini.fichasPalabras(lista);
   if (!r) return;
   cerebro.guardarFichas(r, hoy);
-  if (x === yo && !x.ses) planear(); // todavía en la portada: la sesión ya sale con ellas
+  if (x && x === yo && !x.ses) planear(); // todavía en la portada: la sesión ya sale con ellas
 }
 
 function portada() {
@@ -249,7 +249,7 @@ function pintar(e) {
 }
 
 // ---------- Piezas ----------
-const etiqueta = (e, texto) => h('p', { class: 'sil-etiqueta' }, e.repetido ? 'Otra vez, para que se quede' : texto);
+const etiqueta = (e, texto) => h('p', { class: 'sil-etiqueta' }, e.repetido ? 'Otra vez, para que se quede' : e.comprueba ? 'La dominaste hace semanas. ¿Sigue ahí?' : texto);
 const nombreTema = (e) => (e.tema ? datosLeccion(e.tema).estructura : '');
 /** Los que hizo Gemini para ti lo dicen, y se pueden quitar si traen un error. */
 const paraTi = (e) => e.paraTi && h('p', { class: 'sil-parati', id: 'para-ti' }, h('span', {}, 'Hecho para ti'), h('button', { type: 'button', class: 'btn-mini', id: 'esta-mal', onclick: (ev) => {
