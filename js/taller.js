@@ -1,6 +1,6 @@
 // Fase 9A: el taller. Arma la siguiente lección a tu medida: una sola situación, con su diálogo, sus preguntas, sus frases y sus huecos.
-// El diálogo, la escena, las preguntas, la regla y la charla los escribió y revisó una persona (dialogos-a1.js, dialogos-a2.js,
-// lecciones-datos.js, mapa-curso.js). La app elige cuál toca, y con los ejercicios del banco (ejercicios.js) la lección ya está completa:
+// El diálogo, la escena, las preguntas, la regla y la charla los escribió Claude y se leyeron enteros antes de usarlos (dialogos-a1.js,
+// dialogos-a2.js, lecciones-datos.js, mapa-curso.js). La app elige cuál toca, y con los ejercicios del banco (ejercicios.js) la lección ya está completa:
 // sale al momento, sin internet y sin clave.
 // Después, en los niveles donde está encendido (DE_GEMINI, en tuyas.js), Gemini escribe frases y huecos con la escena, tus datos, tus palabras y tu error reciente. Dos peticiones: una los
 // escribe y otra los resuelve sin ver las respuestas. Los que coinciden cambian a los del banco; los que no, se tiran. Los porqués son
@@ -138,7 +138,7 @@ export function ponerTuyos(l, visto = 0, hoy = hoyLocal()) {
   guardar();
 }
 
-/** «Vívela con Zuri»: la escena es la de esa meta, escrita por una persona. */
+/** «Vívela con Zuri»: la escena es la de esa meta, ya escrita (mapa-curso.js). */
 export function charlaDe(tema, meta) {
   const c = (CHARLAS[tema] || [])[meta];
   if (!c) return null;

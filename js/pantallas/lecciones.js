@@ -44,7 +44,7 @@ export function lecciones() {
       ? h(
           'button',
           { type: 'button', class: 'ficha leccion-actual', id: 'leccion-tuya', dataset: { id: mia.id }, onclick: () => (desbloquear(false), ir(`#/leccion/${mia.id}`)) },
-          h('span', { class: 'ficha-arriba' }, macizo('leccion'), h('small', {}, `${mia.banco ? 'Elegida' : 'Hecha'} para ti · ${leccion(mia.tema).nivel}`)),
+          h('span', { class: 'ficha-arriba' }, macizo('leccion'), h('small', {}, `Elegida para ti · ${leccion(mia.tema).nivel}`)),
           h('strong', { class: 'titulo-leccion', lang: 'en' }, mia.titulo),
           h('small', {}, `Para ${mia.metaEs}`),
           h('p', { class: 'porque-leccion', id: 'porque-leccion' }, porqueSiguiente(leccion(mia.tema))),
@@ -66,7 +66,7 @@ export function lecciones() {
         ? h('div', { class: 'tarjeta', id: 'ruta-completa' }, h('h2', {}, '¡Terminaste la ruta A1-B2!'), h('p', { class: 'suave' }, 'Puedes repetir cualquier lección cuando quieras.'))
         : h('div', { class: 'tarjeta', id: 'ruta-al-dia' }, h('h2', {}, 'Vas al día'), h('p', { class: 'suave' }, r.hechas === r.total ? 'Tu siguiente lección se está preparando. Mientras, practica en silencio.' : 'Ya hiciste todas las lecciones abiertas. Practícalas en silencio y se abrirán las siguientes.')),
     grupo('', [
-      hayNiveles() && fila({ id: 'conversacion', ico: 'charla', tono: 'morado', titulo: verTaller().dice ? 'Quieres dominar' : '¿Qué conversación quieres dominar?', detalle: verTaller().dice || 'Elige y tus lecciones irán de eso', alTocar: () => import('./conversacion.js').then((m) => m.abrirConversacion()) }),
+      hayNiveles() && fila({ id: 'conversacion', ico: 'charla', tono: 'morado', titulo: verTaller().dice ? 'Quieres dominar' : '¿Qué conversación quieres dominar?', detalle: verTaller().dice || 'Elige y esas escenas saldrán primero', alTocar: () => import('./conversacion.js').then((m) => m.abrirConversacion()) }),
       fila({ id: 'ir-escucha', ico: 'comprension', tono: 'menta', titulo: 'Escucha', detalle: 'Un audio corto y tres preguntas', alTocar: () => ir('#/escucha') }),
     ]),
     NIVELES_LECCION.map((nivel) =>

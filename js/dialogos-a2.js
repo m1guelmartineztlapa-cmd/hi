@@ -1,4 +1,4 @@
-// Fase 9A: los diálogos de A2, escritos y leídos uno a uno. El formato está explicado en dialogos-a1.js.
+// Fase 9A: los diálogos de A2, escritos por Claude y leídos uno a uno. El formato está explicado en dialogos-a1.js.
 export const DIALOGOS = {
   // ---------- was / were ----------
   'a2-01': [

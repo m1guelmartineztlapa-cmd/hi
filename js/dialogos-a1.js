@@ -1,4 +1,4 @@
-// Fase 9A: los diálogos de A1, escritos y leídos uno a uno. Contenido propio, inglés americano. Se carga solo al preparar o abrir una lección.
+// Fase 9A: los diálogos de A1, escritos por Claude y leídos uno a uno. Contenido propio, inglés americano. Se carga solo al preparar o abrir una lección.
 // Cuatro por estructura, en el orden de sus metas (mapa-curso.js). Cada uno:
 //   t título (alguien lo dice) · e escena · p las dos personas con su voz; habla primero la primera y se turnan · d los turnos
 //   v los dos turnos donde mejor se ve la regla · q tres preguntas: [pregunta, la buena, mala, mala, turno que la prueba] · c conversaciones

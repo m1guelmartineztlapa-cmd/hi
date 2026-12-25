@@ -1,5 +1,5 @@
 // Fase 9A: el mapa del curso. Para cada una de las 58 estructuras de A1, A2 y B1, sus metas y una situación en la que esa estructura es lo
-// natural. Lo escribió y releyó una persona: si Gemini eligiera también el temario, repetiría lo fácil y dejaría huecos.
+// natural. Lo escribió y releyó Claude: si Gemini eligiera también el temario, repetiría lo fácil y dejaría huecos.
 // Cada meta: [lo que vas a poder hacer (en español), situación (en inglés, para el encargo)]. En A1 y A2 son cuatro, una por diálogo, y las
 // conversaciones en las que encaja las lleva cada diálogo (dialogos-a1.js). En B1, aún sin diálogos, son tres y las lleva aquí.
 export const CONVERSACIONES = {
@@ -82,7 +82,7 @@ export const MAPA = {
 };
 
 /**
- * «Vívela con Zuri»: la escena de cada meta de A1 y A2, escrita y releída por una persona. Gemini la escribía y fallaba en 3 de cada 10
+ * «Vívela con Zuri»: la escena de cada meta de A1 y A2, escrita y releída por Claude. Gemini la escribía y fallaba en 3 de cada 10
  * (los papeles al revés, una entrevista en la que ya tenías el empleo…). [escena, primera frase de la tutora, su traducción, 'P' si preguntas tú]
  * Las de B1 aún no están: mientras no se encienda, usa la charla de la lección fija.
  */

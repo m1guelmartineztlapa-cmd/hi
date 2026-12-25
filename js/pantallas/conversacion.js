@@ -1,4 +1,5 @@
-// Fase 9A: «¿Qué conversación quieres dominar?». Se eligen hasta tres (y una escrita por ti) y las lecciones hechas para ti van de eso.
+// Fase 9A: «¿Qué conversación quieres dominar?». Se eligen hasta tres (y una escrita por ti) y sus escenas salen primero,
+// en las estructuras que tienen alguna.
 // Se carga al tocar la tarjeta de Lecciones. 0 peticiones.
 import { h, aviso } from '../util.js';
 import { guardar } from '../store.js';
@@ -33,7 +34,7 @@ export function abrirConversacion() {
   const cuenta = h('p', { class: 'suave', id: 'conv-cuenta', role: 'status' });
   const pintar = () => {
     botones.forEach((b) => b.setAttribute('aria-pressed', String(van.includes(b.dataset.conv))));
-    cuenta.textContent = van.length ? `${van.length} de ${MAX}` : 'Elige hasta tres. Tus próximas lecciones irán de eso.';
+    cuenta.textContent = van.length ? `${van.length} de ${MAX}` : 'Elige hasta tres y esas escenas saldrán primero.';
   };
   const botones = Object.entries(CONVERSACIONES).map(([id, [nombre]]) =>
     h('button', { type: 'button', class: 'conv-op', dataset: { conv: id }, 'aria-pressed': 'false', onclick: () => {
@@ -51,7 +52,7 @@ export function abrirConversacion() {
     Object.assign(taller(), { conv: van, mia: suya, dice: [...van.map((c) => CONVERSACIONES[c][0]), suya && `«${suya}»`].filter(Boolean).join(' · ') });
     guardar();
     fondo.remove();
-    aviso(verTaller().dice ? 'Listo. Tus próximas lecciones irán de eso.' : 'Sin elegir, uso tus intereses.');
+    aviso(verTaller().dice ? 'Listo. Cuando haya una escena de eso, saldrá primero.' : 'Sin elegir, uso tus intereses.');
     ir('#/lecciones');
   };
   const fondo = h('div', { class: 'hoja-fondo', onclick: (e) => e.target === fondo && cerrar() },

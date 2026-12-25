@@ -48,7 +48,7 @@ export function leccionTuya(id) {
     tuya: l,
     pasos: [['Oye', oye], ['Entiende', entiende], ['La regla', pasoExplicacion], ['Dilo y complétalo', pasoFrases], ['Vívela', pasoCharla]],
     ejemplos: l.vistas.map((i) => ({ en: l.dialogo[i].en })),
-    cabeza: `${fija.nivel} · ${l.banco ? 'Elegida' : 'Hecha'} para ti`,
+    cabeza: `${fija.nivel} · Elegida para ti`,
     mala,
     alContestar: (x, bien) => x.clave && anotar(x.clave, bien), // uno hecho sobre tus fallos: acertado, no vuelve
     final,
