@@ -358,7 +358,8 @@ export class Sesion {
     if (vista >= 0) return this._dar(this.presentadas.splice(vista, 1)[0].e);
     const id = this.actual.id;
     if (id === 'repaso') {
-      const e = this.repaso.shift() || (this.presentadas.shift() || {}).e;
+      // 9C: si solo queda una por preguntar, espera a un par de ejercicios del foco: recién vista no se recuerda, se copia.
+      const e = this.repaso.shift() || (this.presentadas.length > 1 && this.presentadas.shift().e);
       if (e) return this._dar(e);
       this.fase++;
       this.enFase = 0;
@@ -378,6 +379,7 @@ export class Sesion {
     if (!this.foco.length) this._llenarFoco();
     const e = this.foco.shift();
     if (e) return this._dar(e);
+    if (this.presentadas.length) return this._dar(this.presentadas.shift().e);
     return this.vuelven.length ? { ...this.vuelven.shift().e, repetido: true } : null;
   }
 

@@ -1,6 +1,6 @@
 // Service worker: guarda la interfaz para que abra rápido y sin conexión.
 // Nunca guarda ni intercepta las llamadas a Gemini ni a la voz de Edge (son de otro dominio).
-const VERSION = 'hi-v4-3-0';
+const VERSION = 'hi-v4-4-0';
 const ARCHIVOS = [
   // lista:inicio (node dev/preparar.mjs)
   './',
@@ -62,7 +62,9 @@ const ARCHIVOS = [
   'js/nivel.js',
   'js/nube.js',
   'js/oir-primero.js',
+  'js/palabras-diario.js',
   'js/palabras-motor.js',
+  'js/palabras-ngsl-2.js',
   'js/palabras-ngsl.js',
   'js/palabras-todas.js',
   'js/pantallas/calculo.js',
