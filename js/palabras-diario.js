@@ -530,7 +530,8 @@ passion,interest
 sake,hell
 gorgeous,great,old
 doll,athlete
-snack,beer`;
+snack,beer
+accommodation,adjustment,change,help,improvement`;
 
 /** palabra | español | clase | tema | definición | ejemplo */
 export const DIARIO = `
@@ -793,7 +794,7 @@ ant|hormiga|n|naturaleza|A very, very small animal that lives and works in big g
 sunny|soleado|adj|naturaleza|With a lot of natural light during the day.|It's a sunny day, so let's go to the beach.
 oven|horno|n|casa|You put food inside this machine to cook it with dry heat.|The cake has to stay in the oven for an hour.
 ankle|tobillo|n|cuerpo|The part of your body between your foot and your leg.|She hurt her ankle when she was running.
-pork|carne de cerdo|n|comida|The meat people get from the farm animal that eats almost anything.|She doesn't eat pork because of her religion.
+pork|carne de cerdo|n|comida|The meat of a heavy farm animal with very short legs.|She doesn't eat pork because of her religion.
 fork|tenedor|n|comida|You pick up pieces of food with it, but not soup.|The fork goes on the left of the plate.
 airplane|avión|n|viaje|It carries people through the air.|It was my first time on an airplane, and I was nervous.
 rainbow|arcoíris|n|naturaleza|A line of many colors that you see when it stops raining.|Look at that rainbow over the mountains!
@@ -881,7 +882,7 @@ that's why|por eso|expr|conectores|Used before the result of what you just said.
 wait for|esperar (a alguien o algo)|vp|tiempo|To stay in a place until someone comes.|I'll wait for you outside the bank.
 at all|para nada, en absoluto|expr|grado|Used to make "not" stronger.|I don't like coffee at all.
 think of|pensar en, ocurrírsele a uno|vp|pensar|To have an idea or a name come into your mind.|I can't think of a good name for the cat.
-each other|el uno al otro, entre sí|expr|persona|Used when two people do the same thing back.|They love each other very much.
+each other|el uno al otro, entre sí|expr|persona|Used when I do something to you and you do it to me.|They love each other very much.
 a bit|un poco|expr|cantidad|To a small degree; not very.|I'm a bit tired. Let's go home.
 take care of|cuidar, encargarse de|vp|familia|To give someone or something what they need.|Nurses take care of sick people.
 last night|anoche|expr|tiempo|Yesterday, after it got dark.|I didn't sleep well last night.
@@ -1126,7 +1127,7 @@ sounds good|suena bien, me parece bien|expr|comunicacion|What you say when you l
 carry out|llevar a cabo, realizar|vp|trabajo|To do what was planned or ordered.|The doctors have to carry out more tests.
 as usual|como siempre|expr|tiempo|In the same way as always.|He was late again, as usual.
 get together|reunirse, juntarse|vp|grupo|To meet with friends or family.|We always get together at Christmas.
-one another|unos a otros|expr|persona|Used when all the people in a group do the same back.|The players shook hands with one another after the game.
+one another|unos a otros|expr|persona|Used when the people in a group all do something to the rest.|The players shook hands with one another after the game.
 in public|en público|expr|persona|Where other people can see you.|He gets nervous when he has to speak in public.
 leave out|omitir, dejar fuera|vp|accion|To not include something or someone.|Tell me everything, and don't leave out any details.
 for free|gratis|expr|dinero|Without paying.|Children under five can enter the museum for free.

@@ -709,7 +709,7 @@ personally|personalmente|adv|comunicacion|Used to give your own opinion.|Persona
 breast|pecho, seno|n|cuerpo|One of the two parts of a woman's body that produce milk.|The pain in her left breast worried the doctor.
 cope|arreglárselas, lidiar con|v|sentimiento|To do well in a difficult situation.|It's hard to cope with three small children and a job.
 approximately|aproximadamente|adv|cantidad|About; not exactly.|The trip takes approximately two hours.
-accommodation|alojamiento|n|viaje|A place to stay when you travel.|The price of the trip includes food and accommodation.
+accommodation|adaptación, ajuste (especial)|n|cambio|A change that is made to help someone with a special need.|The school made an accommodation so he could take the test at home.
 highlight|resaltar, destacar|v|estudio|To mark the most important words in a text.|Highlight the words that you don't know.
 reporter|reportero|n|comunicacion|A person who finds and writes the news.|The reporter asked the mayor a difficult question.
 climate|clima|n|naturaleza|The weather that a place usually has.|Costa Rica has a warm, wet climate.
@@ -977,7 +977,7 @@ symbol|símbolo|n|comunicacion|A picture or sign that means something else.|The 
 apartment|departamento, apartamento|n|casa|A home inside a big building with many others.|They live in a small apartment on the third floor.
 demonstration|manifestación|n|politica|When many people walk in the street to ask for change.|Thousands of people joined the demonstration against the war.
 analyst|analista|n|trabajo|A person whose job is to study data or markets.|She works as a financial analyst at a bank.
-platform|andén, plataforma|n|viaje|The place at a station where you wait for the train.|The train to Boston leaves from platform nine.
+platform|andén, plataforma|n|viaje|The place at a station where you wait for the train.|We waited on the platform for the train to Boston.
 steel|acero|n|naturaleza|A very hard, strong material used in cars and tall buildings.|The bridge is made of steel.
 cake|pastel|n|comida|A special food that people cut and share at a party.|She made a chocolate cake for my birthday.
 transform|transformar|v|cambio|To change something completely.|A little paint can transform a room.
@@ -1150,7 +1150,7 @@ anxiety|ansiedad|n|salud|A strong feeling of worry.|Exercise can help with stres
 virus|virus|n|salud|A very small thing that causes a disease.|The flu is caused by a virus.
 precisely|precisamente, exactamente|adv|cantidad|Exactly.|The meeting starts at precisely nine o'clock.
 rival|rival|n|ocio|A person or team that wants to win against you.|The team beat its biggest rival last night.
-offense|delito, infracción|n|ley|Something that is against the law.|Driving without a license is an offense.
+offense|delito, infracción|n|ley|Something you do that breaks a law, often not very serious.|Driving without a license is an offense.
 detect|detectar|v|ciencia|To discover something that is difficult to see.|This machine can detect cancer very early.
 teenager|adolescente|n|persona|A person between thirteen and nineteen years old.|My son is a teenager now, and he never talks to us.
 admire|admirar|v|sentimiento|To think that someone is very good and to respect them.|I really admire my grandmother for her courage.
@@ -1243,7 +1243,7 @@ successfully|con éxito|adv|trabajo|In the way that you wanted, with a good resu
 depress|deprimir|v|sentimiento|To make someone feel very bad and without hope.|Rainy days always depress me.
 illustration|ilustración|n|arte|A drawing in a book.|There's a beautiful illustration on every page of this book.
 burst|reventar, estallar|v|accion|To break open suddenly because of pressure inside.|The balloon will burst if you put more air in it.
-privilege|privilegio|n|ley|A special right that only some people have.|It's a privilege to work with such great people.
+privilege|privilegio|n|ley|A special right that only some people have.|Only members have the privilege of using the pool.
 buyer|comprador|n|dinero|A person who gets something and pays for it.|We finally found a buyer for our house.
 mutual|mutuo|adj|sentimiento|That two people feel or do for each other.|Their friendship is based on mutual respect.
 rail|riel, vía de tren|n|viaje|One of the two long pieces of steel a train runs on.|The train stopped because a rail was broken.
