@@ -355,9 +355,10 @@ export async function preguntar(body, ocupado = enCharla) {
  * nada, se intenta otra vez con la petición que queda. aqui: la pantalla final de una lección, que ya no es practicar.
  */
 export async function tanda({ hoy = hoyLocal(), activo = ACTIVO, aqui = null } = {}) {
-  const g = datos();
   const ocupado = () => enCharla() && location.hash !== aqui;
-  if (!activo || enMarcha || modoDemo() || navigator.onLine === false || ocupado() || (g.dia === hoy && !g.crudos)) return 0;
+  if (!activo || enMarcha || modoDemo() || navigator.onLine === false || ocupado()) return 0; // antes de mirar lo guardado: no deja nada escrito
+  const g = datos();
+  if (g.dia === hoy && !g.crudos) return 0;
   enMarcha = true;
   try {
     await cargarLista();
