@@ -2,7 +2,7 @@
 // El diálogo, la escena, las preguntas, la regla y la charla los escribió y revisó una persona (dialogos-a1.js, dialogos-a2.js,
 // lecciones-datos.js, mapa-curso.js). La app elige cuál toca, y con los ejercicios del banco (ejercicios.js) la lección ya está completa:
 // sale al momento, sin internet y sin clave.
-// Después, si se puede, Gemini escribe frases y huecos con la escena, tus datos, tus palabras y tu error reciente. Dos peticiones: una los
+// Después, en los niveles donde está encendido (DE_GEMINI, en tuyas.js), Gemini escribe frases y huecos con la escena, tus datos, tus palabras y tu error reciente. Dos peticiones: una los
 // escribe y otra los resuelve sin ver las respuestas. Los que coinciden cambian a los del banco; los que no, se tiran. Los porqués son
 // siempre los de errores-tipicos.js.
 // Se carga solo al preparar una: al abrir Inicio, al terminar una lección o una charla, o al tocar una que aún no está armada.
@@ -16,7 +16,7 @@ import { seVe } from './huellas.js';
 import { cargarLista, deLista } from './lista-palabras.js';
 import { MAPA, CHARLAS, CONVERSACIONES } from './mapa-curso.js';
 import { TIPICOS, partirEjemplo, porqueDeError, fabricar } from './errores-tipicos.js';
-import { taller, listas, queVuelven, encendida, programar, DE_GEMINI } from './tuyas.js';
+import { taller, listas, queVuelven, encendida, programar, porMejorar } from './tuyas.js';
 import { pedirTurno, preguntar, tambienVale, conocida, presenteSuelto, parecida, otroIdioma, loDeLaApp, plana, texto, cuantas, cuerpo, lista, objeto, STR, NUM, SI } from './generador.js';
 import * as diag from './diag.js';
 
@@ -365,7 +365,7 @@ const SE_ESPERA = new Set(['saturado', 'limite', 'red', 'tiempo', 'cancelado', '
 let enMarcha = false;
 
 /**
- * Deja listas las dos lecciones siguientes y, si hay clave e internet, cambia sus ejercicios por otros hechos para ti. Lo ya escrito se
+ * Deja listas las dos lecciones siguientes y, donde esté encendido y haya clave e internet, cambia sus ejercicios por otros hechos para ti. Lo ya escrito se
  * guarda: si te vas a practicar o Google está saturado, sigue la próxima vez. Devuelve cuántas quedaron con ejercicios tuyos.
  */
 export async function preparar({ hoy = hoyLocal(), preguntarA = preguntar, aqui = null } = {}) {
@@ -378,10 +378,10 @@ export async function preparar({ hoy = hoyLocal(), preguntarA = preguntar, aqui 
     await dejarListas(hoy);
     // El audio queda en el teléfono: la lección suena al tocar y también sin internet.
     if (navigator.onLine !== false) import('./escucha.js').then((m) => listas(hoy).forEach((x) => m.preparar(audioDe(x)))).catch(() => {});
-    if (modoDemo() || navigator.onLine === false) return 0;
+    if (modoDemo() || navigator.onLine === false || !listas(hoy).some(porMejorar)) return 0;
     await cargarLista();
     for (l of listas(hoy)) {
-      if (!l.banco || l.probada || empezada(l) || !DE_GEMINI[leccion(l.tema).nivel]) continue;
+      if (!porMejorar(l) || empezada(l)) continue;
       if (!l.crudo) {
         if (practicando() || !pedirTurno('taller', hoy)) break;
         const enc = encargo(l);

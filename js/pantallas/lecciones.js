@@ -39,7 +39,7 @@ export function lecciones() {
     'section',
     { class: 'pantalla pantalla-lecciones' },
     h('header', { class: 'cabecera' }, h('h1', { class: 'titulo-grande' }, 'Lecciones'), h('p', { class: 'suave', id: 'avance-ruta' }, `${r.hechas} de ${r.total} hechas · A1 → B2`)),
-    comenta(r.hechas < r.total || !hayNiveles() ? fraseLecciones(r.hechas, r.total) : 'Las de siempre ya son tuyas. Ahora las escribo para ti.', { id: 'zuri-lecciones' }),
+    comenta(r.hechas < r.total || !hayNiveles() ? fraseLecciones(r.hechas, r.total) : 'Las de siempre ya son tuyas. Ahora las elijo para ti.', { id: 'zuri-lecciones' }),
     mia
       ? h(
           'button',

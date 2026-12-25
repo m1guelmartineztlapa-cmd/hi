@@ -14,8 +14,13 @@ import { leccion } from './lecciones-datos.js';
 
 /** Niveles con sus diálogos escritos y leídos (dialogos-a1.js, dialogos-a2.js). B1 aún no los tiene: ahí siguen las lecciones fijas. */
 export const ENCENDIDO = { A1: true, A2: true, B1: false };
-/** Niveles en los que Gemini escribe las frases y los huecos: 100 piezas leídas y 95 bien en las dos lecturas (plan/capturas-hi/fase-9/). En los demás, los del banco. */
-export const DE_GEMINI = { A1: true, A2: true, B1: false };
+/**
+ * Niveles en los que Gemini escribe las frases y los huecos. Hacen falta 95 de 100 piezas bien en dos lecturas. El 24-dic-2026 la primera
+ * dio 90 en A1 y 91 en A2 (plan/capturas-hi/fase-9/), así que los dos usan el banco y no se le pide nada.
+ */
+export const DE_GEMINI = { A1: false, A2: false, B1: false };
+/** ¿Le faltan los ejercicios de Gemini? */
+export const porMejorar = (l) => !!l.banco && !l.probada && !!DE_GEMINI[(leccion(l.tema) || {}).nivel];
 export const VUELVE = [3, 10, 30];
 export const APRUEBA = 0.7;
 
@@ -51,7 +56,8 @@ export function tocaHoy(foco, hoy) {
   const c = t.clase && (t.clase.fecha === hoy ? t.clase.previa : t.clase);
   // Una lección que tocaba y no hiciste no cuenta: vuelve a tocar.
   const hiciste = (f) => t.hechas.some((x) => x.fecha === f) || Object.values((db().lecciones || {}).hechas || {}).some((x) => x.fecha === f);
-  const antes = c && (c.tipo === 'practica' || hiciste(c.fecha)) ? c.tipo : null;
+  // Sin nada apuntado (la primera vez con esta versión), una lección de hoy o de ayer también cuenta.
+  const antes = c ? (c.tipo === 'practica' || hiciste(c.fecha) ? c.tipo : null) : hiciste(hoy) || hiciste(sumarDias(hoy, -1)) ? 'nueva' : null;
   const van = listas(hoy);
   const sale = (tipo, tema) => ({ tipo, tema, tuya: van.find((l) => l.tema === tema) || null });
   const vuelven = queVuelven(hoy);

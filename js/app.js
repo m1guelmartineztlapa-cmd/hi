@@ -20,7 +20,7 @@ import { mostrarCelebracion } from './celebracion.js';
 import * as actualizacion from './actualizar.js';
 import { copiaInterna } from './respaldo.js';
 import { aviso, hoyLocal } from './util.js';
-import { listas, hayNiveles } from './tuyas.js';
+import { listas, hayNiveles, porMejorar } from './tuyas.js';
 import { alMostrar, moverPastilla, pantallaEncendida } from './movimiento.js';
 import './hojas.js'; // fase 3B: cerrar las hojas deslizando hacia abajo
 
@@ -204,7 +204,7 @@ function conNube(que) {
 // Fase 9A: las siguientes lecciones se dejan listas mientras no practicas. Si ya están, o si no queda nada que mejorar, no se carga nada.
 function conTaller() {
   const van = listas(hoyLocal());
-  const falta = van.length < 2 || (!modoDemo() && navigator.onLine !== false && van.some((l) => l.banco && !l.probada));
+  const falta = van.length < 2 || (!modoDemo() && navigator.onLine !== false && van.some(porMejorar));
   if (hayNiveles() && falta && !PRACTICAS.includes(raiz.dataset.ruta)) import('./taller.js').then((m) => m.preparar()).catch(() => {});
 }
 setTimeout(conNube, 3000, 'alAbrir');
