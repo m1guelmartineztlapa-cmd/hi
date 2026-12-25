@@ -537,7 +537,7 @@ ever since,from now on,so far,for a while,for good`;
 export const DIARIO = `
 thanks|gracias|adv|comunicacion|What you say when someone does something nice for you.|Thanks for the gift! I love it.
 wow|¡guau!, ¡órale!|adv|comunicacion|You say this when something surprises you in a good way.|Wow! What a beautiful house!
-jam|mermelada|n|comida|Sweet food made from fruit, sold in a glass box.|She likes bread with butter and strawberry jam.
+jam|mermelada|n|comida|Fruit cooked with sugar until it is easy to spread.|She likes bread with butter and strawberry jam.
 Christmas|Navidad|n|tiempo|A holiday in December when families give each other things.|What do you want for Christmas?
 birthday|cumpleaños|n|tiempo|The day when you become one year older.|Happy birthday! How old are you today?
 scared|asustado, con miedo|adj|sentimiento|Feeling that something bad could happen to you.|My son is scared of the dark.
@@ -566,8 +566,8 @@ incredible|increíble|adj|cualidad|So good or so surprising that it does not see
 yell|gritar|v|comunicacion|To say something in a very loud voice.|Don't yell at me! I'm right here.
 congratulations|felicidades|adv|comunicacion|What you say when something good happens to someone.|Congratulations! I heard you passed the exam.
 nut|nuez|n|comida|A dry, hard food that grows on trees, inside a shell.|I can't eat a single nut because of my allergy.
-pants|pantalones, pantalón|n|objeto|Clothes that cover both of your legs, from top to foot.|These pants are too long for me.
-ridiculous|ridículo, absurdo|adj|cualidad|So far from serious that people could laugh at it.|You look ridiculous in that hat!
+pants|pantalones, pantalón|n|objeto|Clothes with two long parts, one for each of your legs.|These pants are too long for me.
+ridiculous|ridículo, absurdo|adj|cualidad|So silly that people laugh at it.|You look ridiculous in that hat!
 dumb|tonto|adj|persona|Not good at thinking, or showing that someone did not think.|That was a dumb question. I'm sorry.
 nail|clavo|n|trabajo|A thin piece of metal that you hit into a wall.|He put a nail in the wall to hang the photo.
 asleep|dormido|adj|cuerpo|Sleeping, with your eyes closed.|Be quiet. The kids are asleep.
@@ -583,12 +583,12 @@ pill|pastilla|n|salud|Medicine in a small, round piece that you take with water.
 lion|león|n|naturaleza|A big, wild cat with long hair around its head.|We heard a lion at the zoo.
 fry|freír|v|comida|To cook something in hot oil.|First, fry the onion in a little oil.
 boring|aburrido (que aburre)|adj|cualidad|Not interesting or fun at all.|The movie was so boring that I fell asleep.
-battery|pila, batería|n|tecnologia|It gives power to a phone or a clock.|My phone battery only lasts four hours.
+battery|pila, batería|n|tecnologia|A thing inside a phone or a clock that gives it power.|My phone battery only lasts four hours.
 tiger|tigre|n|naturaleza|A big, wild cat with black lines on its body.|A tiger can swim very well.
 pin|alfiler|n|objeto|A small, sharp thing that holds paper or clothes together.|Use a pin to hold the two pieces of cloth together.
 chef|chef, cocinero|n|trabajo|The person who prepares the food in a restaurant.|The chef came out to ask if we liked our dinner.
 snake|serpiente, víbora|n|naturaleza|A long, thin animal without legs; its bite can kill you.|I saw a green snake in the grass.
-duck|pato|n|naturaleza|A bird that lives near water and swims well.|A duck and her babies are swimming on the lake.
+duck|pato|n|naturaleza|A bird with a wide, flat mouth that lives near water.|A duck and her babies are swimming on the lake.
 leak|gotear, tener una fuga|v|casa|When water or gas comes out through a small opening.|The roof starts to leak every time it rains.
 trash|basura|n|casa|Old things that you throw away.|Don't forget to take out the trash tonight.
 parking|estacionamiento|n|ciudad|The act of leaving your car in a place for some time.|Parking is free after six o'clock.
@@ -596,11 +596,11 @@ turkey|pavo|n|comida|A large farm bird that many American families eat in Novemb
 jealous|celoso|adj|sentimiento|Worried that the person you love may like someone else more.|He gets jealous when his girlfriend talks to other boys.
 hug|abrazar|v|sentimiento|To put your arms around someone.|My kids always hug me when I get home.
 genius|genio|n|persona|A person who thinks and learns much better than others.|You solved it in a minute? You're a genius!
-scary|que da miedo|adj|sentimiento|That makes you feel fear, like some movies.|I can't sleep after a scary movie.
+scary|que da miedo|adj|sentimiento|Making you feel fear, like some movies or bad dreams.|I can't sleep after a scary movie.
 juice|jugo|n|comida|A drink that you get when you press fruit.|I have a glass of orange juice every morning.
 delicious|delicioso|adj|comida|Very, very good to eat.|This cake is delicious! Can I have some more?
 lonely|solo, solitario (que se siente solo)|adj|sentimiento|Not happy because you have no friends or family with you.|She felt lonely when she moved to a new city.
-scratch|rascar, rascarse|v|cuerpo|To move your hand over your body because something bothers you there.|Don't scratch that mosquito bite!
+scratch|rascar, rascarse|v|cuerpo|To move your nails over your skin again and again.|Don't scratch that mosquito bite!
 baseball|beisbol|n|ocio|A sport where you hit a ball with a stick and run.|My dad took me to a baseball game last night.
 monkey|mono, chango|n|naturaleza|An animal like a small person that lives in trees and jumps.|The monkey stole my banana!
 exit|salida|n|lugar|The door you use to leave a building.|Where's the exit? We need to get out of here.
@@ -611,11 +611,11 @@ handsome|guapo|adj|cuerpo|Good to look at; you usually say it about a man.|Your 
 nightmare|pesadilla|n|cuerpo|A very bad dream.|I had a nightmare about a huge spider.
 hip|cadera|n|cuerpo|The side of your body where your leg begins.|My grandmother fell and broke her hip.
 candy|dulces, caramelos|n|comida|Small, sweet things that kids always want to buy in stores.|Too much candy is bad for your teeth.
-pie|pay, tarta|n|comida|A round, hot dessert with fruit inside.|Would you like a slice of apple pie?
+pie|pay, tarta|n|comida|A round dessert, covered on top, with fruit inside.|Would you like a slice of apple pie?
 hop|saltar en un pie, dar saltitos|v|movimiento|To move up and down on one foot.|How long can you hop on one foot?
 highway|carretera, autopista|n|viaje|A big road where cars travel fast between cities.|There was an accident on the highway.
 courage|valor, valentía|n|sentimiento|What you need to do something when you feel fear.|It took a lot of courage to tell the truth.
-buzz|zumbar|v|naturaleza|To make a sound like a bee.|I felt my phone buzz in my pocket.
+buzz|zumbar|v|naturaleza|To make a sound like a bee.|I heard a bee buzz past my ear.
 sandwich|sándwich|n|comida|Two pieces of bread with some other food between them.|I had a cheese sandwich for lunch.
 butter|mantequilla|n|comida|Food made from milk that you spread on hot bread.|I like bread with butter and jam.
 midnight|medianoche|n|tiempo|Twelve at night, when a new day starts.|The party ended at midnight.
@@ -626,7 +626,7 @@ sweat|sudar|v|cuerpo|To lose water from your body because you are hot.|I always 
 costume|disfraz|n|objeto|Clothes you wear to look like someone else at a party.|She wore a cat costume for Halloween.
 precious|valioso, preciado|adj|dinero|Worth a lot, or loved very much.|Water is precious in the desert.
 gym|gimnasio|n|ocio|A building where people pay to exercise.|I go to the gym three times a week.
-download|descargar, bajar|v|tecnologia|To take music or a program from a page and keep it.|You can download the app for free.
+download|descargar, bajar|v|tecnologia|To copy something from the internet to your phone or computer.|You can download the app for free.
 app|aplicación|n|tecnologia|A small program on your phone.|This app helps you learn English.
 gorgeous|hermoso, guapísimo|adj|cualidad|Very, very beautiful.|You look gorgeous in that dress!
 whistle|silbar, chiflar|v|comunicacion|To make a high sound by sending air through your lips.|My dog comes when I whistle.
@@ -648,7 +648,7 @@ makeup|maquillaje|n|cuerpo|Color that many women put on their eyes and lips.|She
 rude|grosero, maleducado|adj|persona|Not showing respect to other people.|It's rude to talk with your mouth full.
 hammer|martillo|n|trabajo|A heavy tool that you use to hit nails.|Be careful with that hammer! You'll hit your thumb.
 upstairs|arriba, en el piso de arriba|adv|casa|On a higher floor of the house.|The bedrooms are upstairs.
-slap|dar una bofetada|v|accion|To hit someone in the face with an open hand.|In the movie, she tries to slap him.
+slap|dar una cachetada, dar una bofetada|v|accion|To hit someone in the face with an open hand.|In the movie, she tries to slap him.
 melt|derretirse|v|comida|To become soft or liquid because of heat.|Eat your ice cream before it starts to melt!
 sauce|salsa|n|comida|A liquid that you put on food to make it taste better.|This sauce is too spicy for me.
 bake|hornear|v|comida|To cook something, like a cake, in an oven.|Let's bake some cookies this afternoon.
@@ -657,7 +657,7 @@ nasty|desagradable, malo|adj|persona|Very bad, or not kind at all.|He made a nas
 clinic|clínica|n|salud|A small place where doctors see patients.|I took my son to the clinic because of his cough.
 interrupt|interrumpir|v|comunicacion|To speak while another person is still speaking.|Please don't interrupt me when I'm talking.
 downtown|centro de la ciudad|n|ciudad|The central part of a city, with many offices and stores.|The city's downtown is full of restaurants and old buildings.
-annoying|molesto, irritante|adj|cualidad|Like a sound or a person you want to get away from.|That noise is so annoying! Make it stop.
+annoying|molesto, irritante|adj|cualidad|Making you a little angry, like a noise that does not stop.|That noise is so annoying! Make it stop.
 awake|despierto|adj|cuerpo|Not sleeping.|Are you still awake? It's two in the morning!
 bride|novia (el día de la boda)|n|familia|The woman who gets married, on that day.|The bride wore a long white dress.
 rumor|rumor, chisme|n|comunicacion|Something people say that may not be true.|I heard a rumor that he's leaving the company.
@@ -670,7 +670,7 @@ beef|carne de res|n|comida|The meat of a cow.|Do you want beef or chicken in you
 rabbit|conejo|n|naturaleza|A small animal with long ears that jumps and runs fast.|The rabbit ran away when it saw the dog.
 elephant|elefante|n|naturaleza|A very big, gray animal with a long nose.|We saw an elephant with her baby at the zoo.
 spider|araña|n|naturaleza|A small animal with eight legs that catches flies.|There's a big, black spider in the bathtub!
-dirt|tierra, mugre|n|casa|What makes your shoes or clothes dirty.|Your shoes are covered in dirt!
+dirt|tierra, mugre|n|casa|Dry ground, or the brown marks it leaves on your shoes.|Your shoes are covered in dirt!
 avenue|avenida|n|ciudad|A wide street in a city.|The store is on Fifth Avenue.
 wallet|cartera, billetera|n|dinero|You keep money and cards in it, in your pocket.|Someone stole my wallet on the subway.
 fever|fiebre, calentura|n|salud|When your body is too hot because of a disease.|The baby has a fever, so we called the doctor.
@@ -689,7 +689,7 @@ closet|clóset, armario|n|casa|A small space in a room where you hang your cloth
 swallow|tragar|v|comida|To make food or drink go down from your mouth.|My throat hurts when I swallow.
 garbage|basura|n|casa|Things you do not want and throw away.|Whose turn is it to take out the garbage?
 basement|sótano|n|casa|The part of a house that is under the ground.|We keep our old furniture in the basement.
-awkward|incómodo, vergonzoso|adj|sentimiento|When nobody knows what to say or do in a situation.|There was an awkward silence after his joke.
+awkward|incómodo (una situación, un silencio)|adj|sentimiento|When nobody knows what to say or do in a situation.|There was an awkward silence after his joke.
 bench|banca, banco (para sentarse)|n|ciudad|A long seat in a park.|An old man was sitting on a bench in the park.
 photographer|fotógrafo|n|arte|A person who takes pictures as a job.|The photographer asked us to smile.
 stadium|estadio|n|ocio|A very large place where people watch sports.|The stadium was full for the final game.
@@ -719,15 +719,15 @@ spill|derramar|v|comida|To let a drink fall out of its glass without wanting to.
 generous|generoso|adj|persona|Happy to give money, time or help to others.|It was very generous of you to pay for dinner.
 beard|barba|n|cuerpo|The hair that covers the lower part of a man's face.|My dad has a long, gray beard.
 burger|hamburguesa|n|comida|Round bread with a piece of hot meat inside.|He ordered a burger with extra cheese.
-crawl|gatear|v|movimiento|To move on your hands and legs, like a baby.|The baby is learning to crawl.
-candle|vela|n|casa|You light it on a birthday cake, or when power fails.|She lit a candle because the lights went out.
+crawl|gatear|v|movimiento|To move on your hands and knees, like a baby.|The baby is learning to crawl.
+candle|vela|n|casa|You light it on a birthday cake, or when the power fails.|She lit a candle because the lights went out.
 trunk|cajuela, maletero|n|viaje|The space at the back of a car for your bags.|Put your suitcase in the trunk.
-trailer|remolque|n|viaje|A box on wheels that a car or truck pulls.|He pulled the boat to the lake on a trailer.
+trailer|remolque|n|viaje|It has wheels but no engine, and a car pulls it.|He pulled the boat to the lake on a trailer.
 pathetic|patético|adj|cualidad|So bad or weak that you feel sorry or want to laugh.|What a pathetic excuse! Nobody will believe that.
-turtle|tortuga|n|naturaleza|A slow animal with a hard shell on its back.|We saw a big turtle on the beach.
+turtle|tortuga|n|naturaleza|A slow animal with four short legs and a hard shell.|We saw a big turtle on the beach.
 homework|tarea|n|estudio|Work from school that you do at home.|I can't go out. I have a lot of homework.
 headache|dolor de cabeza|n|salud|A pain above your eyes or in your head.|Turn off the music, please. I have a headache.
-corn|maíz, elote|n|comida|A tall plant with yellow food on it, used for tortillas.|I love grilled corn with chili and lime.
+corn|maíz, elote|n|comida|Yellow or white food from a tall plant, used for tortillas.|I love grilled corn with chili and lime.
 clown|payaso|n|ocio|A person with a red nose who makes children laugh.|There was a clown at my son's birthday party.
 needle|aguja|n|salud|A doctor puts it in your arm to take some blood.|I close my eyes when the nurse takes out the needle.
 grip|agarrar con fuerza|v|accion|To close your hand around something and not let it go.|Grip the rope with both hands.
@@ -741,17 +741,17 @@ lightning|relámpago, rayo|n|naturaleza|The strong light that you see for a seco
 belly|panza, barriga|n|cuerpo|The front of your body, where your stomach is.|My dog loves it when I touch his belly.
 uncomfortable|incómodo|adj|sentimiento|Not relaxed, or not nice to sit or lie on.|These shoes are very uncomfortable.
 parade|desfile|n|ocio|When people walk down the street with music on a special day.|Thousands of people came to see the parade.
-snack|refrigerio, botana|n|comida|A little food you have when it is not yet dinner time.|I always bring a snack to school.
+snack|refrigerio, botana|n|comida|A little food that you eat between meals.|I always bring a snack to school.
 purple|morado|adj|arte|The color you get when you mix red and blue.|Grapes can be green or purple.
 cherry|cereza|n|comida|A very small, round, red fruit that grows on trees.|She put a cherry on top of the cake.
-miserable|muy infeliz, desdichado|adj|sentimiento|Feeling very, very bad because of something in your life.|He felt miserable after his girlfriend left him.
+miserable|muy infeliz, desdichado|adj|sentimiento|So sad that you can't enjoy anything in your life.|He felt miserable after his girlfriend left him.
 coincidence|coincidencia|n|pensar|When two things happen together, but nobody planned it.|You're from Lima too? What a coincidence!
 hockey|hockey|n|ocio|A team sport that people play on ice with a long stick.|They play hockey on the frozen lake.
-liver|hígado|n|cuerpo|A large part inside your body that cleans your blood.|Alcohol is bad for your liver.
+liver|hígado|n|cuerpo|A large part inside your body, near the stomach, that cleans blood.|Alcohol is bad for your liver.
 nephew|sobrino|n|familia|The son of your brother or sister.|My sister had a baby boy, so I have a nephew!
 lamp|lámpara|n|casa|It gives light in a room, often on a table.|Turn on the lamp if you want to read.
 puzzle|rompecabezas|n|ocio|A game where you join many small pieces to form a picture.|We finished a puzzle with a thousand pieces.
-lemon|limón (amarillo)|n|comida|A yellow fruit so strong that few people eat it alone.|I like tea with a little lemon.
+lemon|limón (amarillo)|n|comida|A yellow fruit that people press over fish.|I like tea with a little lemon.
 embarrassed|avergonzado, apenado|adj|sentimiento|When your face goes red because people saw your mistake.|I was so embarrassed when I forgot her name.
 bucket|cubeta, balde|n|casa|You carry water in it when you clean the floor.|He filled the bucket with water and soap.
 puppy|cachorro (de perro)|n|naturaleza|A baby dog.|We got a puppy for Christmas.
@@ -779,7 +779,7 @@ grocery|de abarrotes|adj|ciudad|About a store that sells food.|There's a small g
 soda|refresco|n|comida|A cold, sweet drink with a lot of gas in it.|Would you like water or soda with your burger?
 wrist|muñeca (de la mano)|n|cuerpo|The part of your body between your hand and your arm.|He wears a gold watch on his left wrist.
 ham|jamón|n|comida|Meat from the leg of a pig, often eaten cold.|I'll have a ham and cheese sandwich.
-bacon|tocino|n|comida|Long, flat pieces of meat from a pig, cooked until hard.|He had bacon and eggs for breakfast.
+bacon|tocino|n|comida|Long, flat pieces of meat from a pig, for the morning.|He had bacon and eggs for breakfast.
 butterfly|mariposa|n|naturaleza|A small animal with big, beautiful wings of many colors.|A yellow butterfly landed on my hand.
 bee|abeja|n|naturaleza|A small animal that can fly and that makes honey.|A bee was flying around the flowers.
 skate|patinar|v|ocio|To move over ice with special shoes.|I want to learn to skate this winter.
@@ -799,7 +799,7 @@ fork|tenedor|n|comida|A tool with three or four points for eating.|The fork goes
 airplane|avión|n|viaje|It has two wings and carries people through the air.|It was my first time on an airplane, and I was nervous.
 rainbow|arcoíris|n|naturaleza|A line of many colors in the sky after the rain.|Look at that rainbow over the mountains!
 surf|surfear|v|ocio|To stand on something flat and ride the waves of the sea.|He learned to surf in Hawaii.
-necklace|collar|n|objeto|Something beautiful that you wear around your neck.|He gave her a pearl necklace.
+necklace|collar|n|objeto|A beautiful chain that you wear around your neck.|He gave her a pearl necklace.
 dessert|postre|n|comida|The sweet food that you eat at the end of dinner.|We had ice cream for dessert.
 drawer|cajón|n|casa|The part of a desk that you pull out to open.|The forks are in the top drawer.
 bicycle|bicicleta|n|viaje|It has two wheels, and you move it with your legs.|He goes to work by bicycle, even in winter.
@@ -809,14 +809,14 @@ pencil|lápiz|n|estudio|You draw with it, and its marks are easy to remove.|Plea
 subway|metro (tren subterráneo)|n|ciudad|A train that runs under a city.|It's faster to take the subway than a taxi.
 sausage|salchicha|n|comida|Meat in a long, round shape; a hot dog has one inside.|He put a sausage in the bread and added mustard.
 peel|pelar|v|comida|To take off the outside part of a fruit.|Can you peel an orange for me?
-vacuum|aspiradora|n|casa|A machine that cleans the floor and makes a lot of sound.|My cat is afraid of the vacuum.
+vacuum|aspiradora|n|casa|A machine that cleans the floor and makes a lot of noise.|My cat is afraid of the vacuum.
 jeans|jeans, pantalones de mezclilla|n|objeto|Strong, usually blue, pants that people wear every day.|He wears jeans and a T-shirt every day.
 niece|sobrina|n|familia|The daughter of your brother or sister.|My niece is five, and she calls me Uncle Leo.
 spoon|cuchara|n|comida|You use it to eat soup or to stir your drink.|I need a spoon for my soup.
 toe|dedo del pie|n|cuerpo|One of the five small parts at the end of your foot.|Ouch! I hit my toe on the table.
 upload|subir (a internet)|v|tecnologia|To put a picture or video online, for others to see.|I'm going to upload the photos from the party.
 polite|educado, cortés|adj|persona|Showing respect when you speak to other people.|He's very polite. He always says "please" and "thank you."
-glue|pegamento|n|objeto|You use it to stick two things together.|I fixed the broken plate with glue.
+glue|pegamento|n|objeto|A thick liquid that sticks things together when it dries.|I fixed the broken plate with glue.
 dentist|dentista|n|salud|A doctor who fixes your teeth when they cause you pain.|I hate going to the dentist.
 shorts|pantalones cortos, shorts|n|objeto|Pants that end above your knees, for summer.|It's too cold to wear shorts today.
 sweater|suéter|n|objeto|Warm clothes for your top half, worn under a coat.|Put on a sweater if you're cold.
@@ -828,10 +828,10 @@ ruler|regla|n|estudio|You use it to draw straight lines or to measure something 
 umbrella|paraguas|n|objeto|You hold it over your head when it rains.|Take an umbrella. It's going to rain.
 perfume|perfume|n|cuerpo|A liquid with a nice smell that you put on your body.|What perfume are you wearing? It smells wonderful.
 grape|uva|n|comida|A small, round fruit that wine is made from.|She ate one grape and gave me the rest.
-peach|durazno|n|comida|A soft summer fruit with one big, hard piece in its center.|This peach is so sweet and juicy!
+peach|durazno|n|comida|A soft, round fruit with short hair on the outside.|This peach is so sweet and juicy!
 thirsty|con sed, sediento|adj|cuerpo|When you need to drink some water.|I'm thirsty. Can I have some water?
 flu|gripe, influenza|n|salud|A disease like a bad cold that many people get every winter.|She's in bed with the flu.
-bracelet|pulsera|n|objeto|Something beautiful that you wear around your wrist.|She has a silver bracelet on her wrist.
+bracelet|pulsera|n|objeto|A beautiful chain or ring that you wear around your wrist.|She has a silver bracelet on her wrist.
 blink|parpadear|v|cuerpo|To close and open your eyes very quickly.|Try not to blink when I take the photo.
 marker|marcador, plumón|n|estudio|A thick pen that teachers use to write on the board.|The teacher wrote on the board with a red marker.
 t-shirt|playera, camiseta|n|objeto|A light shirt for summer, with short arms and no buttons.|He's wearing jeans and a white T-shirt.`;
