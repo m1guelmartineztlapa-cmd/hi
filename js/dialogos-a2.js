@@ -16,7 +16,6 @@ export const DIALOGOS = {
         "It wasn't important. I wanted to ask about our lunch today.",
         'Our lunch! I forgot. Is it still at one?',
         'No. Go home and sleep, Luke. We can eat together on Friday.',
-        "Thank you, Nora. You're a good friend.",
       ],
       v: [2, 4],
       q: [
@@ -116,8 +115,6 @@ export const DIALOGOS = {
         'Yes, and I burned the chicken. We ordered pizza.',
         'Oh, Marcus! Were they angry?',
         'No! They laughed a lot, and they stayed until midnight.',
-        'Then it was a good dinner.',
-        'It was. Next time, they want to teach me.',
       ],
       v: [4, 8],
       q: [
@@ -165,7 +162,6 @@ export const DIALOGOS = {
         'So we have a clean kitchen and no coffee.',
         'Shh. I think somebody knocked on the door.',
         "It's a neighbor! She has two cups of coffee in her hands!",
-        'I love this building already.',
       ],
       v: [4, 6],
       q: [
@@ -288,9 +284,8 @@ export const DIALOGOS = {
         'Did you put ice on your foot?',
         'Yes. I slept with ice on it.',
         "Good. Can you move it? Great. It isn't broken.",
-        "Thank you, doctor! So can I go to work?",
-        'No. You need to rest for three days. And what about the soup?',
-        'I ate it. It was a little black, but I was hungry.',
+        'Thank you, doctor! So can I go to work?',
+        'No. You need to rest for three days. And no more running!',
       ],
       v: [2, 4],
       q: [
@@ -318,7 +313,6 @@ export const DIALOGOS = {
         'Zoe, the exam was yesterday.',
         "Oh no! I didn't know that!",
         'You can take it on Friday. But first, buy a real alarm clock.',
-        "I will. Thank you, Mr. Cole!",
       ],
       v: [1, 2],
       q: [
@@ -492,8 +486,6 @@ export const DIALOGOS = {
         'Yes, and she asked about my job. Ten hours a day on a computer!',
         'I say that every week!',
         'I know. You were right.',
-        'Did you make an appointment for the glasses?',
-        'Yes, for tomorrow. Can you come and help me choose them?',
       ],
       v: [1, 5],
       q: [
@@ -896,7 +888,6 @@ export const DIALOGOS = {
         'And who will send the packages?',
         'We will, in the morning. We never have customers before noon.',
         'OK. I still like my idea, but we can try yours first.',
-        'Thank you. And next year, we can try Sundays.',
       ],
       v: [4, 6],
       q: [
@@ -924,7 +915,6 @@ export const DIALOGOS = {
         'No, but they look so pretty in the photos!',
         "The ocean is more beautiful than a pool. And it's free!",
         'OK, you win. The Sea House.',
-        'Great! And we can use the extra money for a boat trip.',
       ],
       v: [2, 8],
       q: [
@@ -968,11 +958,9 @@ export const DIALOGOS = {
         'But you always fall asleep in movies!',
         'And you always talk in concerts!',
         "That's true. What about dinner with friends?",
-        "A restaurant is more expensive than a movie and a concert together!",
+        'A restaurant is more expensive than a movie and a concert together!',
         'Not a restaurant. At my house. Everybody can bring something.',
         "And we can play cards. That's more fun than a screen.",
-        'And I can put on some music!',
-        'OK, but not too loud, please.',
       ],
       v: [1, 6],
       q: [
@@ -1125,8 +1113,6 @@ export const DIALOGOS = {
         'You ran here? In those shoes?',
         "Yes. And I'm sorry, but now I can't feel my feet.",
         'Oh, Daniel! Sit down. Have some water.',
-        'But what about the class?',
-        'We still have half an hour. Rest first.',
       ],
       v: [1, 3],
       q: [
@@ -1173,8 +1159,7 @@ export const DIALOGOS = {
         "Oh, I'm sorry, but I work on Mondays. Is Thursday possible?",
         'Yes. Thursday at eight thirty, before work?',
         "That's perfect. Thank you for your help.",
-        "Thank you for calling. Some people just don't come!",
-        "Really? That isn't very nice. See you on Thursday!",
+        "Thank you for calling. Some people just don't come! See you on Thursday.",
       ],
       v: [2, 4],
       q: [
@@ -1225,9 +1210,7 @@ export const DIALOGOS = {
         "I'm free, but don't you have to finish your history project?",
         "Oh, you're right. When do adults sleep, Nina?",
         'I have no idea. My mother says on Sundays.',
-        'Then let\'s study on Sunday morning, with a big breakfast.',
-        'Good idea. Do I have to bring anything?',
-        "Only your notes. I'll make the eggs.",
+        "Then let's study on Sunday morning, with a big breakfast.",
       ],
       v: [2, 3],
       q: [
@@ -1275,7 +1258,6 @@ export const DIALOGOS = {
         'With the suitcases? Is it cold there?',
         "No, it's warm, but it's very noisy.",
         "Then we'll go by car. He hates noise.",
-        'I understand. I have a dog too. Have a good trip!',
       ],
       v: [2, 6],
       q: [
@@ -1299,7 +1281,7 @@ export const DIALOGOS = {
         'Yes. Is that a problem?',
         "No, no. It's very special. Do I have to know about the ocean?",
         "No, I'll teach you. Can you swim?",
-        "Like a fish. And I'll have the right hat!",
+        'Yes, very well. When can I start?',
       ],
       v: [2, 4],
       q: [
@@ -1349,9 +1331,7 @@ export const DIALOGOS = {
         "But he's my friend. Isn't that too serious?",
         "No. You shouldn't lose a friend because of money.",
         "That's true. What do I write?",
-        "The date, the money, and what happens if he doesn't pay.",
-        "And what happens if he doesn't pay?",
-        'He cleans the bathroom for a year!',
+        'The date, the money, and when he has to pay. I can help you.',
       ],
       v: [2, 6],
       q: [
@@ -1631,7 +1611,6 @@ export const DIALOGOS = {
         "The best. But the elevator hasn't worked since Monday.",
         "Oh no! I'm on the sixth floor!",
         'Leave some boxes with me. You can carry them up slowly.',
-        'Thank you, Henry! I already like this building.',
       ],
       v: [3, 5],
       q: [
@@ -1756,7 +1735,6 @@ export const DIALOGOS = {
         'Only ten dollars more. And we bring breakfast to your room.',
         "Perfect. One more thing. Please don't call my house. It's a surprise!",
         "Of course. I'll send you an email, then.",
-        'Thank you. To my work email, please!',
       ],
       v: [2, 5],
       q: [
@@ -1880,7 +1858,6 @@ export const DIALOGOS = {
         'Oh, Omar! Did he get angry?',
         "No, he was more scared than me. We're friends now.",
         'Well, I have good news. Our meeting is at noon, not at eight.',
-        "That's the best news of the day. Good night, Rosa!",
       ],
       v: [4, 6],
       q: [
@@ -2004,7 +1981,6 @@ export const DIALOGOS = {
         'I want to do something new. But not without you.',
         "Then let's visit the city this weekend. We don't have to say yes.",
         "I like that. I'll look for a hotel.",
-        'Near the beach, please!',
       ],
       v: [1, 2],
       q: [
