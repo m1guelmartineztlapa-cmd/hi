@@ -1,7 +1,7 @@
 // Fase 7C: cómo se usa la lista de palabras (buscar, elegir las siguientes, opciones equivocadas).
 // Se carga junto con ella, solo al usarla: la puerta de entrada es lista-palabras.js.
 // Fase 9C: cuatro grupos. Las 1.200 primeras de la NGSL, que además son el filtro de nivel de las lecciones (deLista); el «resto»
-// de la NGSL, hasta la 2.809; y las extras, que salen una al día y no cuentan para la lista: 300 de la vida diaria y 300 expresiones.
+// de la NGSL, hasta la 2.809; y las extras, que salen aparte y no cuentan para la lista: 300 de la vida diaria y 300 expresiones.
 import { norm } from './store.js';
 import { barajar } from './lecciones.js';
 import { formas } from './aprendizaje.js';
@@ -87,14 +87,11 @@ function tomar(de, n, van, desde = 0) {
 }
 
 /**
- * La extra que toca: { en, extra: 'diario' | 'expr' } o null si no quedan. llevo: las extras que ya tienes, de la más vieja a la última.
- * Se alternan, empezando por vida diaria; si la de hoy ya la sabías, la otra es del mismo grupo.
+ * La siguiente extra de un grupo, de la más usada a la menos: { en, extra: 'diario' | 'expr' }. Si ese grupo se acabó, una del otro; si no quedan, null.
  */
-export function extra(tengo, llevo, hoy, grupo = null) {
+export function extra(tengo, grupo) {
   const van = new Set([...tengo].flatMap(nombres));
-  const u = llevo.at(-1);
-  const g = grupo || (!u ? 'diario' : (u.extra === 'expr') === (u.fecha === hoy) ? 'expr' : 'diario');
-  for (const x of [g, g === 'expr' ? 'diario' : 'expr']) {
+  for (const x of [grupo, grupo === 'expr' ? 'diario' : 'expr']) {
     const p = EXTRAS[x].find((y) => !van.has(llave(y.en)));
     if (p) return { en: p.en, extra: x };
   }

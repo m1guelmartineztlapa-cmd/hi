@@ -82,10 +82,10 @@ function porqueFase(f) {
   const { repaso, focos } = x.plan;
   if (f.id === 'repaso') {
     const e = repaso.filter((r) => r.tipo === 'error').length;
-    const extra = (repaso.find((r) => r.tipo === 'nueva' && r.item.ref.extra) || {}).item;
-    const nuevas = repaso.filter((r) => r.tipo === 'nueva').length - (extra ? 1 : 0);
-    const v = repaso.length - e - nuevas - (extra ? 1 : 0);
-    const partes = [e && `${e} ${e === 1 ? 'error tuyo' : 'errores tuyos'}`, v && `${v} ${v === 1 ? 'palabra' : 'palabras'}`, nuevas && `${nuevas} ${nuevas === 1 ? 'palabra nueva' : 'palabras nuevas'}`, extra && (esExpresion(extra) ? 'una expresión' : 'una palabra de la vida diaria')].filter(Boolean);
+    const extras = repaso.filter((r) => r.tipo === 'nueva' && r.item.ref.extra);
+    const nuevas = repaso.filter((r) => r.tipo === 'nueva').length - extras.length;
+    const v = repaso.length - e - nuevas - extras.length;
+    const partes = [e && `${e} ${e === 1 ? 'error tuyo' : 'errores tuyos'}`, v && `${v} ${v === 1 ? 'palabra' : 'palabras'}`, nuevas && `${nuevas} ${nuevas === 1 ? 'palabra nueva' : 'palabras nuevas'}`, ...new Set(extras.map((r) => (esExpresion(r.item) ? 'una expresión' : 'una palabra de la vida diaria')))].filter(Boolean);
     return partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes.join('');
   }
   if (f.id === 'foco') return (focos[0] ? `${Mayus(focos[0].nombre)}. ${porqueDe(focos[0].id)}` : 'Lo que sigue en tu nivel.') + ['', ' Y una de hace semanas.', ' Y dos de hace semanas.'][x.plan.comprueba.length];

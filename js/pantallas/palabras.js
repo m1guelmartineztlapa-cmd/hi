@@ -94,7 +94,7 @@ function pantalla() {
       extras && h('p', { id: 'llevo-extras' }, extras),
       h('small', { class: 'suave' }, `${sigue}Otras ${EN_LECCIONES} (como «the» o «with») te las enseñan las lecciones.${dichas ? ` Y ${dichas} ya ${dichas === 1 ? 'la dices' : 'las dices'} en tus charlas: no ${dichas === 1 ? 'te sale' : 'te salen'} como ${dichas === 1 ? 'nueva' : 'nuevas'}.` : ''}`)
     ),
-    h('p', { class: 'suave pequeno' }, `Con tu meta, cada día salen hasta ${topeVocab()} (${nuevasAlDia() === 1 ? '1 nueva' : `${nuevasAlDia()} nuevas`} como mucho${soloPalabras() ? '' : ', más una de la vida diaria o una expresión'}), en voz alta o en silencio. Vuelven a 1, 3, 7 y 14 días; al acertar en la de 14 días, queda dominada.`),
+    h('p', { class: 'suave pequeno' }, `Con tu meta, cada día salen hasta ${topeVocab()} (${nuevasAlDia() === 1 ? '1 nueva' : `${nuevasAlDia()} nuevas`} como mucho)${soloPalabras() ? '' : ' y, aparte, una palabra de la vida diaria y una expresión, con sus repasos'}. Se hacen en voz alta o en silencio y vuelven a 1, 3, 7 y 14 días; al acertar en la de 14 días, queda dominada.`),
     h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'repasar-todas', disabled: porRepasar === 0, onclick: () => (voz.desbloquear(false), ir('#/repaso/palabras')) }, icono('mic'), `Repasar todas (${porRepasar})`),
     cuerpo
   );

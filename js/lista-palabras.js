@@ -19,8 +19,8 @@ export const mismoSentido = (a, b) => !!motor && motor.mismoSentido(a, b);
 /** Las que ya dijiste en dos charlas o más: no salen como nuevas. */
 export const yaDichas = () => Object.entries(db().dichas || {}).filter(([, n]) => n >= 2).map(([en]) => en);
 export const siguientes = (n, tengo) => (motor ? motor.siguientes(n, [...tengo, ...yaDichas()], ((db().pruebas || {}).comprobado || {}).nivel) : []);
-/** La extra del día (motor.extra). Sin la lista cargada solo se sabe si quedan: {}. */
-export const extra = (tengo, llevo, hoy, grupo) => (motor ? motor.extra([...tengo, ...yaDichas()], llevo, hoy, grupo) : llevo.length < EXTRAS ? {} : null);
+/** La siguiente extra de un grupo (motor.extra). Sin la lista cargada solo se sabe si quedan: {}. llevo: cuántas tienes ya. */
+export const extra = (tengo, grupo, llevo = 0) => (motor ? motor.extra([...tengo, ...yaDichas()], grupo) : llevo < EXTRAS ? {} : null);
 export const raiz = (en) => (motor ? motor.raizDe(en) : norm(en).replace(/^(to|an?|the) /, ''));
 export const oida = (texto) => (motor ? motor.oida(texto) : texto);
 /** Al terminar una charla: qué palabras de la lista dijiste tú. Nada de esto se pide a internet. */

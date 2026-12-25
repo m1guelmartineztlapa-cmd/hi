@@ -86,34 +86,45 @@ function sinConocer(tengo) {
   return faltan().filter((en) => !van.has(en));
 }
 
-/** Fase 9C: la extra de hoy (vida diaria o expresión), una al día. Primero la que viste sin contestar. No sale si para el examen solo faltan palabras. */
-function extraDeHoy(todas, tengo, hoy) {
+/** Las que vuelven hoy, la más atrasada primero. */
+const queVuelven = (l, hoy) => l.filter((v) => !v.dominado && v.ultimoRepaso && v.ultimoRepaso !== hoy && toca(v, hoy)).sort((a, b) => String(a.proxima).localeCompare(String(b.proxima)));
+
+/**
+ * Fase 9C: las extras tienen su propio hueco, hasta 12 tarjetas al día, para no frenar la lista. Nuevas, dos: una de vida diaria y una expresión.
+ * Primero la que viste sin contestar. Si para el examen solo faltan palabras, no salen nuevas: solo vuelven las que ya llevas.
+ */
+function extrasDeHoy(todas, tengo, hoy) {
   const llevo = todas.filter((v) => v.extra);
-  if (soloPalabras() || llevo.some((v) => v.primerRepaso === hoy)) return null;
-  return llevo.find((v) => !v.ultimoRepaso && !v.dominado) || palabras.extra(tengo, llevo, hoy);
+  const queda = Math.max(0, Math.min(12, topeVocab()) - llevo.filter((v) => v.ultimoRepaso === hoy).length);
+  const vuelven = queVuelven(llevo, hoy).slice(0, queda);
+  const deHoy = llevo.filter((v) => v.primerRepaso === hoy);
+  const caben = soloPalabras() ? 0 : Math.min(2 - deHoy.length, queda - vuelven.length);
+  const nuevas = [];
+  for (const g of ['diario', 'expr']) {
+    if (nuevas.length >= caben || deHoy.some((v) => v.extra === g)) continue;
+    const x = llevo.find((v) => v.extra === g && !v.ultimoRepaso && !v.dominado) || palabras.extra([...tengo, ...nuevas.map((y) => y.en || '')], g, llevo.length);
+    if (x) nuevas.push(x);
+  }
+  return { vuelven, nuevas };
 }
 
 /**
  * Reparto del día: las que vuelven primero; con lo que quede del tope, las que no conocías en la prueba de palabras, las nuevas de tus
- * charlas y luego las de la lista. La última, si cabe, la extra.
+ * charlas y luego las de la lista. Aparte, las extras.
  */
 function repartoVocab(hoy) {
   const todas = (db().vocabulario || []).filter((v) => v && v.en);
-  const lista = todas.filter((v) => !v.dominado);
-  const hechasHoy = todas.filter((v) => v.ultimoRepaso === hoy).length;
-  const nuevasHoy = todas.filter((v) => v.primerRepaso === hoy && !v.extra).length;
+  const lista = todas.filter((v) => !v.extra);
+  const hechasHoy = lista.filter((v) => v.ultimoRepaso === hoy).length;
+  const nuevasHoy = lista.filter((v) => v.primerRepaso === hoy).length;
   const quedan = Math.max(0, topeVocab() - hechasHoy);
-  const vuelven = lista
-    .filter((v) => v.ultimoRepaso && v.ultimoRepaso !== hoy && toca(v, hoy))
-    .sort((a, b) => String(a.proxima).localeCompare(String(b.proxima)))
-    .slice(0, quedan);
+  const vuelven = queVuelven(lista, hoy).slice(0, quedan);
   const cupo = Math.min(quedan - vuelven.length, Math.max(0, nuevasAlDia() - nuevasHoy));
   const tengo = todas.map((v) => v.en);
   const primero = sinConocer(tengo).slice(0, cupo);
-  const tuyas = nuevasTuyas(lista).slice(0, cupo - primero.length);
+  const tuyas = nuevasTuyas(lista.filter((v) => !v.dominado)).slice(0, cupo - primero.length);
   const deLista = Math.min(cupo - primero.length - tuyas.length, Math.max(0, palabras.TARJETAS - primero.length - todas.filter((v) => v.ngsl).length));
-  const cabe = quedan > vuelven.length + primero.length + tuyas.length + deLista;
-  return { vuelven, primero, tuyas, deLista, tengo, extra: cabe ? extraDeHoy(todas, tengo, hoy) : null };
+  return { vuelven, primero, tuyas, deLista, tengo, extras: extrasDeHoy(todas, tengo, hoy) };
 }
 
 /**
@@ -127,10 +138,10 @@ export function vocabPendiente(hoy = hoyLocal(), { todas = false } = {}) {
     const resto = lista.filter((v) => !toca(v, hoy));
     return [...tocan.map((v) => itemVocab(v)), ...resto.map((v) => itemVocab(v, true))];
   }
-  const { vuelven, primero, tuyas, deLista, tengo, extra } = repartoVocab(hoy);
+  const { vuelven, primero, tuyas, deLista, tengo, extras } = repartoVocab(hoy);
   // Las de la lista no se guardan hasta que las ves.
   const nueva = (en) => ({ en, ngsl: 1 });
-  return [...vuelven, ...(palabras.cargada() ? primero : []).map(nueva), ...tuyas, ...palabras.siguientes(deLista, [...tengo, ...primero]).map((p) => nueva(p.en)), ...(extra && extra.en ? [extra] : [])].map((v) => itemVocab(v));
+  return [...vuelven, ...extras.vuelven, ...(palabras.cargada() ? primero : []).map(nueva), ...tuyas, ...palabras.siguientes(deLista, [...tengo, ...primero]).map((p) => nueva(p.en)), ...extras.nuevas.filter((x) => x.en)].map((v) => itemVocab(v));
 }
 
 /** Otra palabra nueva, cuando dices «Ya la sé» y aciertas. fuera: las que ya salieron en esta sesión. grupo: si era una extra, otra de las suyas. */
@@ -139,7 +150,7 @@ export function otraNueva(fuera = [], grupo = null) {
   const todas = (db().vocabulario || []).filter((v) => v && v.en);
   const tengo = [...todas.map((v) => v.en), ...fuera];
   if (grupo) {
-    const x = palabras.extra(tengo, [], '', grupo);
+    const x = palabras.extra(tengo, grupo);
     return x && x.en ? itemVocab(x) : null;
   }
   const [en] = palabras.cargada() ? sinConocer(tengo) : [];
@@ -187,8 +198,8 @@ export function pendientes(hoy = hoyLocal(), { conVocab = true } = {}) {
 
 /** Cuántas cosas tocan hoy (sin necesitar la lista de palabras cargada: lo usa la rutina al abrir Inicio). */
 export function cuantosPendientes(hoy = hoyLocal()) {
-  const { vuelven, primero, tuyas, deLista, extra } = repartoVocab(hoy);
-  return pendientes(hoy, { conVocab: false }).length + vuelven.length + primero.length + tuyas.length + deLista + (extra ? 1 : 0);
+  const { vuelven, primero, tuyas, deLista, extras } = repartoVocab(hoy);
+  return pendientes(hoy, { conVocab: false }).length + vuelven.length + primero.length + tuyas.length + deLista + extras.vuelven.length + extras.nuevas.length;
 }
 
 /** Apunta el resultado de un ítem. Devuelve {proxima, dominado}. */
