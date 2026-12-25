@@ -8,7 +8,7 @@ import { empezar, cerrar, REALES, FALSAS } from '../prueba-palabras.js';
 import { TODAS } from '../palabras-todas.js';
 import { segmentos, fechaLarga } from '../componentes.js';
 import { quieto, SUAVE } from '../movimiento.js';
-import { marco } from './ubicacion.js';
+import { marco, boton, pie } from './marco.js';
 import { ir } from '../app.js';
 
 /** Sus estilos no se cargan al abrir la app. */
@@ -20,8 +20,6 @@ export const estilos = new Promise((ok) => {
 
 const TOTAL = REALES + FALSAS;
 const SEGUNDO_TOQUE = 180; // ms: un toque doble no contesta dos palabras
-const boton = (id, texto, alTocar, tipo = 'principal') => h('button', { type: 'button', class: `btn btn-${tipo} btn-ancho`, id, onclick: alTocar }, texto);
-const pie = (...b) => h('div', { class: 'pr-pie' }, ...b);
 
 export function pruebaPalabras() {
   const caja = h('div', { class: 'pr-caja' });

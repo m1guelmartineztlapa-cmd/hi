@@ -15,7 +15,6 @@ import { tutora } from './tutoras.js';
 import { bloquePrompt, recordarFoco } from './aprendizaje.js';
 import { serio, peligro, AVISO, AVISO_PELIGRO, AVISO_SIGUE, REGLA_MOMENTO, REGLA_PELIGRO, RESPUESTA_PELIGRO, temaTriste, SALVO } from './serio.js';
 import { reconocibles } from './alumno.js';
-import { leccion } from './lecciones-datos.js';
 import * as frases from './frases.js';
 import * as demo from './demo.js';
 import * as diag from './diag.js';
@@ -67,7 +66,7 @@ export const MENSAJES = {
 };
 
 // ---------- Esquemas (JSON Schema) ----------
-const STR = { type: 'string' };
+export const STR = { type: 'string' };
 const NIVEL = { type: 'string', enum: NIVELES };
 const MOMENTOS = ['normal', 'serio', 'peligro'];
 
@@ -400,7 +399,7 @@ export function cuerpoResumen(sesion) {
   return cuerpo(sistema, [{ role: 'user', parts: partes }], ESQUEMA_RESUMEN, 0.4);
 }
 
-function cuerpo(sistema, contents, esquema, temperatura = 0.8) {
+export function cuerpo(sistema, contents, esquema, temperatura = 0.8) {
   const m = modelo();
   return {
     system_instruction: { parts: [{ text: sistema }] },
@@ -1091,79 +1090,8 @@ export async function revisarEscrito(datos, opc = {}) {
   };
 }
 
-// ---------- Fase 7B: la parte hablada del examen (UNA petición por examen, con las tres respuestas) ----------
-const NOTA3 = { type: 'integer', enum: [0, 1, 2] };
-export const ESQUEMA_HABLADO = {
-  type: 'object',
-  properties: {
-    respuestas: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          transcripcion: STR,
-          contesta: NOTA3,
-          estructura: NOTA3,
-          correccion: NOTA3,
-          comentario: STR,
-          mejor: STR,
-          estructuras: { type: 'array', items: { type: 'object', properties: { id: STR, bien: { type: 'boolean' }, frase: STR }, required: ['id', 'bien', 'frase'] } },
-          peligro: { type: 'boolean' },
-        },
-        required: ['transcripcion', 'contesta', 'estructura', 'correccion', 'comentario', 'mejor', 'estructuras', 'peligro'],
-      },
-    },
-  },
-  required: ['respuestas'],
-};
-
-/** datos: { nivel, respuestas: [{ es (consigna), temas: [ids], texto o audio (WAV base64) }] } */
-export function cuerpoHablado({ nivel, respuestas }) {
-  const sistema = [
-    `You are a strict but fair CEFR speaking examiner. Three short spoken answers (15-30 seconds each) from a Spanish-speaking student in the ${nivel} exam. The texts come from the phone's speech recognition: ignore punctuation, capital letters and words that only SOUND like the right one. Judge at level ${nivel}: do not ask for more than that level.`,
-    'For EACH answer, in order, give three marks from 0 to 2:',
-    '- "contesta": 2 = answers what was asked with at least three pieces of information; 1 = answers only part of it, or very little; 0 = does not answer, is off topic, or is mostly Spanish.',
-    '- "estructura": the target structures of that question. 2 = used at least twice (any of them) and EVERY use is correct; 1 = some uses right and some wrong, or used correctly only once; 0 = not used, or wrong more often than right. Count every use before you decide.',
-    '- "correccion": the grammar of the whole answer. 2 = no mistakes or one small slip; 1 = some mistakes, but it is always easy to understand; 0 = mistakes in half of the sentences or more, any Spanish words mixed in, or hard to understand.',
-    'Do not round up out of kindness or because the level is low: at A1 the basic verb forms (am/is/are, has, goes, do/does + not) ARE the level, so mistakes in them count in full.',
-    '- "transcripcion": copy the text given; if there is audio, transcribe it exactly, keeping the mistakes.',
-    '- "comentario": ONE line in neutral Latin American Spanish, 18 words or fewer: what to fix first, or what worked if nothing needs fixing.',
-    '- "mejor": the student\'s most important wrong sentence, corrected; "" if there was no mistake.',
-    '- "estructuras": up to 4 proofs from the list of that question: "frase" = the student\'s exact words (the shortest chunk that shows the structure), "bien" = whether that structure is correct in it.',
-    REGLA_PELIGRO,
-  ].join('\n');
-  const partes = respuestas.flatMap((r, i) => [
-    { text: `ANSWER ${i + 1}\nTask (in Spanish): ${r.es}\nTarget structures: ${r.temas.map((id) => `${id}: ${leccion(id).estructura}`).join(' | ')}\n${r.texto ? `Student said: "${r.texto}"` : 'Student said: see the audio that follows.'}` },
-    ...(!r.texto && r.audio ? [{ inline_data: { mime_type: 'audio/wav', data: r.audio } }] : []),
-  ]);
-  return cuerpo(sistema, [{ role: 'user', parts: partes }], ESQUEMA_HABLADO, 0.2);
-}
-
-/** Nota de 0 a 100 de una respuesta: los tres puntos de Gemini y, si fue muy corta, un tope que pone la app. */
-export function notaHablada(r, texto) {
-  const n = (x) => Math.max(0, Math.min(2, Math.round(Number(x) || 0)));
-  const nota = Math.round((100 * (n(r.contesta) + n(r.estructura) + n(r.correccion))) / 6);
-  const largo = String(texto || '').split(/\s+/).filter(Boolean).length;
-  return largo < 4 ? 0 : largo < 10 ? Math.min(nota, 50) : nota;
-}
-
-/** Devuelve [{ nota, texto, comentario, mejor, estructuras, temas, peligro }], una por respuesta. En una de peligro la nota cuenta, pero no se corrige la frase. */
-export async function revisarHablado(datos, opc = {}) {
-  if (modoDemo()) throw new ErrorGemini('clave', 'En modo demo no hay quien corrija lo que dices. Pon tu clave en Perfil y vuelve: la parte hablada te espera.');
-  const { texto } = await pedir(cuerpoHablado(datos), opc);
-  let lista;
-  try {
-    lista = JSON.parse(texto).respuestas;
-  } catch {}
-  if (!Array.isArray(lista) || lista.length < datos.respuestas.length) throw new ErrorGemini('invalida', MENSAJES.invalida);
-  const s = (x) => String(x || '').trim();
-  return datos.respuestas.map((d, i) => {
-    const r = lista[i] || {};
-    const dicho = d.texto || s(r.transcripcion);
-    const grave = r.peligro === true || peligro(dicho);
-    return { nota: notaHablada(r, dicho), marcas: [r.contesta, r.estructura, r.correccion], texto: dicho, comentario: grave ? 'Gracias por contarlo. Eso importa más que cualquier examen.' : s(r.comentario), mejor: grave ? '' : s(r.mejor), estructuras: (Array.isArray(r.estructuras) && !grave ? r.estructuras : []).filter((e) => e && d.temas.includes(e.id)), temas: d.temas, ...(grave && { peligro: true }) };
-  });
-}
+/** La parte hablada del examen y de la ubicación: una petición. El examinador está en hablado.js, que solo se carga al usarlo. */
+export const revisarHablado = (datos, opc) => import('./hablado.js').then((m) => m.revisarHablado(datos, opc));
 
 function demoConFrases(r, opc) {
   const n = normalizarTurno(r);

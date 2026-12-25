@@ -5,7 +5,7 @@
 //   vistas: { 'a1-01:h': fecha }, lecturas: [ids], escuchas: [ids], habladas: [ids],      // para no repetir preguntas
 //   ubicacion: { fecha, nivel | null, total, bien, huecos: [ids] } | null, pospuesta: fecha | null,
 //   examenes: [{ nivel, fecha, escrito, lectura, escucha (desde la 8C), hablado, total, aprobado, motivo, fallos: [ids] }],
-//   curso: el examen a medias | null, aMedias: la ubicación a medias | null,
+//   curso: el examen a medias | null, aMedias: la ubicación a medias | null (con `confirma`: hecha por escrito, falta oír y hablar),
 //   palabras: { hechas: [{ fecha, n (null: no valió), h, f, palabras }], faltan: [las que no conocías], curso }, // fase 9B: prueba-palabras.js
 //   abierto: el nivel cuyo examen ya estaba abierto al llegar la fase 9B, que pide más cosas: ese no se cierra
 // }
@@ -62,6 +62,12 @@ export function posponerUbicacion(hoy = hoyLocal()) {
   guardar();
 }
 
+/** Fase 9B: el nivel que dio la ubicación por escrito, si falta confirmarlo oyendo y hablando: { nivel, vence } o null. */
+export function porConfirmar() {
+  const c = (pruebas().aMedias || {}).confirma;
+  return c ? { nivel: c.nivel, vence: masDias(c.inicio, DIAS_HABLADO) } : null;
+}
+
 /** Cambia el nivel que trabajas. Hacia abajo, solo cuando lo pides tú («Practicar desde…»). */
 export function trabajar(nivel, como, hoy = hoyLocal()) {
   const p = db().perfil;
@@ -100,9 +106,18 @@ export function estadoExamen(hoy = hoyLocal()) {
   return { ...base, estado: r.cumple || p.abierto === r.nivel || (ultimo && !ultimo.aprobado) ? 'abierto' : 'cerrado' };
 }
 
-/** Lo que falta (hablar, o escuchar y hablar) se guarda 7 días. Después el examen caduca: no cuenta como suspenso y lo contestado va a tu ficha. */
+/**
+ * Lo que falta (hablar, o escuchar y hablar) se guarda 7 días. Después el examen caduca: no cuenta como suspenso y lo contestado va a tu
+ * ficha. La ubicación por confirmar también: ese nivel no queda comprobado y se puede hacer otra vez.
+ */
 export function caducar(hoy = hoyLocal()) {
   const p = pruebas();
+  const u = porConfirmar();
+  if (u && u.vence < hoy) {
+    p.aMedias = null;
+    p.caducada = hoy;
+    guardar();
+  }
   const c = p.curso;
   if (!c || c.tipo !== 'examen' || masDias(c.inicio, DIAS_HABLADO) >= hoy) return false;
   alaFicha(c, hoy);
@@ -121,7 +136,8 @@ export function alaFicha(c, hoy) {
 export function textoNivel() {
   const c = comprobado();
   const n = nivelActual();
-  if (!c) return `${n} · sin comprobar`;
+  const u = porConfirmar();
+  if (!c) return u ? `${u.nivel} por confirmar` : `${n} · sin comprobar`;
   if (c.nivel === 'B2') return 'B2 comprobado';
   return c.nivel === n ? `${n} comprobado` : `${c.nivel} comprobado · vas por ${n}`;
 }

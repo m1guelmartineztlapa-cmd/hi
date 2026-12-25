@@ -95,24 +95,61 @@ export const siguienteUbicacion = (u) => (u.fin ? null : u.bloque[u.resp.length 
 /** El nivel más alto superado, o null si ni A1. */
 export const nivelUbicacion = (u) => [...RUTA].reverse().find((n) => u.marca[n]) || null;
 
-/** Lo que cambia al terminar la ubicación. Devuelve { nivel (superado o null), trabaja, antes, sube, menor, huecos }. */
-export function cerrarUbicacion(u, hoy = hoyLocal()) {
+/** El audio de un nivel: cada uno tiene 3 de examen, que no salen en la práctica. Va el que nunca te tocó o el que hace más que no te toca. */
+function otroAudio(nivel) {
+  const p = pruebas();
+  const id = [1, 2, 3].map((n) => `xe-${nivel.toLowerCase()}-${n}`).sort((a, b) => p.escuchas.lastIndexOf(a) - p.escuchas.lastIndexOf(b))[0];
+  p.escuchas = [...p.escuchas, id].slice(-40);
+  return id;
+}
+/** n consignas para hablar, con la misma regla. */
+function otrasHabladas(nivel, n, semilla) {
+  const p = pruebas();
+  const ids = barajar(HABLADAS.filter((x) => x.nivel === nivel), semilla).map((x) => x.id).sort((a, b) => p.habladas.lastIndexOf(a) - p.habladas.lastIndexOf(b)).slice(0, n);
+  p.habladas = [...p.habladas, ...ids].slice(-60);
+  return ids;
+}
+
+/**
+ * Fase 9B: terminó lo escrito. Lo contestado va a tu ficha y, si superaste algún nivel, queda por confirmar: un audio y 2 respuestas
+ * habladas de ese nivel, en 7 días. Devuelve lo que hay que confirmar, o null si no superaste ni A1.
+ */
+export function porEscrito(u, hoy = hoyLocal()) {
+  if (u.confirma) return u.confirma;
   const p = pruebas();
   for (const r of u.resp) {
     p.vistas[r.q] = hoy;
     apuntar(r.q.split(':')[0], 'escrito', r.bien, hoy);
   }
   const nivel = nivelUbicacion(u);
+  if (nivel) u.confirma = { nivel, inicio: hoy, porNivel: true, escucha: otroAudio(nivel), eresp: [], oidas: 0, habladas: otrasHabladas(nivel, 2, u.semilla), dicho: [] };
+  guardar();
+  return u.confirma || null;
+}
+
+/**
+ * Lo que cambia al terminar la ubicación. hablado: las 2 respuestas corregidas. Ningún nivel queda comprobado sin haber oído y hablado; con
+ * menos de 60 en una de las dos cosas, queda el anterior. Devuelve { nivel (o null), escrito, notas, flojas, toca, antes, sube, menor, huecos }.
+ */
+export function cerrarUbicacion(u, hablado = null, hoy = hoyLocal()) {
+  const p = pruebas();
+  const c = u.confirma;
+  const escrito = nivelUbicacion(u);
+  const oyo = !!(c && hablado && c.eresp.length === 4 && hablado.length === c.habladas.length);
+  const notas = oyo ? { escucha: media(c.eresp.map((r) => +r.bien * 100)), hablado: media(hablado.map((x) => x.nota)) } : null;
+  const flojas = Object.keys(notas || {}).filter((k) => notas[k] < MINIMO_PARTE);
+  const nivel = !oyo ? null : flojas.length ? RUTA[RUTA.indexOf(escrito) - 1] || null : escrito;
+  if (oyo) apuntarHablado(hablado, hoy);
   const toca = (nivel && siguienteNivel(nivel)) || (nivel ? 'B2' : 'A1');
   const antes = nivelActual();
   const huecos = [...new Set(u.resp.filter((r) => !r.bien).map((r) => r.q.split(':')[0]))].filter((id) => RUTA.indexOf(leccion(id).nivel) <= RUTA.indexOf(toca)).sort();
-  p.ubicacion = { fecha: hoy, nivel, total: u.resp.length, bien: u.resp.filter((r) => r.bien).length, huecos };
+  p.ubicacion = { fecha: hoy, nivel, ...(oyo && { escrito, ...notas }), total: u.resp.length, bien: u.resp.filter((r) => r.bien).length, huecos };
   if (nivel && (!p.comprobado || RUTA.indexOf(nivel) > RUTA.indexOf(p.comprobado.nivel))) p.comprobado = { nivel, fecha: hoy, como: 'ubicacion' };
   p.aMedias = null;
   const sube = RUTA.indexOf(toca) > RUTA.indexOf(antes);
   if (sube) trabajar(toca, 'ubicacion', hoy);
   guardar();
-  return { nivel, toca, antes, sube, menor: RUTA.indexOf(toca) < RUTA.indexOf(antes), huecos };
+  return { nivel, escrito, notas, flojas, toca, antes, sube, menor: RUTA.indexOf(toca) < RUTA.indexOf(antes), huecos };
 }
 
 // ---------- Examen de nivel ----------
@@ -126,14 +163,8 @@ export function empezarExamen(hoy = hoyLocal()) {
   const lecturas = [...LECTURAS_EXAMEN, ...LECTURAS].filter((l) => l.nivel === e.nivel);
   const leidas = [...(((db().silencio || {}).leidas || []).map((x) => x.id)), ...p.lecturas];
   const lectura = lecturas.find((l) => !leidas.includes(l.id)) || lecturas.sort((a, b) => leidas.lastIndexOf(a.id) - leidas.lastIndexOf(b.id))[0];
-  // Cada nivel tiene 3 audios de examen, que no salen en la práctica: va el que nunca te tocó o el que hace más que no te toca.
-  const oido = [1, 2, 3].map((n) => `xe-${e.nivel.toLowerCase()}-${n}`).sort((a, b) => p.escuchas.lastIndexOf(a) - p.escuchas.lastIndexOf(b))[0];
-  const usadas = p.habladas;
-  const habladas = barajar(HABLADAS.filter((x) => x.nivel === e.nivel), semilla).sort((a, b) => usadas.lastIndexOf(a.id) - usadas.lastIndexOf(b.id)).slice(0, 3);
-  p.curso = { tipo: 'examen', nivel: e.nivel, inicio: hoy, preguntas: elegir(e.nivel, N_ESCRITO, { vistas: p.vistas, semilla }), resp: [], lectura: lectura.id, lresp: [], escucha: oido, eresp: [], oidas: 0, habladas: habladas.map((x) => x.id), dicho: [], pendiente: false };
+  p.curso = { tipo: 'examen', nivel: e.nivel, porNivel: true, inicio: hoy, preguntas: elegir(e.nivel, N_ESCRITO, { vistas: p.vistas, semilla }), resp: [], lectura: lectura.id, lresp: [], escucha: otroAudio(e.nivel), eresp: [], oidas: 0, habladas: otrasHabladas(e.nivel, 3, semilla), dicho: [], pendiente: false };
   p.lecturas = [...p.lecturas, lectura.id].slice(-40);
-  p.escuchas = [...p.escuchas, oido].slice(-40);
-  p.habladas = [...p.habladas, ...p.curso.habladas].slice(-60);
   for (const q of p.curso.preguntas) p.vistas[q] = hoy;
   guardar();
   return p.curso;
@@ -141,11 +172,20 @@ export function empezarExamen(hoy = hoyLocal()) {
 export const lecturaPorId = (id) => [...LECTURAS_EXAMEN, ...LECTURAS].find((l) => l.id === id);
 export const habladaPorId = (id) => HABLADAS.find((x) => x.id === id);
 
+const media = (l) => Math.round(l.reduce((a, b) => a + b, 0) / Math.max(1, l.length));
+/** De lo hablado se acepta lo mismo que en una charla: la frase tiene que ser tuya y verse la estructura en ella. Devuelve lo aceptado. */
+function apuntarHablado(hablado, hoy) {
+  const turnos = hablado.map((x) => ({ quien: 'yo', texto: x.texto, audio: true }));
+  const vistas = deLaCharla({ turnos, correcciones: [] }, hablado.flatMap((x) => x.estructuras || []));
+  for (const e of vistas) apuntar(e.id, 'hablado', e.bien, hoy);
+  return vistas;
+}
+
 /** Notas de cada parte (0-100) y si aprueba. habladas: las tres respuestas, de 0 a 100 cada una. Sin escucha, los pesos de antes. */
 export function calificar({ escrito, lectura, escucha, habladas }) {
   const pesos = escucha ? PESOS : PESOS_SIN_ESCUCHA;
-  const media = (l) => (l.length ? Math.round((100 * l.reduce((a, b) => a + b, 0)) / l.length) : 0);
-  const p = { escrito: media(escrito.map(Number)), lectura: media(lectura.map(Number)), ...(escucha && { escucha: media(escucha.map(Number)) }), hablado: Math.round(habladas.reduce((a, b) => a + b, 0) / Math.max(1, habladas.length)) };
+  const parte = (l) => media(l.map((x) => x * 100));
+  const p = { escrito: parte(escrito), lectura: parte(lectura), ...(escucha && { escucha: parte(escucha) }), hablado: media(habladas) };
   const total = Math.round(Object.keys(pesos).reduce((n, k) => n + p[k] * Math.round(pesos[k] * 100), 0) / 100);
   const flojas = Object.keys(pesos).filter((k) => p[k] < MINIMO_PARTE);
   return { ...p, total, flojas, aprobado: total >= APRUEBA && !flojas.length, motivo: flojas.length ? 'parte' : total >= APRUEBA ? '' : 'total' };
@@ -161,10 +201,7 @@ export function cerrarExamen(hablado, hoy = hoyLocal()) {
   if (!c || c.tipo !== 'examen') return null;
   const nota = calificar({ escrito: c.resp.map((r) => r.bien), lectura: c.lresp.map((r) => r.bien), escucha: c.escucha && c.eresp.map((r) => r.bien), habladas: hablado.map((x) => x.nota) });
   alaFicha(c, hoy);
-  // De lo hablado se acepta lo mismo que en una charla: la frase tiene que ser tuya y verse la estructura en ella.
-  const turnos = hablado.map((x) => ({ quien: 'yo', texto: x.texto, audio: true }));
-  const vistas = deLaCharla({ turnos, correcciones: [] }, hablado.flatMap((x) => x.estructuras || []));
-  for (const e of vistas) apuntar(e.id, 'hablado', e.bien, hoy);
+  const vistas = apuntarHablado(hablado, hoy);
   const delNivel = (id) => leccion(id) && leccion(id).nivel === c.nivel;
   const falladas = [...c.resp.filter((r) => !r.bien).map((r) => r.q.split(':')[0]), ...hablado.filter((x) => x.nota < MINIMO_PARTE).flatMap((x) => x.temas || [])];
   const fallos = [...new Set([...vistas.filter((e) => !e.bien).map((e) => e.id), ...falladas, ...prioridad(hoy).filter((x) => x.estado !== 'dominada' || !x.usada).map((x) => x.id)])].filter(delNivel).slice(0, 3);

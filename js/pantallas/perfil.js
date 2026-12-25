@@ -375,7 +375,7 @@ function temaRespuestas() {
   });
   // El nivel no se elige aquí: sale de la prueba de ubicación y del examen.
   const sinPrueba = !pruebas().ubicacion && !comprobado();
-  const nivel = fila({ id: 'respuestas-nivel', ico: 'progreso', tono: 'verde', titulo: textoNivel(), detalle: sinPrueba ? 'Compruébalo con una prueba de 10 minutos' : 'Sube al aprobar el examen. Mira lo que te falta', alTocar: () => ir(sinPrueba ? '#/ubicacion' : '#/progreso') });
+  const nivel = fila({ id: 'respuestas-nivel', ico: 'progreso', tono: 'verde', titulo: textoNivel(), detalle: sinPrueba ? 'Compruébalo con una prueba de 15 minutos' : 'Sube al aprobar el examen. Mira lo que te falta', alTocar: () => ir(sinPrueba ? '#/ubicacion' : '#/progreso') });
   return ['Tus respuestas', h('p', { class: 'suave sub-intro' }, 'Con esto tu tutora elige de qué hablar y cómo explicarte. Los cambios se guardan solos.'), grupo('Tu nivel', [nivel]), h('div', { class: 'tarjeta', id: 'respuestas' }, campos)];
 }
 

@@ -11,7 +11,7 @@ import { h } from './util.js';
 import * as peldano from './peldano.js';
 import { segmentos, fechaLarga } from './componentes.js';
 import { macizo } from './iconos.js';
-import { nivelActual, textoNivel, comprobado, pruebas, estadoExamen, otraDePalabras, de50, mil } from './nivel.js';
+import { nivelActual, textoNivel, comprobado, pruebas, estadoExamen, otraDePalabras, porConfirmar, de50, mil } from './nivel.js';
 
 export const CHARLAS_MIN = 3;
 const recorte = (x) => Math.max(0, Math.min(100, Math.round(x)));
@@ -115,21 +115,22 @@ function tarjetaExamen() {
   const e = estadoExamen();
   const TEXTO = {
     cerrado: loQueMasFalta(e),
-    abierto: `El examen de ${e.nivel} ${e.cumple || e.ultimo ? 'está abierto' : 'ya estaba abierto y sigue así'}. Son unos 14 minutos.`,
+    abierto: `El examen de ${e.nivel} ${e.cumple || e.ultimo ? 'está abierto' : 'ya estaba abierto y sigue así'}. Son unos 15 minutos.`,
     amedias: `Tienes el examen de ${e.nivel} a medias.`,
     hablado: `Te falta ${e.falta} en el examen de ${e.nivel}. Tienes hasta el ${fechaLarga(e.vence || '')}.`,
     espera: `El examen de ${e.nivel} se abre otra vez el ${fechaLarga(e.desde || '')}.`,
-    aprobado: 'Aprobaste el examen de B2: la meta de la app.',
+    aprobado: 'Según las pruebas de la app, estás en B2. Para confirmarlo, un examen externo.',
   };
   const BOTON = { abierto: `Hacer el examen de ${e.nivel}`, amedias: 'Seguir el examen', hablado: 'Terminar el examen' };
   const sinUbicar = !pruebas().ubicacion && !comprobado();
+  const u = porConfirmar();
   return h(
     'div',
     { class: 'tarjeta tn-examen', id: 'tarjeta-examen', dataset: { estado: e.estado } },
     e.estado !== 'aprobado' && cuentas(e),
     h('p', { class: 'suave', id: 'tn-examen-texto' }, TEXTO[e.estado]),
     BOTON[e.estado] && h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'ir-examen', onclick: () => (location.hash = '#/examen') }, BOTON[e.estado]),
-    sinUbicar && h('button', { type: 'button', class: `btn ${BOTON[e.estado] ? 'btn-secundario' : 'btn-principal'} btn-ancho`, id: 'ir-ubicacion', onclick: () => (location.hash = '#/ubicacion') }, pruebas().aMedias ? 'Seguir la prueba de ubicación' : 'Comprobar mi nivel (10 min)'),
+    sinUbicar && h('button', { type: 'button', class: `btn ${BOTON[e.estado] ? 'btn-secundario' : 'btn-principal'} btn-ancho`, id: 'ir-ubicacion', onclick: () => (location.hash = '#/ubicacion') }, u ? `Confirmar ${u.nivel} (4 min)` : pruebas().aMedias ? 'Seguir la prueba de ubicación' : 'Comprobar mi nivel (15 min)'),
     e.faltan.includes('palabras') && !otraDePalabras() && h('button', { type: 'button', class: 'btn btn-secundario btn-ancho', id: 'ir-palabras', onclick: () => (location.hash = '#/palabras/prueba') }, 'Medir mis palabras (3 min)'),
     h('button', { type: 'button', class: 'btn btn-texto btn-ancho', id: 'ir-calculo', onclick: () => (location.hash = '#/calculo') }, 'Cómo se calcula')
   );
@@ -141,7 +142,7 @@ export function tarjetaTuNivel(d = db()) {
   const p = peldano.PELDANOS[t.peldano];
   const escalera = h('div', { class: 'peldanos-escalera', 'aria-hidden': 'true' }, [1, 2, 3, 4, 5].map((n) => h('span', { class: n <= t.peldano ? 'hecho' : '' })));
   const pel = h('div', { class: 'tn-peldano' }, escalera, h('p', { id: 'tn-peldano' }, h('strong', {}, `Peldaño ${t.peldano} de ${peldano.TOTAL}: ${p.nombre}. `), h('span', { class: 'suave' }, p.detalle)));
-  const cabeza = h('div', { class: 'tn-cabeza' }, h('h2', {}, 'Tu nivel'), h('span', { class: 'tn-nivel', id: 'tn-nivel' }, nivelActual()), h('p', { class: 'suave', id: 'tn-comprobado', dataset: { comprobado: (comprobado() || {}).nivel || '' } }, comprobado() ? textoNivel() : 'Sin comprobar'));
+  const cabeza = h('div', { class: 'tn-cabeza' }, h('h2', {}, 'Tu nivel'), h('span', { class: 'tn-nivel', id: 'tn-nivel' }, nivelActual()), h('p', { class: 'suave', id: 'tn-comprobado', dataset: { comprobado: (comprobado() || {}).nivel || '' } }, comprobado() || porConfirmar() ? textoNivel() : 'Sin comprobar'));
   if (t.pocos) {
     return h('div', { class: 'tu-nivel', id: 'tu-nivel' }, cabeza, tarjetaExamen(), h('div', { class: 'tarjeta' }, h('p', { class: 'suave', id: 'tn-pocos' }, `Después de ${CHARLAS_MIN} charlas verás aquí tus medidas (llevas ${t.charlas}).`), pel));
   }

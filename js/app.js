@@ -36,7 +36,7 @@ export const alAbrir = (cargar, pinta) => (param) => {
   );
   return caja;
 };
-let salirDelExamen = () => {};
+let salirDelOral = () => {}; // el micrófono y la voz de la ubicación y del examen
 let salirDeEscucha = () => {};
 let salirDelReto = () => {};
 let salirDeLeccion = () => {};
@@ -51,8 +51,8 @@ const RUTAS = {
   hablar: { pinta: (cat) => hablar(cat), pestana: 'hablar', listo: true },
   charla: { pinta: (id) => charla(id), listo: true },
   resumen: { pinta: resumen, listo: true },
-  ubicacion: { pinta: alAbrir(() => import('./pantallas/ubicacion.js'), (m) => m.ubicacion()), listo: true }, // fase 7B
-  examen: { pinta: alAbrir(() => import('./pantallas/examen.js'), (m) => ((salirDelExamen = m.salirDelExamen), m.examen())), listo: true },
+  ubicacion: { pinta: alAbrir(() => import('./pantallas/ubicacion.js'), (m) => ((salirDelOral = m.salirDelOral), m.ubicacion())), listo: true }, // fase 7B
+  examen: { pinta: alAbrir(() => import('./pantallas/examen.js'), (m) => ((salirDelOral = m.salirDelOral), m.examen())), listo: true },
   prueba: { pinta: alAbrir(() => import('./pantallas/prueba-palabras.js').then((m) => m.estilos.then(() => m)), (m) => m.pruebaPalabras()), listo: true }, // fase 9B: #/palabras/prueba
   calculo: { pinta: alAbrir(() => import('./pantallas/calculo.js').then((m) => m.estilos.then(() => m)), (m) => m.calculo()), pestana: 'progreso', listo: true }, // fase 9B: «Cómo se calcula»
   semana: { pinta: alAbrir(() => import('./pantallas/semana.js'), (m) => m.semana()), pestana: 'progreso', listo: true }, // fase 7B: los lunes
@@ -92,7 +92,7 @@ function pintar() {
   if (nombre !== 'repaso') salirDelRepaso();
   if (nombre !== 'leccion') salirDeLeccion();
   if (nombre !== 'silencio') salirDelSilencio();
-  if (nombre !== 'examen') salirDelExamen();
+  if (nombre !== 'examen' && nombre !== 'ubicacion') salirDelOral();
   if (nombre !== 'escucha') salirDeEscucha();
   if (nombre !== 'silencio' && nombre !== 'charla') voz.enmudecer(false); // fuera de la práctica callada, la voz vuelve
   document.querySelector('.hoja-fondo')?.remove(); // una hoja abierta no sobrevive al cambio de pantalla

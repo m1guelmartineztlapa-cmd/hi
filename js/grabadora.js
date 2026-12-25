@@ -84,7 +84,7 @@ export const soportado = () => !!(navigator.mediaDevices && navigator.mediaDevic
  */
 export async function empezar({ onNivel, onSilencio, onTope, sinCorte = false, tope: topeS = MAX_SEGUNDOS } = {}) {
   if (ctx || flujo) soltar(); // nunca dos a la vez
-  maxSegundos = Math.min(75, Math.max(5, topeS));
+  maxSegundos = Math.min(95, Math.max(5, topeS)); // fase 9B: en B2 se habla hasta 90 s
   sesionGrabar();
   const mio = ++turno;
   const AC = window.AudioContext || window.webkitAudioContext;
