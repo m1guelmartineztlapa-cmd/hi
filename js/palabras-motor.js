@@ -184,6 +184,9 @@ const CLASE = { noun: 'n', verb: 'v', adjective: 'adj', adverb: 'adv' };
 /** Clase de una palabra de tus charlas: la de su ficha o, si no tiene, la que parece por su español. */
 const claseDe = (v) => v.clase && (CLASE[v.clase] || v.clase) || (/^[a-záéíóúñ]+[aei]r(se)?\b/i.test(v.es || '') ? 'v' : 'n');
 
+// Como opción equivocada harían una frase ofensiva o penosa («My uncle is crazy. He and his husband…»). Tienen su ficha, pero no salen en las de otras.
+const DELICADAS = new Set('sex sexual gay racial black white brown male female pregnant pregnancy lover abortion abuse slave terrorist breast bone naked murder kill victim cancer bloody violent evil criminal crazy silly stupid dumb idiot pathetic romantic'.split(' '));
+
 /** Un número que siempre sale igual para el mismo texto (FNV-1a). */
 const sitio = (t) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };
 
@@ -200,7 +203,7 @@ export function malas(v) {
   const iguales = nueva ? mismo : mismoSentido;
   const juntas = nueva ? parecidas2 : parecidas;
   const cerca = juntas.get(p ? norm(p.en) : raiz(v.en)) || new Set();
-  const sirve = (x) => x.clase === clase && !(nueva && /^sex/.test(x.en)) && norm(x.en) !== norm(v.en) && !cerca.has(norm(x.en)) && !iguales(x.es, v.es) && !(x.leccion && !/^(prep|conj|pron|det|num)$/.test(clase));
+  const sirve = (x) => x.clase === clase && !(nueva && DELICADAS.has(x.en)) && norm(x.en) !== norm(v.en) && !cerca.has(norm(x.en)) && !iguales(x.es, v.es) && !(x.leccion && !/^(prep|conj|pron|det|num)$/.test(clase));
   // En las nuevas, cada pareja tiene su sitio fijo: descartar una opción no cambia las de las demás fichas.
   const todas = nueva ? de.filter(sirve).map((x) => [sitio(`${v.en}|${x.en}`), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]) : barajar(de.filter(sirve), `malas ${v.en}`);
   const tema = p ? p.tema : v.tema;

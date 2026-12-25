@@ -495,7 +495,42 @@ pay for,take care of,pay back,ask for,pick up,take back
 believe in,count on,look for,think about
 on the phone,on time,at home
 in the middle of,at the end of,in front of,on top of,because of
-let go,give up`;
+let go,give up
+resolution,intention,promise
+accompany,attract
+cope,love
+climate,tail
+integrate,include
+equivalent,equal
+owe,sell
+grand,lovely
+perceive,regard
+beside,inside,beneath,behind
+pour,eat
+broadcast,show
+nerve,chest
+entertain,hunt
+cheek,leg
+come back,get in
+proud of,in love with
+drop off,get on
+adopt,wed,neglect
+settle,locate
+strange,funny
+shock,satisfaction
+usual,daily
+dear,huge
+nevertheless,anyway
+row,bottom
+personality,gender
+instruction,command
+strange,different
+integrate,involve
+passion,interest
+sake,hell
+gorgeous,great,old
+doll,athlete
+snack,beer`;
 
 /** palabra | español | clase | tema | definición | ejemplo */
 export const DIARIO = `
@@ -532,9 +567,9 @@ congratulations|felicidades|adv|comunicacion|What you say when something good ha
 nut|nuez|n|comida|A small, hard thing that grows on trees and that people eat.|I can't eat a single nut because of my allergy.
 pants|pantalones, pantalón|n|objeto|They cover both of your legs.|These pants are too long for me.
 ridiculous|ridículo, absurdo|adj|cualidad|So far from serious that people could laugh at it.|You look ridiculous in that hat!
-dumb|tonto|adj|persona|Not good at thinking or learning.|That was a dumb question. I'm sorry.
+dumb|tonto|adj|persona|Not good at thinking, or showing that someone did not think.|That was a dumb question. I'm sorry.
 nail|clavo|n|trabajo|You hit it into a wall to hang a picture.|He put a nail in the wall to hang the photo.
-asleep|dormido|adj|cuerpo|In bed with your eyes closed, not hearing anything.|Be quiet. The kids are asleep.
+asleep|dormido|adj|cuerpo|Sleeping, with your eyes closed.|Be quiet. The kids are asleep.
 cure|curar|v|salud|To make a disease go away completely.|This medicine will cure your cough.
 bug|bicho, insecto|n|naturaleza|A very small animal, often with six legs.|There's a bug in my soup!
 brave|valiente|adj|persona|Not showing fear when there is a risk.|The brave little girl saved her brother.
@@ -579,23 +614,23 @@ pie|pay, tarta|n|comida|Round food, often with hot apple inside, cut in pieces.|
 hop|saltar en un pie, dar saltitos|v|movimiento|To move up and down on one foot.|How long can you hop on one foot?
 highway|carretera, autopista|n|viaje|A big road where cars travel fast between cities.|There was an accident on the highway.
 courage|valor, valentía|n|sentimiento|What you need to do something when you feel fear.|It took a lot of courage to tell the truth.
-buzz|zumbar|v|naturaleza|To make a low sound, like a phone that is not ringing.|I felt my phone buzz in my pocket.
+buzz|zumbar|v|naturaleza|To make a long, low sound, like a phone on a table.|I felt my phone buzz in my pocket.
 sandwich|sándwich|n|comida|Two pieces of bread with some other food between them.|I had a cheese sandwich for lunch.
 butter|mantequilla|n|comida|It comes from milk, and people cook with it like oil.|I like bread with butter and jam.
 midnight|medianoche|n|tiempo|Twelve at night, when a new day starts.|The party ended at midnight.
 tattoo|tatuaje|n|cuerpo|A drawing on someone's body that never goes away.|He has a tattoo of a lion on his arm.
-jet|avión, jet|n|viaje|It flies very fast and carries people through the air.|The president travels in a private jet.
+jet|avión, jet|n|viaje|A kind of plane that flies very, very fast and very high.|The president travels in a private jet.
 swimming|natación|n|ocio|The sport of moving through water.|Swimming is good exercise for your whole body.
 sweat|sudar|v|cuerpo|To lose water from your body because you are hot.|I always sweat a lot when I run.
 costume|disfraz|n|objeto|Clothes you wear to look like someone else at a party.|She wore a cat costume for Halloween.
-precious|precioso, valioso|adj|dinero|Worth a lot, or loved very much.|Water is precious in the desert.
+precious|valioso, preciado|adj|dinero|Worth a lot, or loved very much.|Water is precious in the desert.
 gym|gimnasio|n|ocio|A building where people pay to exercise.|I go to the gym three times a week.
 download|descargar, bajar|v|tecnologia|To take music or a program from a page and keep it.|You can download the app for free.
 app|aplicación|n|tecnologia|A small program on your phone.|This app helps you learn English.
 gorgeous|hermoso, guapísimo|adj|cualidad|Very, very beautiful.|You look gorgeous in that dress!
 whistle|silbar, chiflar|v|comunicacion|To make a high sound by sending air through your lips.|My dog comes when I whistle.
 dive|echarse un clavado, bucear|v|ocio|To enter the water with your head and arms first.|You can't dive here. The water isn't deep.
-doll|muñeca|n|ocio|A small person that children play with.|The little girl sleeps with her doll.
+doll|muñeca|n|ocio|Something that looks like a small person, for children to play with.|The little girl sleeps with her doll.
 bean|frijol|n|comida|Small, black or red food often eaten with rice in Mexico.|There was only one bean left on his plate.
 rope|cuerda, soga|n|objeto|A long, strong thing that you use to pull something heavy.|They tied the boat to the dock with a rope.
 afterwards|después|adv|tiempo|Later; when something has finished.|We had dinner and went dancing afterwards.
@@ -603,7 +638,7 @@ pan|sartén|n|comida|You cook eggs or fish in it, with a little oil.|Heat some o
 garage|cochera, garaje|n|casa|The part of a house where you keep the car.|Please put the car in the garage.
 basketball|basquetbol, baloncesto|n|ocio|A sport where you throw a ball up through a ring.|He's very tall, so he's good at basketball.
 clever|listo, ingenioso|adj|persona|Quick to understand and good at finding answers.|What a clever idea! I never thought of that.
-disgusting|asqueroso|adj|cualidad|So bad that you do not want to look at it.|There's a disgusting smell in the fridge.
+disgusting|asqueroso|adj|cualidad|So bad that it makes you feel like leaving the room.|There's a disgusting smell in the fridge.
 outfit|conjunto, atuendo|n|objeto|All the clothes that you wear together.|I bought a new outfit for the party.
 lung|pulmón|n|cuerpo|One of the two parts of the body that fill with air.|Smoking can damage your lung tissue.
 drum|tambor|n|arte|You make music by hitting it with your hands or two sticks.|Someone was playing a drum in the street.
@@ -613,7 +648,7 @@ rude|grosero, maleducado|adj|persona|Not showing respect to other people.|It's r
 hammer|martillo|n|trabajo|You hit things with it when you build a table.|Be careful with that hammer! You'll hit your thumb.
 upstairs|arriba, en el piso de arriba|adv|casa|On a higher floor of the house.|The bedrooms are upstairs.
 slap|dar una bofetada|v|accion|To hit someone in the face with an open hand.|In the movie, she tries to slap him.
-melt|derretirse|v|comida|When something hard becomes water because of heat.|Eat your ice cream before it starts to melt!
+melt|derretirse|v|comida|To go from hard to almost water because of heat.|Eat your ice cream before it starts to melt!
 sauce|salsa|n|comida|Something you put on food so that it is less dry.|This sauce is too spicy for me.
 bake|hornear|v|comida|To cook something, like bread, with dry heat inside a machine.|Let's bake some cookies this afternoon.
 rub|frotar, tallar|v|cuerpo|To press your hand on something and move it back and forward.|Don't rub your eyes with dirty hands.
@@ -628,7 +663,7 @@ rumor|rumor, chisme|n|comunicacion|Something people say that may not be true.|I 
 bored|aburrido (que siente aburrimiento)|adj|sentimiento|Not interested because you have nothing fun to do.|The kids are bored because it's raining.
 thunder|trueno|n|naturaleza|A big sound that comes after a strong light in a storm.|My dog hides under the bed when he hears thunder.
 painful|doloroso|adj|salud|Causing pain.|The doctor said it wouldn't be painful.
-cabinet|gabinete, armario|n|casa|A piece with doors where you keep glasses or food.|The glasses are in the cabinet above the sink.
+cabinet|gabinete, alacena|n|casa|A box with doors on a wall, for glasses or food.|The glasses are in the cabinet above the sink.
 glove|guante|n|objeto|It covers your hand when it is cold.|I lost a glove, and now my hand is freezing.
 beef|carne de res|n|comida|The red meat that we get from a large farm animal.|Do you want beef or chicken in your tacos?
 rabbit|conejo|n|naturaleza|A small animal with long ears that runs very, very fast.|The rabbit ran away when it saw the dog.
@@ -667,7 +702,7 @@ elevator|elevador, ascensor|n|ciudad|It carries people up and down inside a tall
 recipe|receta (de cocina)|n|comida|A list of steps that tells you how to cook something.|This is my grandmother's recipe for chicken soup.
 shy|tímido|adj|persona|Nervous when you have to talk to people you do not know.|She's too shy to speak in front of the class.
 heel|talón, tacón|n|cuerpo|The back part of your foot.|I have a small cut on my left heel.
-jazz|jazz|n|arte|A type of music that black Americans started a century ago.|They play live jazz at this bar on Fridays.
+jazz|jazz|n|arte|A type of music that began in New Orleans around 1900.|They play live jazz at this bar on Fridays.
 beep|pitar, sonar|v|tecnologia|To make a short, high sound, like a machine.|The microwave will beep when your food is ready.
 intelligent|inteligente|adj|persona|Good at learning and understanding.|Dogs are very intelligent animals.
 sock|calcetín|n|objeto|You wear it on your foot to keep it warm.|I found one sock, but where's the other?
@@ -686,7 +721,7 @@ burger|hamburguesa|n|comida|Round, hot fast food with bread on top and below.|He
 crawl|gatear|v|movimiento|To move on your hands and legs, like a baby.|The baby is learning to crawl.
 candle|vela|n|casa|You light it when there is no power, or at a party.|She lit a candle because the lights went out.
 trunk|cajuela, maletero|n|viaje|The space at the back of a car for your bags.|Put your suitcase in the trunk.
-trailer|remolque, tráiler|n|viaje|It has no engine, so a car has to pull it.|They carried the horses in a trailer.
+trailer|remolque|n|viaje|It has no engine, so a car has to pull it.|They carried the horses in a trailer.
 pathetic|patético|adj|cualidad|So bad or weak that you feel sorry or want to laugh.|What a pathetic excuse! Nobody will believe that.
 turtle|tortuga|n|naturaleza|A slow animal that carries a hard house on its back.|We saw a big turtle on the beach.
 homework|tarea|n|estudio|Work from school that you do at home.|I can't go out. I have a lot of homework.
@@ -819,7 +854,7 @@ go on|seguir, continuar|vp|accion|To continue.|Please go on with your story. I'm
 let's go|vámonos, vamos|expr|movimiento|What you say when you want everybody to leave with you.|Come on, let's go! The movie starts at eight.
 right now|ahora mismo|expr|tiempo|At this moment.|I can't talk right now. I'm driving.
 look like|parecer, parecerse a|vp|cuerpo|To have the same face or appear the same as someone.|You look like your mother.
-the same|lo mismo, igual|expr|cualidad|Not different.|My sister and I like the same music.
+the same|lo mismo, el mismo, la misma|expr|cualidad|Not different.|My sister and I like the same music.
 look for|buscar|vp|accion|To try to find something.|Can you help me look for my glasses?
 what happened|qué pasó|expr|comunicacion|A question to learn about something that is already over.|You're all wet! What happened?
 a lot of|mucho, muchos|expr|cantidad|A large number or amount of something.|There were a lot of people at the concert.
@@ -871,7 +906,7 @@ about to|a punto de|expr|tiempo|Going to do something in a very short time.|Hurr
 come from|venir de, ser de|vp|lugar|To have been born in a certain place.|I come from a small town in the north of Mexico.
 what's wrong|qué tienes, qué pasa|expr|comunicacion|What you ask when someone looks worried.|You look sad. What's wrong?
 come out|salir|vp|movimiento|To leave a place where you were inside.|The kids come out of school at three.
-how are you|cómo estás|expr|comunicacion|What you ask when you meet someone.|Hi, Laura! How are you today?
+how are you|cómo estás|expr|comunicacion|What you ask to know if a person feels well.|Hi, Laura! How are you today?
 no way|¡de ninguna manera!, ¡no puede ser!|expr|comunicacion|A strong answer that means you will never do it.|"Will you jump?" "No way! It's too high."
 go out|salir (a divertirse)|vp|ocio|To leave your house to have fun.|Do you want to go out for dinner tonight?
 all over|por todo, por todas partes|expr|lugar|In every part of a place.|There were toys all over the floor.
@@ -887,7 +922,7 @@ sit down|sentarse|vp|movimiento|To put yourself in a chair.|Please come in and s
 as well|también|expr|conectores|Also, too.|She speaks English, and French as well.
 give up|rendirse, darse por vencido|vp|sentimiento|To stop trying.|English is hard, but don't give up!
 in front of|enfrente de, delante de|expr|lugar|On the side where your eyes look, not behind you.|There's a tall man in front of me, and I can't see.
-not even|ni siquiera|expr|grado|Used to show that something surprising is true.|He left and did not even say goodbye.
+not even|ni siquiera|expr|grado|Used to show surprise that something small did not happen.|He left and did not even say goodbye.
 go ahead|adelante, hágalo|vp|comunicacion|Said to tell someone that they can do it.|"Can I ask you something?" "Sure, go ahead."
 a long time|mucho tiempo|expr|tiempo|Many hours, days or years.|I haven't seen him in a long time.
 deal with|lidiar con, ocuparse de|vp|accion|To do what is necessary to end a problem.|I have to deal with an angry customer.
@@ -903,7 +938,7 @@ as long as|siempre y cuando|expr|conectores|Only if.|You can go out as long as y
 go down|bajar|vp|cantidad|To become less or lower.|I hope the price of gas will go down soon.
 a little bit|un poquito|expr|cantidad|A small amount; not much.|I speak a little bit of French.
 as soon as|en cuanto, tan pronto como|expr|tiempo|Immediately after something happens.|Call me as soon as you arrive.
-get into|entrar en, meterse en|vp|movimiento|To enter a place, or a difficult situation.|Did you get into the college you wanted?
+get into|entrar en, meterse en|vp|movimiento|To enter a place, or a difficult situation.|How did the thief get into the house?
 be careful|ten cuidado|expr|comunicacion|Said to tell someone that there could be a risk.|Be careful! The floor is wet.
 check out|dejar el hotel, echar un vistazo a|vp|viaje|To pay and leave a hotel.|We have to check out before noon.
 all the time|todo el tiempo|expr|tiempo|Always, or very often.|My brother plays video games all the time.
@@ -1004,7 +1039,7 @@ hang out|pasar el rato|vp|ocio|To spend time with friends, doing nothing special
 get ready|prepararse, alistarse|expr|accion|To prepare yourself to go out.|Get ready! The taxi is coming in ten minutes.
 as far as|hasta donde, hasta|expr|conectores|To the point that; used to say how much you know.|As far as I know, the store is still open.
 look after|cuidar a|vp|familia|To make sure that a child or an animal is safe.|Can you look after my cat this weekend?
-not at all|para nada, en absoluto|expr|grado|A strong way to say no.|"Are you cold?" "Not at all. I feel great."
+not at all|para nada, en absoluto|expr|grado|Not even a little; a strong way to say no.|"Are you cold?" "Not at all. I feel great."
 catch up|ponerse al día, alcanzar|vp|estudio|To reach the level of others when you are behind.|I missed a week of school, so I need to catch up.
 on the way|en camino, de camino|expr|movimiento|Moving toward a place, but not there yet.|Don't worry. The ambulance is on the way.
 no matter what|pase lo que pase|expr|pensar|In any situation, even a bad one.|I'll always love you, no matter what.

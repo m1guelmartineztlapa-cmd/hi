@@ -1391,7 +1391,7 @@ shelter|refugio|n|casa|A safe place where you can stay in bad weather.|They foun
 mere|simple, mero|adj|grado|Only; nothing more than.|She was a mere child when she left her country.
 carbon|carbono|n|ciencia|Something found in all living things and in the air cars produce.|All plants and animals contain carbon.
 regulate|regular|v|ley|To control something with rules.|The government wants to regulate the price of medicine.
-cheese|queso|n|comida|A white food made from milk, often sold in pieces.|I'd like a sandwich with ham and cheese.
+cheese|queso|n|comida|A food made from milk, often cut and sold in pieces.|I'd like a sandwich with ham and cheese.
 trigger|desencadenar, provocar|v|accion|To make something happen suddenly.|Some foods can trigger a headache.
 pipe|tubo, tubería|n|casa|A long, round thing that carries water or gas.|There's no water because a pipe is broken.
 destruction|destrucción|n|cambio|When something is damaged so much that it no longer exists.|The storm caused a lot of destruction.
