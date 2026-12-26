@@ -1,6 +1,8 @@
 // Fase 9C: 300 palabras de la vida diaria que la NGSL no trae y 300 expresiones de uso diario (verbos con partícula y frases hechas).
-// Las eligió y las escribió Claude para hi, sin medir su frecuencia: la app no dice que sean «las más usadas».
-// Salen una al día, aparte de las nuevas de siempre. Se carga con palabras-motor.js. Se construye con plan/fuentes/usadas/construir-usadas.mjs.
+// Elegidas y ordenadas por frecuencia medida, de la más a la menos usada en cada grupo; las fichas se escribieron para hi. Fuentes: subtítulos de
+// OpenSubtitles 2018 (https://github.com/hermitdave/FrequencyWords, contenido CC BY-SA 4.0; y https://opus.nlpl.eu, v2018, para contar las expresiones) y
+// wordfreq (https://github.com/rspeer/wordfreq, datos CC BY-SA 4.0). Este archivo se comparte con la misma licencia (CC BY-SA 4.0).
+// Salen aparte de las nuevas de siempre: ver extrasAlDia() en repaso.js. Se carga con palabras-motor.js. Se construye con plan/fuentes/usadas/construir-usadas.mjs.
 
 /** Fase 9C: se parecen tanto que una podría valer por otra. Se suman a las de palabras-ngsl.js y solo se usan con las fichas nuevas. */
 export const PARECIDAS_2 = `
@@ -848,14 +850,14 @@ get out|salir, bajarse|vp|movimiento|To leave a room, a building or a car.|There
 you know|ya sabes, este...|expr|comunicacion|People say it while they think of the next word.|It was, you know, a really strange night.
 talk about|hablar de|vp|comunicacion|To say things on a certain subject.|Let's talk about your plans for the summer.
 I mean|o sea, quiero decir|expr|comunicacion|Used to explain or correct what you just said.|Let's meet on Tuesday. I mean, Wednesday.
-be right|tener razón|expr|pensar|To have the correct opinion or answer.|You may be right, but I'm not sure.
-talk to|hablar con|vp|comunicacion|To have a conversation with someone.|I need to talk to my boss about my vacation.
 of course|claro, por supuesto|expr|comunicacion|Yes, sure; there is no doubt.|"Can I use your phone?" "Of course! Here it is."
-go on|seguir, continuar|vp|accion|To continue.|Please go on with your story. I'm listening.
+talk to|hablar con|vp|comunicacion|To have a conversation with someone.|I need to talk to my boss about my vacation.
 let's go|vámonos, vamos|expr|movimiento|What you say when you want everybody to leave with you.|Come on, let's go! The movie starts at eight.
+go on|seguir, continuar|vp|accion|To continue.|Please go on with your story. I'm listening.
 right now|ahora mismo|expr|tiempo|At this moment.|I can't talk right now. I'm driving.
-look like|parecer, parecerse a|vp|cuerpo|To have the same face or appear the same as someone.|You look like your mother.
 the same|lo mismo, el mismo, la misma|expr|cualidad|Not different.|My sister and I like the same music.
+look like|parecer, parecerse a|vp|cuerpo|To have the same face or appear the same as someone.|You look like your mother.
+be right|tener razón|expr|pensar|To have the correct opinion or answer.|You may be right, but I'm not sure.
 look for|buscar|vp|accion|To try to find something.|Can you help me look for my glasses?
 what happened|qué pasó|expr|comunicacion|A question to learn about something that is already over.|You're all wet! What happened?
 a lot of|mucho, muchos|expr|cantidad|A large number or amount of something.|There were a lot of people at the concert.
