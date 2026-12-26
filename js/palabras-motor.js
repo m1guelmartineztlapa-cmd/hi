@@ -109,11 +109,11 @@ const DUDOSAS = new Set(['wound', 'being', 'his']);
 // Una expresión cuenta con el verbo en cualquiera de sus formas («got up») y con cualquier dueño («do my best»).
 const VERBO = /^(be|catch|change|do|feel|get|go|have|keep|make|pay|save|spend|take|waste)$/;
 const SER = "(?:be|am|is|are|was|were|been|being|\\w+'(?:m|re|s))";
-// Estas también son otra cosa: «what kind of music», «do you know», «I see a dog».
+// Estas también son otra cosa: «what kind of music», «do you know», «I see a dog», «that's right».
 const OJO = {
   'kind of': '(?<!\\b(?:what|which|a|an|this|that|the|some|any|every|each|same|different|another|new|favorite) )kind of', 'sort of': '(?<!\\b(?:what|which|a|an|this|that|the|some|any|every|each|same|different|another|new|favorite) )sort of',
   'you know': '(?<![^,] )you know(?=,|$)|, you know', 'i see': '\\bi see(?=[,.!?]|$)', 'i mean': '(?<!what )i mean', 'as well': 'as well(?! as)', 'for good': 'for good(?=[,.!?]|$)', 'at all': 'at all(?! (?:the|times))',
-  'be right': `${SER} right(?! (?:back|there|here|now|away|next|on|in|at|after|before))`, 'would rather': "(?:would|\\w+'d) rather", 'had better': "(?:had|\\w+'d) better", 'go on': '(?:go|goes|went|gone|going) on(?! (?:a|an|the|my|vacation|holiday|foot))',
+  'be right': `(?!that's )${SER} right(?! (?:back|there|here|now|away|next|on|in|at|after|before))`, 'would rather': "(?:would|\\w+'d) rather", 'had better': "(?:had|\\w+'d) better", 'go on': '(?:go|goes|went|gone|going) on(?! (?:a|an|the|my|vacation|holiday|foot))',
 };
 let patrones = null;
 const irreg = {};
