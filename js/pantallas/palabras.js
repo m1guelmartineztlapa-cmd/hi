@@ -2,8 +2,8 @@
 // (nueva, en repaso, dominada), un botón para oírla y «Repasar todas» (repaso hablado, 0 peticiones a Gemini).
 import { h } from '../util.js';
 import { db } from '../store.js';
-import { estadoPalabra, topeVocab, nuevasAlDia } from '../repaso.js';
-import { soloPalabras, mil } from '../nivel.js';
+import { estadoPalabra, topeVocab, nuevasAlDia, extrasAlDia } from '../repaso.js';
+import { mil } from '../nivel.js';
 import { cargada, cargarLista, avance, ver, yaDichas, EN_LECCIONES } from '../lista-palabras.js';
 import * as voz from '../voz.js';
 import { icono } from '../iconos.js';
@@ -41,6 +41,7 @@ export function palabras() {
 function pantalla() {
   const lista = [...(db().vocabulario || [])].reverse(); // las más nuevas arriba
   const n = resumenPalabras();
+  const [tope, suyas] = extrasAlDia();
   const { n: llevo, de, sigue, extras } = avance(db().vocabulario || []);
   const cuerpo = h('div', { id: 'lista-palabras-caja' });
   const pintar = () => {
@@ -94,7 +95,7 @@ function pantalla() {
       extras && h('p', { id: 'llevo-extras' }, extras),
       h('small', { class: 'suave' }, `${sigue}Otras ${EN_LECCIONES} (como «the» o «with») te las enseñan las lecciones.${dichas ? ` Y ${dichas} ya ${dichas === 1 ? 'la dices' : 'las dices'} en tus charlas: no ${dichas === 1 ? 'te sale' : 'te salen'} como ${dichas === 1 ? 'nueva' : 'nuevas'}.` : ''}`)
     ),
-    h('p', { class: 'suave pequeno' }, `Con tu meta, cada día salen hasta ${topeVocab()} (${nuevasAlDia() === 1 ? '1 nueva' : `${nuevasAlDia()} nuevas`} como mucho)${soloPalabras() ? '' : ' y, aparte, una palabra de la vida diaria y una expresión, con sus repasos'}. Se hacen en voz alta o en silencio y vuelven a 1, 3, 7 y 14 días; al acertar en la de 14 días, queda dominada.`),
+    h('p', { class: 'suave pequeno' }, `Con tu meta, cada día salen hasta ${topeVocab()} (${nuevasAlDia() === 1 ? '1 nueva' : `${nuevasAlDia()} nuevas`} como mucho) y, aparte, hasta ${tope} de vida diaria y expresiones${suyas ? ` (${suyas} ${suyas === 1 ? 'nueva' : 'nuevas'})` : ''}. Se hacen en voz alta o en silencio y vuelven a 1, 3, 7 y 14 días; al acertar en la de 14 días, queda dominada.`),
     h('button', { type: 'button', class: 'btn btn-principal btn-ancho', id: 'repasar-todas', disabled: porRepasar === 0, onclick: () => (voz.desbloquear(false), ir('#/repaso/palabras')) }, icono('mic'), `Repasar todas (${porRepasar})`),
     cuerpo
   );

@@ -194,7 +194,7 @@ export function pasoFrases() {
   mic.addEventListener('click', () =>
     escuchar(mic, 'Otra vez', ({ texto, audio }) => {
       if (!texto) {
-        resultado.replaceChildren(h('p', { class: 'suave' }, 'No te entendí. Habla un poco más fuerte y prueba otra vez.'), audio ? botonEscucharme(audio) : null);
+        resultado.replaceChildren(h('p', { class: 'suave' }, 'No te entendí. Habla un poco más fuerte y prueba otra vez.'), audio ? botonEscucharme(audio) : ''); // replaceChildren() escribe «null»
         return;
       }
       const colores = alinear(f.en, texto);
@@ -203,7 +203,7 @@ export function pasoFrases() {
       intentos++;
       if (intentos === 1) apuntar(l.id, 'hablado', bien); // solo cuenta el primer intento
       diag.registrar(`lección ${l.id}: frase «${f.en}» ${bien ? 'bien' : 'aún no'} (intento ${intentos}), 0 peticiones a Gemini`);
-      resultado.replaceChildren(h('p', { class: 'porcentaje-dila', id: 'veredicto-frase' }, bien ? '¡Bien dicho!' : intentos >= 2 ? 'Seguimos. Escúchala una vez más.' : 'Casi. Escucha y prueba otra vez.'), fraseColoreada(colores), audio ? botonEscucharme(audio) : null);
+      resultado.replaceChildren(h('p', { class: 'porcentaje-dila', id: 'veredicto-frase' }, bien ? '¡Bien dicho!' : intentos >= 2 ? 'Seguimos. Escúchala una vez más.' : 'Casi. Escucha y prueba otra vez.'), fraseColoreada(colores), audio ? botonEscucharme(audio) : '');
       if (bien) {
         acertada = mic.disabled = true;
         return setTimeout(() => siguienteFrase(true), 1200);

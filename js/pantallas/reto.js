@@ -235,9 +235,9 @@ async function pedirMejora() {
     h('button', { type: 'button', class: 'btn-mini', id: 'oir-version', onclick: () => voz.hablar(m.version_mejorada) }, 'Escúchala'),
     m.correcciones.length
       ? h('ul', { class: 'lista-simple correcciones-reto' }, m.correcciones.map((c) => h('li', { class: 'error-resumen' }, h('div', { class: 'tachado' }, c.dijiste), h('div', { class: 'bien' }, c.mejor), h('small', { class: 'suave' }, c.por_que))))
-      : null,
-    m.vocabulario.length ? h('p', { class: 'suave pequeno' }, `Nuevo: ${m.vocabulario.map((v) => `${v.en} (${v.es})`).join(' · ')}`) : null,
-    m.comentario && h('p', { class: 'animo' }, m.comentario),
+      : '', // replaceChildren() escribe «null»; h() no
+    m.vocabulario.length ? h('p', { class: 'suave pequeno' }, `Nuevo: ${m.vocabulario.map((v) => `${v.en} (${v.es})`).join(' · ')}`) : '',
+    m.comentario ? h('p', { class: 'animo' }, m.comentario) : '',
     ui.botonDila,
     ui.resultadoDila,
     h('div', { class: 'fila-reto' }, h('button', { type: 'button', class: 'btn', id: 'otro-reto', onclick: otroReto }, 'Otro reto'), h('button', { type: 'button', class: 'btn', onclick: () => ir('#/inicio') }, 'Terminar'))

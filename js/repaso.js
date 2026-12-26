@@ -90,18 +90,21 @@ function sinConocer(tengo) {
 const queVuelven = (l, hoy) => l.filter((v) => !v.dominado && v.ultimoRepaso && v.ultimoRepaso !== hoy && toca(v, hoy)).sort((a, b) => String(a.proxima).localeCompare(String(b.proxima)));
 
 /**
- * Fase 9C: las extras tienen su propio hueco, hasta 12 tarjetas al día, para no frenar la lista. Nuevas, dos: una de vida diaria y una expresión.
- * Primero la que viste sin contestar. Si para el examen solo faltan palabras, no salen nuevas: solo vuelven las que ya llevas.
+ * Fase 9C: las extras tienen su propio hueco al día, para no frenar la lista: [tarjetas, nuevas]. Con meta de 20 minutos o más, 12 y dos nuevas, una de vida
+ * diaria y una expresión; con menos, la mitad del tope y una, alternando. Si para el examen solo faltan palabras, no salen nuevas: solo vuelven.
  */
+export const extrasAlDia = () => [topeVocab() < 20 ? Math.ceil(topeVocab() / 2) : 12, soloPalabras() ? 0 : topeVocab() < 20 ? 1 : 2];
 function extrasDeHoy(todas, tengo, hoy) {
+  const [tope, cuantas] = extrasAlDia();
   const llevo = todas.filter((v) => v.extra);
-  const queda = Math.max(0, Math.min(12, topeVocab()) - llevo.filter((v) => v.ultimoRepaso === hoy).length);
+  const queda = Math.max(0, tope - llevo.filter((v) => v.ultimoRepaso === hoy).length);
   const vuelven = queVuelven(llevo, hoy).slice(0, queda);
   const deHoy = llevo.filter((v) => v.primerRepaso === hoy);
-  const caben = soloPalabras() ? 0 : Math.min(2 - deHoy.length, queda - vuelven.length);
+  const caben = Math.min(cuantas - deHoy.length, queda - vuelven.length);
   const nuevas = [];
-  for (const g of ['diario', 'expr']) {
+  for (const g of cuantas < 2 && (llevo.at(-1) || {}).extra === 'diario' ? ['expr', 'diario'] : ['diario', 'expr']) {
     if (nuevas.length >= caben || deHoy.some((v) => v.extra === g)) continue;
+    // Primero la que viste sin contestar.
     const x = llevo.find((v) => v.extra === g && !v.ultimoRepaso && !v.dominado) || palabras.extra([...tengo, ...nuevas.map((y) => y.en || '')], g, llevo.length);
     if (x) nuevas.push(x);
   }

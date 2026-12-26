@@ -63,7 +63,7 @@ export function fraseColoreada(resultado, { etiqueta } = {}) {
 let reproductorPropio = null;
 /** «Escúchate»: reproduce tu grabación (WAV en base64). */
 export function botonEscucharme(base64, texto = 'Escúchate') {
-  if (!base64) return null;
+  if (!base64) return ''; // no null: replaceChildren() lo escribiría como texto
   return h(
     'button',
     {
